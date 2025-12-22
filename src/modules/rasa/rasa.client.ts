@@ -25,3 +25,29 @@ export async function sendToRasa(opts: {
   const combinedText = arr.map((m) => m.text).filter(Boolean).join('\n');
   return { responseText: combinedText };
 }
+
+export type RasaParseResult = {
+  intent: string;
+  confidence: number;
+};
+
+export async function parseIntent(text: string): Promise<RasaParseResult> {
+  const url = `${env.RASA_BASE_URL.replace(/\/$/, '')}/model/parse`;
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text })
+  });
+
+  if (!res.ok) {
+    throw new Error(`Rasa parse failed: ${res.status} ${await res.text()}`);
+  }
+
+  const data = await res.json();
+
+  return {
+    intent: data.intent?.name ?? 'unknown',
+    confidence: data.intent?.confidence ?? 0
+  };
+}

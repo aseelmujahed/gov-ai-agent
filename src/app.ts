@@ -8,6 +8,7 @@ import { servicesRouter } from './modules/services/services.router.js';
 import { authRouter } from './modules/auth/otp.router.js';
 import { appointmentsRouter } from './modules/appointments/appointments.router.js';
 import { adminRouter } from './modules/admin/admin.router.js';
+import decisionRouter from "./modules/decision/decision.router";
 
 export function createApp() {
   const app = express();
@@ -24,6 +25,7 @@ export function createApp() {
   app.use('/auth', authRouter);
   app.use('/appointments', appointmentsRouter);
   app.use('/admin', adminRouter);
+  app.use("/decision", decisionRouter);
 
   app.use(notFound);
   app.use(errorHandler);

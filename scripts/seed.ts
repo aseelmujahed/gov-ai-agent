@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { prisma } from '../src/db/prisma';
-import { DeterministicHashEmbedding } from '../src/modules/semantic/embeddingProvider';
+// import { DeterministicHashEmbedding } from '../src/modules/semantic/embeddingProvider';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -36,7 +36,7 @@ async function main() {
   }
 
   // ----------------- Load seed JSON -----------------
-  const provider = new DeterministicHashEmbedding(128);
+  // const provider = new DeterministicHashEmbedding(128);
   const seedPath = path.join(__dirname, 'data_collection.seed.json');
   const seedRaw = fs.readFileSync(seedPath, 'utf-8');
   const parsed = JSON.parse(seedRaw);
@@ -72,7 +72,7 @@ ${feesText}
       s.voice_text ??
       `${s.canonical_name ?? ''}${feesText ? ` — الرسوم: ${feesText}` : ''}`;
 
-    const embedding = await provider.embed(searchText);
+    // const embedding = await provider.embed(searchText);
 
     await prisma.service.upsert({
       where: { id: s.id },
@@ -81,7 +81,7 @@ ${feesText}
         description: s.description ?? '',
         searchText,
         voiceText,
-        embedding,
+        // embedding,
         price: s.price ?? null,
         currency: s.currency ?? 'JOD',
         isActive: s.is_active ?? true
@@ -92,7 +92,7 @@ ${feesText}
         description: s.description ?? '',
         searchText,
         voiceText,
-        embedding,
+        // embedding,
         price: s.price ?? null,
         currency: s.currency ?? 'JOD',
         isActive: s.is_active ?? true
