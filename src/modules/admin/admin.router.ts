@@ -7,7 +7,6 @@ import { prisma } from '../../db/prisma.js';
 import { requireAdmin } from '../../middlewares/auth.js';
 import { validateBody } from '../../middlewares/validate.js';
 import { HttpError } from '../../middlewares/errorHandler.js';
-import { DeterministicHashEmbedding } from '../semantic/embeddingProvider.js';
 
 export const adminRouter = Router();
 

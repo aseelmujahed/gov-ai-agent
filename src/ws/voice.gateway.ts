@@ -4,7 +4,6 @@ import { v4 as uuid } from 'uuid';
 import { prisma } from '../db/prisma.js';
 import { logger } from '../utils/logger.js';
 import { sendToRasa } from '../modules/rasa/rasa.client.js';
-import { DeterministicHashEmbedding } from '../modules/semantic/embeddingProvider.js';
 import { semanticSearchServices } from '../modules/semantic/semanticSearch.js';
 
 type IncomingMessage =

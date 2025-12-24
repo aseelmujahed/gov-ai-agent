@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { prisma } from '../../db/prisma.js';
 import { validateBody } from '../../middlewares/validate.js';
 import { HttpError } from '../../middlewares/errorHandler.js';
-import { DeterministicHashEmbedding } from '../semantic/embeddingProvider.js';
-import { semanticSearchServices } from '../semantic/semanticSearch.js';
+// import { DeterministicHashEmbedding } from '../semantic/embeddingProvider.js';
+// import { semanticSearchServices } from '../semantic/semanticSearch.js';
 
 export const servicesRouter = Router();
 
@@ -32,28 +32,28 @@ servicesRouter.get('/', async (_req, res) => {
 // =========================
 // GET /services/semantic-search?q=...
 // =========================
-servicesRouter.get('/semantic-search', async (req, res, next) => {
-  try {
-    const q = String(req.query.q ?? '').trim();
-    if (!q) return next(new HttpError(400, 'Missing query param: q'));
+// servicesRouter.get('/semantic-search', async (req, res, next) => {
+//   try {
+//     const q = String(req.query.q ?? '').trim();
+//     if (!q) return next(new HttpError(400, 'Missing query param: q'));
 
-    const provider = new DeterministicHashEmbedding(128);
-    const results = await semanticSearchServices({ query: q, provider, topK: 5 });
+//     const provider = new DeterministicHashEmbedding(128);
+//     const results = await semanticSearchServices({ query: q, provider, topK: 5 });
 
-    const threshold = 0.35; // tune later
-    const best = results[0] ?? null;
+//     const threshold = 0.35; // tune later
+//     const best = results[0] ?? null;
 
-    res.json({
-      query: q,
-      threshold,
-      best,
-      results,
-      needsClarification: best ? best.score < threshold : true
-    });
-  } catch (err) {
-    next(err);
-  }
-});
+//     res.json({
+//       query: q,
+//       threshold,
+//       best,
+//       results,
+//       needsClarification: best ? best.score < threshold : true
+//     });
+//   } catch (err) {
+//     next(err);
+//   }
+// });
 
 // =========================
 // GET /services/:id  (returns service + documents)
@@ -142,11 +142,11 @@ servicesRouter.post('/_dev/create', validateBody(CreateServiceSchema), async (re
 
     const searchText = `${canonicalName}\n${description}`;
 
-    const provider = new DeterministicHashEmbedding(128);
-    const embedding = await provider.embed(searchText);
+    // const provider = new DeterministicHashEmbedding(128);
+    // const embedding = await provider.embed(searchText);
 
     const service = await prisma.service.create({
-      data: { id, canonicalName, description, voiceText, searchText, embedding }
+      data: { id, canonicalName, description, voiceText, searchText }
     });
 
     res.status(201).json({ service });

@@ -14,7 +14,6 @@ export async function semanticSearchServices(opts: {
   topK?: number;
 }): Promise<SemanticSearchResult[]> {
   const { query, provider, topK = 5 } = opts;
-
   const qvec = await provider.embed(query);
   const services = await prisma.service.findMany({
     where: { isActive: true },

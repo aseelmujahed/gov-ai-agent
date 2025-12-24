@@ -9,7 +9,10 @@ import { parseTimeFromText } from "./time.parser";
 import { parseConfirmation } from "./confirm.parser";
 import { resetContext } from "./conversation.state";
 import { detectInterrupt } from "./interrupt.detector";
+import { fetchServiceById } from "./service.api";
+import { parseInquiryType } from "./inquiry.parser";
 
+const SERVICE_API_BASE_URL = "http://localhost:4000";
 const router = Router();
 
 const embeddingProvider = new AzureEmbeddingProvider();
@@ -26,8 +29,96 @@ router.post("/next", async (req, res) => {
     });
   }
 
+  // ===============================
+  // SERVICE – Inquiry (PRICE / DOCUMENTS)
+  // ===============================
+
+  // 1️⃣ ننتظر المستخدم يحدد نوع الاستفسار
+  if (
+    context.stage === "SERVICE" &&
+    context.inquiryMode === "WAITING_FOR_TYPE"
+  ) {
+    const inquiry = parseInquiryType(text);
+
+    if (!inquiry) {
+      return res.json({
+        ok: true,
+        stage: "SERVICE",
+        message: "احكيلي لو سمحتي: بدك تعرف السعر ولا المستندات المطلوبة؟",
+      });
+    }
+
+    updateContext(senderId, {
+      inquiryType: inquiry, // PRICE | DOCUMENTS
+      inquiryMode: "NONE",
+    });
+  }
+
+  const updatedContext = getContext(senderId);
+
+  if (
+    updatedContext.stage === "SERVICE" &&
+    updatedContext.inquiryType &&
+    updatedContext.serviceId
+  ) {
+    const serviceRes = await fetchServiceById(
+      SERVICE_API_BASE_URL,
+      updatedContext.serviceId
+    );
+
+    if (!serviceRes || !serviceRes.service) {
+      return res.json({
+        ok: true,
+        stage: "SERVICE",
+        message: "صار في مشكلة وأنا بجيب معلومات الخدمة، خلينا نحاول مرة ثانية.",
+      });
+    }
+
+    const service = serviceRes.service;
+
+    // 🔹 PRICE
+    if (updatedContext.inquiryType === "PRICE") {
+      const price =
+        service.price != null
+          ? `${service.price} ${service.currency ?? ""}`
+          : "الخدمة مجانية";
+
+      updateContext(senderId, {
+        inquiryType: undefined,
+      });
+
+      return res.json({
+        ok: true,
+        stage: "SERVICE",
+        message: `رسوم الخدمة ${price}.
+بدك أحجزلك موعد؟`,
+      });
+    }
+
+    // 🔹 DOCUMENTS
+    if (updatedContext.inquiryType === "DOCUMENTS") {
+      const docs = service.documents ?? [];
+
+      const docsText =
+        docs.length > 0
+          ? docs.map((d: any) => d.voiceText).join(" ")
+          : "ما في مستندات مطلوبة.";
+
+      updateContext(senderId, {
+        inquiryType: undefined,
+      });
+
+      return res.json({
+        ok: true,
+        stage: "SERVICE",
+        message: `${docsText}
+بدك أحجزلك موعد؟`,
+      });
+    }
+  }
+
   try {
-    if (context.stage === "DATE") {
+    if (updatedContext.stage === "DATE") {
 
       const interrupt = detectInterrupt("DATE", text);
 
@@ -67,7 +158,7 @@ router.post("/next", async (req, res) => {
       });
     }
 
-    if (context.stage === "TIME") {
+    if (updatedContext.stage === "TIME") {
       const interrupt = detectInterrupt("TIME", text);
 
       if (interrupt.interrupted) {
@@ -106,7 +197,7 @@ router.post("/next", async (req, res) => {
       });
     }
 
-    if (context.stage === "CONFIRM") {
+    if (updatedContext.stage === "CONFIRM") {
       const interrupt = detectInterrupt("CONFIRM", text);
 
       if (interrupt.interrupted) {
@@ -169,17 +260,49 @@ router.post("/next", async (req, res) => {
       semantic: semanticResults,
     });
 
+    const resolvedServiceId =
+      context.serviceId ??
+      decision.topService?.serviceId ??
+      semanticResults[0]?.serviceId;
+    console.log("RESOLVED SERVICE ID:", resolvedServiceId);
+
+    if (resolvedServiceId) {
+      const service = await fetchServiceById(
+        SERVICE_API_BASE_URL,
+        resolvedServiceId
+      );
+      console.log("SERVICE API RESULT:", service?.service?.canonicalName);
+    }
+
     const inferredServiceName =
       decision.topService?.canonicalName ??
       semanticResults[0]?.canonicalName;
 
     if (context.stage === "SERVICE" && decision.action === "ASK_SERVICE_CLARIFICATION") {
+
+      updateContext(senderId, {
+  inquiryMode: "WAITING_FOR_TYPE",
+  serviceId:
+    context.serviceId ??
+    decision.topService?.serviceId ??
+    semanticResults[0]?.serviceId,
+  serviceName:
+    context.serviceName ??
+    decision.topService?.canonicalName ??
+    semanticResults[0]?.canonicalName,
+});
+
+      const resolvedServiceName =
+        context.serviceName ??
+        decision.topService?.canonicalName ??
+        semanticResults[0]?.canonicalName ??
+        "الخدمة";
+
       return res.json({
         ok: true,
         stage: "SERVICE",
-        message: inferredServiceName
-          ? `أكيد، شو حابب تعرف عن خدمة "${inferredServiceName}"؟`
-          : "أكيد، احكيلي شو حابب تعرف عن الخدمة؟",
+        message: `خدمة ${resolvedServiceName}.
+بدك تعرف السعر ولا المستندات المطلوبة؟`,
       });
     }
 
