@@ -14,7 +14,7 @@ This is a **working backend skeleton** that includes:
 
 ### Prerequisites
 - Node.js 18+
-- Docker (for PostgreSQL)
+- PostgreSQL
 
 ### Setup
 ```bash
@@ -82,10 +82,6 @@ Protocol (JSON messages):
 
 > AUDIO streaming is stubbed (`AUDIO_CHUNK`) — integrate Azure STT streaming later.
 
-## 4) Testing
-```bash
-npm test
-```
 
 ## 5) Next TODOs (High priority)
 1. Replace embedding stub with a real embedding model
