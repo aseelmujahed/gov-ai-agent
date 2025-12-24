@@ -8,6 +8,8 @@ import { getContext, updateContext } from "./conversation.state";
 import { parseTimeFromText } from "./time.parser";
 import { parseConfirmation } from "./confirm.parser";
 import { resetContext } from "./conversation.state";
+import { detectInterrupt } from "./interrupt.detector";
+
 const router = Router();
 
 const embeddingProvider = new AzureEmbeddingProvider();
@@ -26,6 +28,21 @@ router.post("/next", async (req, res) => {
 
   try {
     if (context.stage === "DATE") {
+
+      const interrupt = detectInterrupt("DATE", text);
+
+      if (interrupt.interrupted) {
+        updateContext(senderId, {
+          stage: "SERVICE",
+        });
+
+        return res.json({
+          ok: true,
+          stage: "SERVICE",
+          message: `تمام، احكيلي شو بدك تستفسر عنه بخصوص خدمة "${context.serviceName}".`,
+        });
+      }
+
       const parsedDate = parseDateFromText(text);
 
       if (parsedDate) {
@@ -51,6 +68,19 @@ router.post("/next", async (req, res) => {
     }
 
     if (context.stage === "TIME") {
+      const interrupt = detectInterrupt("TIME", text);
+
+      if (interrupt.interrupted) {
+        updateContext(senderId, {
+          stage: "SERVICE",
+        });
+
+        return res.json({
+          ok: true,
+          stage: "SERVICE",
+          message: `تمام، احكيلي شو حابب تعرف عن خدمة "${context.serviceName}".`,
+        });
+      }
       const parsedTime = parseTimeFromText(text);
 
       if (parsedTime) {
@@ -77,6 +107,20 @@ router.post("/next", async (req, res) => {
     }
 
     if (context.stage === "CONFIRM") {
+      const interrupt = detectInterrupt("CONFIRM", text);
+
+      if (interrupt.interrupted) {
+        updateContext(senderId, {
+          stage: "SERVICE",
+        });
+
+        return res.json({
+          ok: true,
+          stage: "SERVICE",
+          message: `تمام، تفضل اسألني عن خدمة "${context.serviceName}".`,
+        });
+      }
+
       const confirm = parseConfirmation(text);
 
       if (confirm === "YES") {
@@ -85,7 +129,7 @@ router.post("/next", async (req, res) => {
         return res.json({
           ok: true,
           stage: "DONE",
-          message: "تمام تم حجز الموعد بنجاح. بنشوفك بالموعد!",
+          message: "تمام تم حجز الموعد بنجاح.",
         });
       }
 
@@ -125,6 +169,20 @@ router.post("/next", async (req, res) => {
       semantic: semanticResults,
     });
 
+    const inferredServiceName =
+      decision.topService?.canonicalName ??
+      semanticResults[0]?.canonicalName;
+
+    if (context.stage === "SERVICE" && decision.action === "ASK_SERVICE_CLARIFICATION") {
+      return res.json({
+        ok: true,
+        stage: "SERVICE",
+        message: inferredServiceName
+          ? `أكيد، شو حابب تعرف عن خدمة "${inferredServiceName}"؟`
+          : "أكيد، احكيلي شو حابب تعرف عن الخدمة؟",
+      });
+    }
+
     if (decision.action === "PROCEED") {
       updateContext(senderId, {
         stage: "DATE",
@@ -139,6 +197,12 @@ router.post("/next", async (req, res) => {
         احكيلي تاريخ الموعد: اليوم والشهر.`,
       });
     }
+
+    return res.json({
+      ok: true,
+      stage: context.stage,
+      message: "معلش، ما فهمتك تمام. احكيلي شو حابب أساعدك فيه.",
+    });
 
   } catch (err) {
     console.error(err);
