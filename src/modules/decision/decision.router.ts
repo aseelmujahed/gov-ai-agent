@@ -3,15 +3,10 @@ import { parseIntent } from "../rasa/rasa.client";
 import { semanticSearchServices } from "../semantic/semanticSearch";
 import { AzureEmbeddingProvider } from "../semantic/azureEmbeddingProvider";
 import { decideNextAction } from "./decision.logic";
-import { parseDateFromText } from "./date.parser";
 import { getContext, updateContext } from "./conversation.state";
-import { parseTimeFromText } from "./time.parser";
-import { parseConfirmation } from "./confirm.parser";
-import { resetContext } from "./conversation.state";
-import { detectInterrupt } from "./interrupt.detector";
 import { fetchServiceById } from "./service.api";
-import { parseInquiryType } from "./inquiry.parser";
-import { createAppointment } from "./appointments.client";
+import { handleServiceInquiry } from "./serviceInquiry.handler";
+import { handleBookingFlow } from "./bookingFlow.handler";
 
 const SERVICE_API_BASE_URL = "http://localhost:4000";
 const router = Router();
@@ -19,291 +14,36 @@ const router = Router();
 const embeddingProvider = new AzureEmbeddingProvider();
 
 router.post("/next", async (req, res) => {
-  const senderId = req.body.senderId ?? "default-user";
-  let context = getContext(senderId);
-  const { text } = req.body;
+  try {
+    const senderId = req.body.senderId ?? "default-user";
+    let context = getContext(senderId);
+    const { text } = req.body;
 
-  if (!text || typeof text !== "string") {
-    return res.status(400).json({
-      ok: false,
-      error: "text is required",
-    });
-  }
-
-  if (
-    context.stage === "SERVICE" &&
-    context.inquiryMode === "WAITING_FOR_TYPE"
-  ) {
-    const inquiry = parseInquiryType(text);
-
-    if (!inquiry) {
-      return res.json({
-        ok: true,
-        stage: "SERVICE",
-        message: "احكيلي لو سمحتي: بدك تعرف السعر ولا المستندات المطلوبة؟",
+    if (!text || typeof text !== "string") {
+      return res.status(400).json({
+        ok: false,
+        error: "text is required",
       });
     }
 
-    updateContext(senderId, {
-      inquiryType: inquiry, // PRICE | DOCUMENTS
-      inquiryMode: "NONE",
-    });
+    // Inquiry
+    const inquiryResult = await handleServiceInquiry(senderId, text);
+    if (inquiryResult.handled) {
+      return res.json(inquiryResult.response);
+    }
 
     context = getContext(senderId);
-  }
 
-  const updatedContext = getContext(senderId);
-
-  if (
-    updatedContext.stage === "SERVICE" &&
-    updatedContext.inquiryType &&
-    updatedContext.serviceId
-  ) {
-    const serviceRes = await fetchServiceById(
-      SERVICE_API_BASE_URL,
-      updatedContext.serviceId
-    );
-
-    if (!serviceRes || !serviceRes.service) {
-      return res.json({
-        ok: true,
-        stage: "SERVICE",
-        message: "صار في مشكلة وأنا بجيب معلومات الخدمة، خلينا نحاول مرة ثانية.",
-      });
+    // Booking
+    const bookingResult = await handleBookingFlow(senderId, text);
+    if (bookingResult.handled) {
+      return res.json(bookingResult.response);
     }
 
-    const service = serviceRes.service;
+    context = getContext(senderId);
 
-    if (updatedContext.inquiryType === "PRICE") {
-      const price =
-        service.price != null
-          ? `${service.price} ${service.currency ?? ""}`
-          : "الخدمة مجانية";
-
-      updateContext(senderId, {
-        inquiryType: undefined,
-        inquiryMode: "NONE",
-        bookingPrompt: "WAITING_CONFIRM",
-      });
-      context = getContext(senderId);
-
-      return res.json({
-        ok: true,
-        stage: "SERVICE",
-        message: `رسوم الخدمة ${price}.
-بدك أحجزلك موعد؟`,
-      });
-    }
-
-    if (updatedContext.inquiryType === "DOCUMENTS") {
-      const docs = service.documents ?? [];
-
-      const docsText =
-        docs.length > 0
-          ? docs.map((d: any) => d.voiceText).join(" ")
-          : "ما في مستندات مطلوبة.";
-
-      updateContext(senderId, {
-        inquiryType: undefined,
-        inquiryMode: "NONE",
-        bookingPrompt: "WAITING_CONFIRM",
-      });
-
-      return res.json({
-        ok: true,
-        stage: "SERVICE",
-        message: `${docsText}
-بدك أحجزلك موعد؟`,
-      });
-    }
-  }
-
-  try {
-    if (updatedContext.stage === "DATE") {
-
-      const interrupt = detectInterrupt("DATE", text);
-
-      if (interrupt.interrupted) {
-        updateContext(senderId, {
-          stage: "SERVICE",
-        });
-
-        return res.json({
-          ok: true,
-          stage: "SERVICE",
-          message: `تمام، احكيلي شو بدك تستفسر عنه بخصوص خدمة "${context.serviceName}".`,
-        });
-      }
-
-      const parsedDate = parseDateFromText(text);
-
-      if (parsedDate) {
-        updateContext(senderId, {
-          date: parsedDate.date,
-          stage: "TIME",
-        });
-
-        return res.json({
-          ok: true,
-          stage: "TIME",
-          message: "تمام بأي ساعة حابب الموعد؟",
-          date: parsedDate.date,
-        });
-      }
-
-      return res.json({
-        ok: true,
-        stage: "DATE",
-        message: `تمام بدنا نحجز موعد لخدمة "${context.serviceName}". 
-احكيلي تاريخ الموعد: اليوم والشهر.`,
-      });
-    }
-
-    if (updatedContext.stage === "TIME") {
-      const interrupt = detectInterrupt("TIME", text);
-
-      if (interrupt.interrupted) {
-        updateContext(senderId, {
-          stage: "SERVICE",
-        });
-
-        return res.json({
-          ok: true,
-          stage: "SERVICE",
-          message: `تمام، احكيلي شو حابب تعرف عن خدمة "${context.serviceName}".`,
-        });
-      }
-      const parsedTime = parseTimeFromText(text);
-
-      if (parsedTime) {
-        updateContext(senderId, {
-          stage: "CONFIRM",
-          time: parsedTime.time,
-        });
-
-        return res.json({
-          ok: true,
-          stage: "CONFIRM",
-          message: `تمام. موعدك لخدمة "${context.serviceName}" 
-بتاريخ ${context.date} 
-الساعة ${parsedTime.time}. 
-هل هيك مناسب؟`,
-        });
-      }
-
-      return res.json({
-        ok: true,
-        stage: "TIME",
-        message: "احكيلي الساعة لو سمحتي",
-      });
-    }
-
-    if (updatedContext.stage === "CONFIRM") {
-      const interrupt = detectInterrupt("CONFIRM", text);
-
-      if (interrupt.interrupted) {
-        updateContext(senderId, {
-          stage: "SERVICE",
-        });
-
-        return res.json({
-          ok: true,
-          stage: "SERVICE",
-          message: `تمام، تفضل اسألني عن خدمة "${context.serviceName}".`,
-        });
-      }
-      function buildAppointmentISO(date: string, time: string): string {
-        return new Date(`${date}T${time}:00.000Z`).toISOString();
-      }
-
-      const confirm = parseConfirmation(text);
-
-      if (confirm === "YES") {
-        if (!context.serviceId || !context.date || !context.time) {
-          return res.json({
-            ok: false,
-            message: "صار في نقص بالمعلومات، خلينا نعيد المحاولة.",
-          });
-        }
-
-        const appointmentISO = buildAppointmentISO(
-          context.date,
-          context.time
-        );
-
-        if (!context.authToken) {
-          return res.json({
-            ok: false,
-            message: "ما قدرنا نتحقق من هويتك. خلينا نعيد المحاولة.",
-          });
-        }
-        await createAppointment(SERVICE_API_BASE_URL, {
-          serviceId: context.serviceId!,
-          date: appointmentISO,
-        }, context.authToken);
-
-        resetContext(senderId);
-
-        return res.json({
-          ok: true,
-          stage: "DONE",
-          message: "تمام تم حجز الموعد بنجاح.",
-        });
-      }
-
-      if (confirm === "NO") {
-        updateContext(senderId, {
-          stage: "DATE",
-          date: undefined,
-          time: undefined,
-        });
-
-        return res.json({
-          ok: true,
-          stage: "DATE",
-          message: `تمام، خلينا نغيّر الموعد.
-احكيلي تاريخ جديد: اليوم والشهر.`,
-        });
-      }
-
-      return res.json({
-        ok: true,
-        stage: "CONFIRM",
-        message: "معلش، بس للتأكيد: هل الموعد مناسب؟ احكي نعم أو لا.",
-      });
-    }
-
-    if (
-      updatedContext.stage === "SERVICE" &&
-      updatedContext.serviceId &&
-      updatedContext.bookingPrompt === "WAITING_CONFIRM"
-    ) {
-      const confirm = parseConfirmation(text);
-
-      if (confirm === "YES") {
-        updateContext(senderId, {
-          stage: "IDENTITY",
-          bookingPrompt: "NONE",
-        });
-
-        return res.json({
-          ok: true,
-          stage: "IDENTITY",
-          message: "تمام. قبل ما نحجز، احكيلي رقم هويتك.",
-        });
-      }
-
-      if (confirm === "NO") {
-        return res.json({
-          ok: true,
-          stage: "SERVICE",
-          message: "تمام، إذا بدك أي استفسار ثاني احكيلي.",
-        });
-      }
-    }
-
+    // Rasa + Semantic
     const rasaResult = await parseIntent(text);
-
     const semanticResults = await semanticSearchServices({
       query: text,
       provider: embeddingProvider,
@@ -315,6 +55,15 @@ router.post("/next", async (req, res) => {
       intentConfidence: rasaResult.confidence,
       semantic: semanticResults,
     });
+
+    // Unknown intent fallback
+    if (!decision || !decision.action) {
+      return res.json({
+        ok: true,
+        stage: context.stage ?? "SERVICE",
+        message: "معلش، ما فهمت قصدك. بدك تحجز موعد ولا تستفسر عن خدمة؟",
+      });
+    }
 
     const resolvedServiceId =
       context.serviceId ??
@@ -330,10 +79,6 @@ router.post("/next", async (req, res) => {
       console.log("SERVICE API RESULT:", service?.service?.canonicalName);
     }
 
-    const inferredServiceName =
-      decision.topService?.canonicalName ??
-      semanticResults[0]?.canonicalName;
-
     if (context.stage === "SERVICE" && decision.action === "ASK_SERVICE_CLARIFICATION") {
 
       updateContext(senderId, {
@@ -347,6 +92,7 @@ router.post("/next", async (req, res) => {
           decision.topService?.canonicalName ??
           semanticResults[0]?.canonicalName,
       });
+      context = getContext(senderId);
 
       const resolvedServiceName =
         context.serviceName ??
@@ -376,6 +122,7 @@ router.post("/next", async (req, res) => {
       updateContext(senderId, {
         nationalId,
       });
+      context = getContext(senderId);
 
       return res.json({
         ok: true,
@@ -406,11 +153,12 @@ router.post("/next", async (req, res) => {
       updateContext(senderId, {
         phoneNumber,
       });
+      context = getContext(senderId);
 
       return res.json({
         ok: true,
         stage: "IDENTITY",
-        message: "بعثنالك رمز تحقق. احكيلي الرمز.",
+        message: "بعتلك رمز تحقق برساله،احكيلي الرمز",
       });
     }
     if (
@@ -444,6 +192,7 @@ router.post("/next", async (req, res) => {
         authToken: data.token,
         stage: "DATE",
       });
+      context = getContext(senderId);
 
       return res.json({
         ok: true,
@@ -458,6 +207,7 @@ router.post("/next", async (req, res) => {
         serviceId: decision.topService?.serviceId,
         serviceName: decision.topService?.canonicalName,
       });
+      context = getContext(senderId);
 
       return res.json({
         ok: true,
