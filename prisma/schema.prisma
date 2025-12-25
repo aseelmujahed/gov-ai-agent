@@ -109,17 +109,17 @@ model ServiceDocument {
 // APPOINTMENTS
 // =========================
 model Appointment {
-  id              String            @id
-  userId          String            @map("user_id")
-  serviceId       String            @map("service_id")
-  appointmentDate DateTime          @map("appointment_date")
-  appointmentTime DateTime          @map("appointment_time")
-  status          AppointmentStatus @default(PENDING)
-  createdAt       DateTime          @default(now()) @map("created_at")
+  id              String   @id
+  userId          String   @map("user_id")
+  serviceId       String   @map("service_id")
+  appointmentDate DateTime @map("appointment_date")
+  appointmentTime DateTime @map("appointment_time")
+  createdAt       DateTime @default(now()) @map("created_at")
 
   user    User    @relation(fields: [userId], references: [id])
   service Service @relation(fields: [serviceId], references: [id])
 
+  @@unique([userId, serviceId], name: "userId_serviceId_unique")  // ✅ اسم ثابت
   @@map("appointments")
 }
 
