@@ -7,20 +7,39 @@ type ConversationContext = {
   stage: ConversationStage;
   serviceId?: string;
   serviceName?: string;
-   serviceAlternatives?: {
+  serviceAlternatives?: {
     serviceId: string;
     canonicalName: string;
   }[];
-  lastBotMessage?: string; 
+  lastBotMessage?: string;
+  appointments?: Array<{
+    id: string;
+    appointmentDate: string;
+    service: {
+      canonicalName: string;
+    };
+  }>;
   identityIssuanceStep?: "HAS_PREVIOUS_ID" | "REASON";
   nationalId?: string;
   phoneNumber?: string;
   authToken?: string;
   date?: string;
   time?: string;
-  inquiryMode?: InquiryMode;     
-  inquiryType?: InquiryType; 
+  inquiryMode?: InquiryMode;
+  inquiryType?: InquiryType;
   bookingPrompt?: BookingPrompt;
+  afterIdentity?: "MODIFY_APPOINTMENT" | "BOOKING" | "CANCEL_APPOINTMENT";
+  modifyFlow?: {
+    step: "ASK_WHICH_APPOINTMENT" | "WAITING_NEW_DATE" | "WAITING_NEW_TIME";
+    appointmentId?: string;
+    newDateOnly?: Date;
+  };
+  cancelFlow?: {
+    step:
+    | "ASK_WHICH_APPOINTMENT"
+    | "CONFIRM_CANCEL";
+    appointmentId?: string;
+  };
 };
 
 const store = new Map<string, ConversationContext>();

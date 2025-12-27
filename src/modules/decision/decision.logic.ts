@@ -10,6 +10,23 @@ type DecideInput = {
 export function decideNextAction(input: DecideInput): DecisionResult {
   const { intent, intentConfidence, semantic } = input;
 
+   if (intent === "modify_appointment") {
+    return {
+      action: "MODIFY_APPOINTMENT",
+      reason: "User wants to modify an existing appointment",
+      intent,
+      intentConfidence,
+    };
+  }
+
+  if (intent === "cancel_appointment") {
+    return {
+      action: "CANCEL_APPOINTMENT",
+      reason: "User wants to cancel an existing appointment",
+      intent,
+      intentConfidence,
+    };
+  }
   // Rule 1: intent غير واثق
   if (intentConfidence < 0.7) {
     return {

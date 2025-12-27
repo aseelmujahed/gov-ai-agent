@@ -1,0 +1,93 @@
+import { getContext, updateContext } from "../conversation.state";
+import { startCancelAppointment } from "./cancelAppointment.flow";
+import { startModifyAppointment } from "./modifyAppointment.flow";
+
+export async function handleIdentityFlow(senderId: string, text: string, context: any, SERVICE_API_BASE_URL: string) {
+  if (context.stage !== "IDENTITY") return { handled: false as const };
+
+  // nationalId
+  if (!context.nationalId) {
+    const nationalId = text.replace(/\D/g, "");
+    if (nationalId.length < 8) {
+      const message = "رقم الهوية غير صحيح. احكيلي رقم هوية صحيح.";
+      updateContext(senderId, { lastBotMessage: message });
+      return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
+    }
+    updateContext(senderId, { nationalId });
+    const message = "تمام. احكيلي رقم تلفونك.";
+    updateContext(senderId, { lastBotMessage: message });
+    return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
+  }
+
+  // phoneNumber
+  if (context.nationalId && !context.phoneNumber) {
+    const phoneNumber = text.replace(/\D/g, "");
+    if (phoneNumber.length < 9) {
+      const message = "رقم التلفون غير صحيح. احكيلي رقم تلفون صحيح.";
+      updateContext(senderId, { lastBotMessage: message });
+      return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
+    }
+
+    await fetch(`${SERVICE_API_BASE_URL}/auth/request-otp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nationalId: context.nationalId, phoneNumber }),
+    });
+
+    updateContext(senderId, { phoneNumber });
+    const message = "بعتلك رمز تحقق برساله،احكيلي الرمز";
+    updateContext(senderId, { lastBotMessage: message });
+    return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
+  }
+
+  // verify otp
+  if (context.nationalId && context.phoneNumber && !context.authToken) {
+    const otp = text.trim();
+
+    const resOtp = await fetch(`${SERVICE_API_BASE_URL}/auth/verify-otp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phoneNumber: context.phoneNumber, otp }),
+    });
+
+    if (!resOtp.ok) {
+      const message = "رمز غير صحيح. جرب مرة ثانية.";
+      updateContext(senderId, { lastBotMessage: message });
+      return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
+    }
+
+    const data = await resOtp.json();
+
+    updateContext(senderId, { authToken: data.token });
+
+    const fresh = getContext(senderId);
+
+    if (fresh.afterIdentity === "MODIFY_APPOINTMENT") {
+      updateContext(senderId, { afterIdentity: undefined });
+      const response = await startModifyAppointment(
+        senderId,
+        getContext(senderId),
+        SERVICE_API_BASE_URL
+      );
+      return { handled: true, response };
+    }
+      if (fresh.afterIdentity === "CANCEL_APPOINTMENT") {
+    updateContext(senderId, { afterIdentity: undefined });
+    const response = await startCancelAppointment(
+      senderId,
+      getContext(senderId),
+      SERVICE_API_BASE_URL
+    );
+    return { handled: true, response };
+  }
+
+    updateContext(senderId, { stage: "DATE" });
+
+    const message = "تمام. احكيلي تاريخ الموعد: اليوم والشهر.";
+    updateContext(senderId, { lastBotMessage: message });
+
+    return { handled: true, response: { ok: true, stage: "DATE", message } };
+  }
+
+  return { handled: false as const };
+}
