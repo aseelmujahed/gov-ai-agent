@@ -1,6 +1,7 @@
 export type DecisionAction =
   | "PROCEED"
   | "ASK_SERVICE_CLARIFICATION"
+  | "ASK_IDENTITY_ISSUANCE_QUESTIONS"
   | "FALLBACK";
 
 export type DecisionResult = {

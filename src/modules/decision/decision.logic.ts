@@ -31,19 +31,19 @@ export function decideNextAction(input: DecideInput): DecisionResult {
   }
 
   const [top, second] = semantic;
+  const isIdentityIssuance =
+    top.canonicalName.includes("اصدار هوية");
 
-  // Rule 3: أفضل نتيجة قوية بما يكفي
-  if (top.score >= 0.45) {
+  if (isIdentityIssuance) {
     return {
-      action: "PROCEED",
-      reason: "High semantic confidence",
+      action: "ASK_IDENTITY_ISSUANCE_QUESTIONS",
+      reason: "Identity issuance requires explicit clarification",
       intent,
       intentConfidence,
-      topService: top,
     };
   }
 
-  // Rule 4: النتائج متقاربة → نحتاج توضيح
+  // Rule 3: النتائج متقاربة → نحتاج توضيح (أولوية أعلى)
   if (second && Math.abs(top.score - second.score) < 0.08) {
     return {
       action: "ASK_SERVICE_CLARIFICATION",
@@ -51,6 +51,17 @@ export function decideNextAction(input: DecideInput): DecisionResult {
       intent,
       intentConfidence,
       alternatives: semantic.slice(0, 3),
+    };
+  }
+
+  // Rule 4: أفضل نتيجة قوية بما يكفي
+  if (top.score >= 0.45) {
+    return {
+      action: "PROCEED",
+      reason: "High semantic confidence",
+      intent,
+      intentConfidence,
+      topService: top,
     };
   }
 

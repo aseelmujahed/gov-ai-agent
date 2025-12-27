@@ -26,6 +26,114 @@ router.post("/next", async (req, res) => {
       });
     }
 
+    if (context.identityIssuanceStep === "HAS_PREVIOUS_ID") {
+      const normalized = text.trim();
+
+      const yesWords = ["نعم", "آه", "اه", "كان", "كانت", "ايوه"];
+      const noWords = ["لا", "أول مرة", "اول مرة", "ما", "ما كان", "ما عندي"];
+
+      const isYes = yesWords.some(w => normalized.includes(w));
+      const isNo = noWords.some(w => normalized.includes(w));
+
+      if (!isYes && !isNo) {
+        return res.json({
+          ok: true,
+          stage: "SERVICE",
+          message: "بس للتأكيد، هل كان عندك هوية من قبل؟ نعم أو لا.",
+        });
+      }
+
+      if (isNo) {
+        updateContext(senderId, {
+          identityIssuanceStep: undefined,
+          serviceName: "إصدار هوية لأول مرة",
+          serviceId: "ISSUE_ID_FIRST_TIME",
+          stage: "SERVICE",
+          inquiryMode: "WAITING_FOR_TYPE",
+        });
+
+        return res.json({
+          ok: true,
+          stage: "SERVICE",
+          message: `تمام. خدمة إصدار هوية لأول مرة.
+بدك تعرف السعر ولا المستندات المطلوبة؟`,
+        });
+      }
+
+      if (isYes) {
+        updateContext(senderId, {
+          identityIssuanceStep: "REASON",
+        });
+
+        return res.json({
+          ok: true,
+          stage: "SERVICE",
+          message: `تمام. شو السبب؟
+ضاعت الهوية؟ تالفة؟ ولا بدك تعديل بيانات؟`,
+        });
+      }
+    }
+
+    if (context.identityIssuanceStep === "REASON") {
+      const normalized = text.trim();
+
+      const lostWords = ["ضاع", "ضاعت", "مفقودة", "انسرقت", "سرقة", "بدل فاقد"];
+      const damagedWords = ["تالف", "تالفة", "مكسورة", "ممزقة","بدل تالف"];
+      const updateWords = ["تعديل", "تغيير", "بيانات", "اسم", "تصحيح"];
+
+      const isLost = lostWords.some(w => normalized.includes(w));
+      const isDamaged = damagedWords.some(w => normalized.includes(w));
+      const isUpdate = updateWords.some(w => normalized.includes(w));
+
+      if (!isLost && !isDamaged && !isUpdate) {
+        return res.json({
+          ok: true,
+          stage: "SERVICE",
+          message: "بس للتأكيد، شو السبب؟ ضاعت، تالفة، ولا تعديل بيانات؟",
+        });
+      }
+
+      let serviceId: string;
+
+      if (isLost) {
+        serviceId = "ISSUE_ID_LOST";
+      } else if (isDamaged) {
+        serviceId = "ISSUE_ID_DAMAGED";
+      } else {
+        serviceId = "ID_APPENDIX";
+      }
+
+      const serviceRes = await fetchServiceById(
+        SERVICE_API_BASE_URL,
+        serviceId
+      );
+
+      if (!serviceRes?.service) {
+        return res.json({
+          ok: true,
+          stage: "SERVICE",
+          message: "صار في مشكلة وأنا بجيب معلومات الخدمة.",
+        });
+      }
+
+      const serviceName = serviceRes.service.canonicalName;
+
+      updateContext(senderId, {
+        identityIssuanceStep: undefined,
+        serviceId,
+        serviceName,
+        inquiryMode: "WAITING_FOR_TYPE",
+        stage: "SERVICE",
+      });
+
+      return res.json({
+        ok: true,
+        stage: "SERVICE",
+        message: `تمام. خدمة ${serviceName}.
+بدك تعرف السعر ولا المستندات المطلوبة؟`,
+      });
+    }
+
     // Inquiry
     const inquiryResult = await handleServiceInquiry(senderId, text);
     if (inquiryResult.handled) {
@@ -56,7 +164,6 @@ router.post("/next", async (req, res) => {
       semantic: semanticResults,
     });
 
-    // Unknown intent fallback
     if (!decision || !decision.action) {
       return res.json({
         ok: true,
@@ -65,46 +172,78 @@ router.post("/next", async (req, res) => {
       });
     }
 
-    const resolvedServiceId =
-      context.serviceId ??
-      decision.topService?.serviceId ??
-      semanticResults[0]?.serviceId;
-    console.log("RESOLVED SERVICE ID:", resolvedServiceId);
+    if (decision.action === "ASK_IDENTITY_ISSUANCE_QUESTIONS") {
+      const normalized = text.trim();
 
-    if (resolvedServiceId) {
-      const service = await fetchServiceById(
-        SERVICE_API_BASE_URL,
-        resolvedServiceId
-      );
-      console.log("SERVICE API RESULT:", service?.service?.canonicalName);
-    }
+      const lostWords = ["ضاع", "ضاعت", "مفقودة", "انسرقت", "سرقة"];
+      const damagedWords = ["تالف", "تالفة", "مكسورة", "ممزقة"];
+      const updateWords = ["تعديل", "تغيير", "بيانات", "اسم", "تصحيح"];
 
-    if (context.stage === "SERVICE" && decision.action === "ASK_SERVICE_CLARIFICATION") {
+      const isLost = lostWords.some(w => normalized.includes(w));
+      const isDamaged = damagedWords.some(w => normalized.includes(w));
+      const isUpdate = updateWords.some(w => normalized.includes(w));
+
+      if (isLost || isDamaged || isUpdate) {
+        let serviceId: string;
+
+        if (isLost) serviceId = "ISSUE_ID_LOST";
+        else if (isDamaged) serviceId = "ISSUE_ID_DAMAGED";
+        else serviceId = "ID_APPENDIX";
+
+        const serviceRes = await fetchServiceById(SERVICE_API_BASE_URL, serviceId);
+
+        if (!serviceRes?.service) {
+          return res.json({
+            ok: true,
+            stage: "SERVICE",
+            message: "صار في مشكلة وأنا بجيب معلومات الخدمة.",
+          });
+        }
+
+        updateContext(senderId, {
+          stage: "SERVICE",
+          serviceId,
+          serviceName: serviceRes.service.canonicalName,
+          inquiryMode: "WAITING_FOR_TYPE",
+          identityIssuanceStep: undefined,
+        });
+
+        return res.json({
+          ok: true,
+          stage: "SERVICE",
+          message: `تمام. خدمة ${serviceRes.service.canonicalName}.
+بدك تعرف السعر ولا المستندات المطلوبة؟`,
+        });
+      }
 
       updateContext(senderId, {
-        inquiryMode: "WAITING_FOR_TYPE",
-        serviceId:
-          context.serviceId ??
-          decision.topService?.serviceId ??
-          semanticResults[0]?.serviceId,
-        serviceName:
-          context.serviceName ??
-          decision.topService?.canonicalName ??
-          semanticResults[0]?.canonicalName,
+        stage: "SERVICE",
+        identityIssuanceStep: "HAS_PREVIOUS_ID",
       });
-      context = getContext(senderId);
-
-      const resolvedServiceName =
-        context.serviceName ??
-        decision.topService?.canonicalName ??
-        semanticResults[0]?.canonicalName ??
-        "الخدمة";
 
       return res.json({
         ok: true,
         stage: "SERVICE",
-        message: `خدمة ${resolvedServiceName}.
-بدك تعرف السعر ولا المستندات المطلوبة؟`,
+        message: "هل سبق وكان عندك هوية من قبل؟",
+      });
+    }
+
+    if (decision.action === "ASK_SERVICE_CLARIFICATION") {
+      updateContext(senderId, {
+        stage: "SERVICE_CLARIFICATION",
+        serviceAlternatives: decision.alternatives?.map(s => ({
+          serviceId: s.serviceId,
+          canonicalName: s.canonicalName,
+        })),
+      });
+
+      return res.json({
+        ok: true,
+        stage: "SERVICE_CLARIFICATION",
+        message: `قصدك أي خدمة بالضبط؟
+${decision.alternatives
+            ?.map((s, i) => `${i + 1}. ${s.canonicalName}`)
+            .join("\n")}`,
       });
     }
 

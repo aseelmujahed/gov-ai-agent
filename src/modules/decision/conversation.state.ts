@@ -1,5 +1,4 @@
-export type ConversationStage = "SERVICE" | "IDENTITY" | "DATE" | "TIME" | "CONFIRM";
-
+export type ConversationStage = "SERVICE" | "SERVICE_CLARIFICATION" | "IDENTITY" | "DATE" | "TIME" | "CONFIRM";
 export type InquiryMode = "NONE" | "WAITING_FOR_TYPE";
 export type InquiryType = "PRICE" | "DOCUMENTS";
 export type BookingPrompt = "NONE" | "WAITING_CONFIRM";
@@ -8,6 +7,11 @@ type ConversationContext = {
   stage: ConversationStage;
   serviceId?: string;
   serviceName?: string;
+   serviceAlternatives?: {
+    serviceId: string;
+    canonicalName: string;
+  }[];
+  identityIssuanceStep?: "HAS_PREVIOUS_ID" | "REASON";
   nationalId?: string;
   phoneNumber?: string;
   authToken?: string;
