@@ -11,6 +11,7 @@ type ConversationContext = {
     serviceId: string;
     canonicalName: string;
   }[];
+  lastBotMessage?: string; 
   identityIssuanceStep?: "HAS_PREVIOUS_ID" | "REASON";
   nationalId?: string;
   phoneNumber?: string;

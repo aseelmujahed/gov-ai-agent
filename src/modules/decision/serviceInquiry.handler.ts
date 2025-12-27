@@ -19,12 +19,18 @@ export async function handleServiceInquiry(
     const inquiry = parseInquiryType(text);
 
     if (!inquiry) {
+      const message = "احكيلي لو سمحتي: بدك تعرف السعر ولا المستندات المطلوبة؟";
+
+      updateContext(senderId, {
+        lastBotMessage: message,
+      });
+
       return {
         handled: true,
         response: {
           ok: true,
           stage: "SERVICE",
-          message: "احكيلي لو سمحتي: بدك تعرف السعر ولا المستندات المطلوبة؟",
+          message,
         },
       };
     }
@@ -73,13 +79,18 @@ export async function handleServiceInquiry(
         bookingPrompt: "WAITING_CONFIRM",
       });
 
+      const message = `رسوم الخدمة ${price}.\nبدك أحجزلك موعد؟`;
+
+      updateContext(senderId, {
+        lastBotMessage: message,
+      });
 
       return {
         handled: true,
         response: {
           ok: true,
           stage: "SERVICE",
-          message: `رسوم الخدمة ${price}.\nبدك أحجزلك موعد؟`,
+          message,
         },
       };
     }
@@ -98,13 +109,18 @@ export async function handleServiceInquiry(
         bookingPrompt: "WAITING_CONFIRM",
       });
 
+      const message = `${docsText}\nبدك أحجزلك موعد؟`;
+
+      updateContext(senderId, {
+        lastBotMessage: message,
+      });
 
       return {
         handled: true,
         response: {
           ok: true,
           stage: "SERVICE",
-          message: `${docsText}\nبدك أحجزلك موعد؟`,
+          message,
         },
       };
     }
@@ -122,23 +138,35 @@ export async function handleServiceInquiry(
     if (confirm === "YES") {
       updateContext(senderId, { stage: "DATE" });
 
+      const message = `تمام، بدنا نحجز موعد لخدمة "${context.serviceName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`;
+
+      updateContext(senderId, {
+        lastBotMessage: message,
+      });
+
       return {
         handled: true,
         response: {
           ok: true,
           stage: "DATE",
-          message: `تمام، بدنا نحجز موعد لخدمة "${context.serviceName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`,
+          message,
         },
       };
     }
 
     if (confirm === "NO") {
+      const message = "تمام، إذا بدك أي استفسار ثاني احكيلي.";
+
+      updateContext(senderId, {
+        lastBotMessage: message,
+      });
+
       return {
         handled: true,
         response: {
           ok: true,
           stage: "SERVICE",
-          message: "تمام، إذا بدك أي استفسار ثاني احكيلي.",
+          message,
         },
       };
     }
