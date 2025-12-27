@@ -9,13 +9,41 @@ import { HttpError } from '../../middlewares/errorHandler.js';
 export const appointmentsRouter = Router();
 
 // =========================
-// CREATE APPOINTMENT
+// SCHEMAS
 // =========================
 const CreateAppointmentSchema = z.object({
-  serviceId: z.string().min(1), // مثل DRIVING_LICENSE_REPLACEMENT
+  serviceId: z.string().min(1),
   date: z.string().datetime()
 });
 
+const RescheduleSchema = z.object({
+  date: z.string().datetime()
+});
+
+// =========================
+// helper: DB now + lazy mark PAST
+// =========================
+async function getDbNow() {
+  const [{ now }] = await prisma.$queryRaw<{ now: Date }[]>`SELECT NOW() as now`;
+  return now;
+}
+
+async function markExpiredUpcomingAsPast(userId: string, now: Date) {
+  // ✅ lazy update: UPCOMING + date < now => PAST
+  await prisma.appointment.updateMany({
+    where: {
+      userId,
+      status: 'UPCOMING',
+      appointmentDate: { lt: now }
+    },
+    data: { status: 'PAST' }
+  });
+}
+
+// =========================
+// CREATE
+// POST /appointments
+// =========================
 appointmentsRouter.post(
   '/',
   requireUser,
@@ -27,101 +55,144 @@ appointmentsRouter.post(
 
       const svc = await prisma.service.findUnique({ where: { id: serviceId } });
       if (!svc || !svc.isActive) {
-        return next(new HttpError(404, 'Service not found'));
+        return next(new HttpError(404, 'الخدمة غير موجودة أو غير مفعّلة.'));
       }
 
-      // ✅ تحقق مسبق (قبل create)
-      const existing = await prisma.appointment.findUnique({
-  where: {
-    userId_serviceId_unique: {
-      userId,
-      serviceId
-    }
-  }
-});
-
-
-      if (existing) {
-        return next(
-          new HttpError(
-            409,
-            'لقد قمت بحجز موعد لهذه الخدمة مسبقًا، لا يمكنك الحجز أكثر من مرة لنفس الخدمة.'
-          )
-        );
-      }
-
+      const now = await getDbNow();
       const dt = new Date(date);
 
-      const appointment = await prisma.appointment.create({
-        data: {
-          id: crypto.randomUUID(),
-          userId,
-          serviceId,
-          appointmentDate: dt,
-          appointmentTime: dt
-        }
+      if (dt < now) {
+        return next(new HttpError(400, 'لا يمكنك حجز موعد بتاريخ/وقت في الماضي.'));
+      }
+
+      // ✅ API pre-check: ممنوع إذا في UPCOMING لنفس الخدمة
+      const existing = await prisma.appointment.findFirst({
+        where: { userId, serviceId, status: 'UPCOMING' },
+        select: { id: true }
       });
 
-      res.status(201).json({ appointment });
+      if (existing) {
+        return next(new HttpError(409, 'لديك موعد قادم لهذه الخدمة بالفعل، لا يمكنك الحجز مرة أخرى.'));
+      }
+
+      try {
+        const appointment = await prisma.appointment.create({
+          data: {
+            id: crypto.randomUUID(),
+            userId,
+            serviceId,
+            appointmentDate: dt,
+            appointmentTime: dt,
+            status: 'UPCOMING'
+          }
+        });
+
+        return res.status(201).json({ appointment });
+      } catch (err: any) {
+        // ✅ DB-level enforcement (partial unique index WHERE status='UPCOMING')
+        if (err?.code === 'P2002') {
+          return next(new HttpError(409, 'لديك موعد قادم لهذه الخدمة بالفعل، لا يمكنك الحجز مرة أخرى.'));
+        }
+        throw err;
+      }
     } catch (err) {
       next(err);
     }
   }
 );
 
-
 // =========================
-// LIST MY APPOINTMENTS
+// GET /appointments/upcoming
 // =========================
-appointmentsRouter.get('/me', requireUser, async (req, res, next) => {
+appointmentsRouter.get('/upcoming', requireUser, async (req, res, next) => {
   try {
     const userId = (req as any).user.userId as string;
+    const now = await getDbNow();
 
-    // وقت "الآن" من Postgres
-    const [{ now }] = await prisma.$queryRaw<{ now: Date }[]>`
-      SELECT NOW() as now
-    `;
+    // ✅ قبل العرض: حوّل المنتهي إلى PAST
+    await markExpiredUpcomingAsPast(userId, now);
 
-    const [upcoming, past] = await Promise.all([
-      prisma.appointment.findMany({
-        where: {
-          userId,
-          appointmentDate: { gte: now }
-        },
-        include: {
-          service: { select: { canonicalName: true } }
-        },
-        orderBy: { appointmentDate: 'asc' }
-      }),
-      prisma.appointment.findMany({
-        where: {
-          userId,
-          appointmentDate: { lt: now }
-        },
-        include: {
-          service: { select: { canonicalName: true } }
-        },
-        orderBy: { appointmentDate: 'desc' }
-      })
-    ]);
-
-    res.json({
-      now,
-      upcoming,
-      past
+    const upcoming = await prisma.appointment.findMany({
+      where: {
+        userId,
+        status: 'UPCOMING',
+        appointmentDate: { gte: now }
+      },
+      include: { service: { select: { canonicalName: true } } },
+      orderBy: { appointmentDate: 'asc' }
     });
+
+    res.json({ now, upcoming });
   } catch (err) {
     next(err);
   }
 });
 
 // =========================
-// RESCHEDULE (DATE/TIME ONLY)
+// GET /appointments/cancelled
 // =========================
-const RescheduleSchema = z.object({
-  date: z.string().datetime()
+appointmentsRouter.get('/cancelled', requireUser, async (req, res, next) => {
+  try {
+    const userId = (req as any).user.userId as string;
+    const now = await getDbNow();
+
+    // (اختياري) نفس lazy update للحفاظ على الاتساق
+    await markExpiredUpcomingAsPast(userId, now);
+
+    const cancelled = await prisma.appointment.findMany({
+      where: { userId, status: 'CANCELLED' },
+      include: { service: { select: { canonicalName: true } } },
+      orderBy: { appointmentDate: 'desc' }
+    });
+
+    res.json({ now, cancelled });
+  } catch (err) {
+    next(err);
+  }
 });
 
+// =========================
+// GET /appointments/past
+// =========================
+appointmentsRouter.get('/past', requireUser, async (req, res, next) => {
+  try {
+    const userId = (req as any).user.userId as string;
+    const now = await getDbNow();
+
+    // ✅ قبل العرض: حوّل المنتهي إلى PAST
+    await markExpiredUpcomingAsPast(userId, now);
+
+    const past = await prisma.appointment.findMany({
+      where: { userId, status: 'PAST' },
+      include: { service: { select: { canonicalName: true } } },
+      orderBy: { appointmentDate: 'desc' }
+    });
+
+    res.json({ now, past });
+  } catch (err) {
+    next(err);
+  }
+});
+appointmentsRouter.get('/:id', requireUser, async (req, res, next) => {
+  try {
+    const userId = (req as any).user.userId as string;
+    const id = req.params.id;
+
+    const appt = await prisma.appointment.findUnique({ where: { id } });
+    if (!appt) return next(new HttpError(404, 'الموعد غير موجود.'));
+    if (appt.userId !== userId) return next(new HttpError(403, 'غير مصرح.'));
+
+    res.json({ appointment: appt });
+  } catch (err) {
+    next(err);
+  }
+});
+
+
+// =========================
+// RESCHEDULE
+// PATCH /appointments/:id
+// =========================
 appointmentsRouter.patch(
   '/:id',
   requireUser,
@@ -132,16 +203,27 @@ appointmentsRouter.patch(
       const id = req.params.id;
 
       const existing = await prisma.appointment.findUnique({ where: { id } });
-      if (!existing) return next(new HttpError(404, 'Appointment not found'));
-      if (existing.userId !== userId) return next(new HttpError(403, 'Forbidden'));
+      if (!existing) return next(new HttpError(404, 'الموعد غير موجود.'));
+      if (existing.userId !== userId) return next(new HttpError(403, 'غير مصرح.'));
 
+      // ❌ ممنوع تعديل الملغي أو الماضي
+      if (existing.status !== 'UPCOMING') {
+        return next(new HttpError(409, 'لا يمكن تعديل موعد ملغي أو سابق.'));
+      }
+
+      const now = await getDbNow();
       const dt = new Date(req.body.date);
+
+      if (dt < now) {
+        return next(new HttpError(400, 'لا يمكنك إعادة جدولة موعد لوقت/تاريخ في الماضي.'));
+      }
 
       const appointment = await prisma.appointment.update({
         where: { id },
         data: {
           appointmentDate: dt,
-          appointmentTime: dt
+          appointmentTime: dt,
+          status: 'UPCOMING'
         }
       });
 
@@ -153,7 +235,8 @@ appointmentsRouter.patch(
 );
 
 // =========================
-// CANCEL = DELETE APPOINTMENT
+// CANCEL (soft)
+// DELETE /appointments/:id
 // =========================
 appointmentsRouter.delete('/:id', requireUser, async (req, res, next) => {
   try {
@@ -161,10 +244,18 @@ appointmentsRouter.delete('/:id', requireUser, async (req, res, next) => {
     const id = req.params.id;
 
     const existing = await prisma.appointment.findUnique({ where: { id } });
-    if (!existing) return next(new HttpError(404, 'Appointment not found'));
-    if (existing.userId !== userId) return next(new HttpError(403, 'Forbidden'));
+    if (!existing) return next(new HttpError(404, 'الموعد غير موجود.'));
+    if (existing.userId !== userId) return next(new HttpError(403, 'غير مصرح.'));
 
-    await prisma.appointment.delete({ where: { id } });
+    // لو هو أصلاً PAST ما في داعي نلغيه
+    if (existing.status === 'PAST') {
+      return next(new HttpError(409, 'لا يمكن إلغاء موعد سابق.'));
+    }
+
+    await prisma.appointment.update({
+      where: { id },
+      data: { status: 'CANCELLED' }
+    });
 
     return res.status(204).send();
   } catch (err) {
