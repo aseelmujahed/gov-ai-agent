@@ -26,4 +26,16 @@ export const env = {
   AZURE_OPENAI_API_KEY: process.env.AZURE_OPENAI_API_KEY!,
   AZURE_OPENAI_API_VERSION: process.env.AZURE_OPENAI_API_VERSION!,
   AZURE_OPENAI_EMBEDDING_DEPLOYMENT: process.env.AZURE_OPENAI_EMBEDDING_DEPLOYMENT!,
+
+  // =========================
+  // EMAIL (SMTP)
+  // =========================
+  EMAIL_PROVIDER: process.env.EMAIL_PROVIDER ?? 'console',
+  EMAIL_FROM: process.env.EMAIL_FROM ?? 'Gov App <no-reply@example.com>',
+
+  SMTP_HOST: process.env.SMTP_HOST ?? '',
+  SMTP_PORT: Number(process.env.SMTP_PORT ?? 465),
+  SMTP_SECURE: (process.env.SMTP_SECURE ?? 'true') === 'true',
+  SMTP_USER: process.env.SMTP_USER ?? '',
+  SMTP_PASS: process.env.SMTP_PASS ?? '',
 };

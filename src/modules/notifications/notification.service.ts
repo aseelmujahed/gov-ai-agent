@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { prisma } from '../../db/prisma.js';
 
 export interface SmsProvider {
@@ -6,25 +7,23 @@ export interface SmsProvider {
 
 export class ConsoleSmsProvider implements SmsProvider {
   async sendSms(to: string, message: string): Promise<void> {
-    // eslint-disable-next-line no-console
     console.log(`[SMS to ${to}] ${message}`);
   }
 }
 
 export async function logNotification(data: {
-  channel: string;
-  to: string;
-  message: string;
-  subject?: string;
-  status?: string;
+  userId: string;
+  type: 'SMS' | 'EMAIL';
+  content: string;
+  sentAt?: Date;
 }) {
   return prisma.notification.create({
     data: {
-      channel: data.channel,
-      to: data.to,
-      message: data.message,
-      subject: data.subject,
-      status: data.status ?? 'SENT'
+      id: crypto.randomUUID(),
+      userId: data.userId,
+      type: data.type,
+      content: data.content,
+      sentAt: data.sentAt ?? new Date()
     }
   });
 }

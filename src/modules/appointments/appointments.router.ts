@@ -5,6 +5,11 @@ import { prisma } from '../../db/prisma.js';
 import { requireUser } from '../../middlewares/auth.js';
 import { validateBody } from '../../middlewares/validate.js';
 import { HttpError } from '../../middlewares/errorHandler.js';
+import {
+  upsertReminderJobForAppointment,
+  cancelReminderJobForAppointment
+} from '../notifications/reminders.js';
+
 
 export const appointmentsRouter = Router();
 
@@ -87,7 +92,18 @@ appointmentsRouter.post(
           }
         });
 
-        return res.status(201).json({ appointment });
+       // ✅ أنشئ / حدّث Job للتذكير
+await upsertReminderJobForAppointment({
+  userId,
+  appointmentId: appointment.id,
+  appointmentDate: appointment.appointmentDate
+});
+console.log('Incoming date:', req.body.date);
+console.log('Parsed Date:', new Date(req.body.date).toString());
+console.log('ISO:', new Date(req.body.date).toISOString());
+
+
+return res.status(201).json({ appointment });
       } catch (err: any) {
         // ✅ DB-level enforcement (partial unique index WHERE status='UPCOMING')
         if (err?.code === 'P2002') {
@@ -227,8 +243,14 @@ appointmentsRouter.patch(
         }
       });
 
-      return res.json({ appointment });
-    } catch (err) {
+// ✅ حدّث Job للتذكير
+await upsertReminderJobForAppointment({
+  userId,
+  appointmentId: appointment.id,
+  appointmentDate: appointment.appointmentDate
+});
+
+return res.json({ appointment });    } catch (err) {
       next(err);
     }
   }
@@ -257,7 +279,10 @@ appointmentsRouter.delete('/:id', requireUser, async (req, res, next) => {
       data: { status: 'CANCELLED' }
     });
 
-    return res.status(204).send();
+// ✅ الغِ Job للتذكير
+await cancelReminderJobForAppointment(id);
+
+return res.status(204).send();
   } catch (err) {
     next(err);
   }
