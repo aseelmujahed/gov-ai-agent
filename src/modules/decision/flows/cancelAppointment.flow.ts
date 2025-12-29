@@ -12,12 +12,36 @@ export async function handleCancelAppointmentFlow(
     context: any,
     SERVICE_API_BASE_URL: string
 ) {
-    /**
-     * 1️⃣ اختيار الموعد
-     */
+
+    // اختيار الموعد
     if (context.cancelFlow?.step === "ASK_WHICH_APPOINTMENT") {
-        const index = parseInt(text, 10) - 1;
-        const appointment = context.appointments?.[index];
+        const normalizedText = text.trim();
+
+        // محاولة اختيار برقم
+        let appointment: UpcomingAppointment | undefined;
+
+        const index = parseInt(normalizedText, 10) - 1;
+        if (!isNaN(index)) {
+            appointment = context.appointments?.[index];
+        }
+
+        // إذا مش رقم محاولة مطابقة اسم الخدمة
+        if (!appointment) {
+            appointment = context.appointments?.find((a: UpcomingAppointment) =>
+                a.service.canonicalName.includes(normalizedText) ||
+                normalizedText.includes(a.service.canonicalName)
+            );
+        }
+
+        if (!appointment) {
+            const message =
+                "ما قدرت أحدد أي موعد. احكيلي رقم الموعد من القائمة.";
+            updateContext(senderId, { lastBotMessage: message });
+            return {
+                handled: true,
+                response: { ok: true, stage: "SERVICE", message },
+            };
+        }
 
         if (!appointment) {
             const message = "الاختيار غير صحيح، جرب رقم من القائمة.";
@@ -45,9 +69,7 @@ export async function handleCancelAppointmentFlow(
         return { handled: true, response: { ok: true, stage: "CONFIRM", message } };
     }
 
-    /**
-     * 2️⃣ تأكيد الإلغاء
-     */
+    // تأكيد الإلغاء
     if (context.cancelFlow?.step === "CONFIRM_CANCEL") {
         const normalized = text.trim();
         const yesWords = ["نعم", "اه", "آه", "موافق", "تمام"];
@@ -97,9 +119,7 @@ export async function handleCancelAppointmentFlow(
     return { handled: false as const };
 }
 
-/**
- * Entry point
- */
+//Entry point
 export async function startCancelAppointment(
     senderId: string,
     context: any,
@@ -133,7 +153,7 @@ export async function startCancelAppointment(
 
     const upcoming = data.upcoming as UpcomingAppointment[];
 
-    // ✅ موعد واحد → تأكيد مباشر
+    // موعد واحد
     if (upcoming.length === 1) {
         const appointment = upcoming[0];
 
@@ -162,15 +182,17 @@ export async function startCancelAppointment(
         appointments: upcoming,
         stage: "SERVICE",
     });
+    const message = `أي موعد بدك تلغيه؟
+احكيلي رقم الموعد من القائمة:
 
-    const message = `أي موعد بدك تلغيه؟\n${upcoming
-        .map(
-            (a, i) =>
-                `${i + 1}. ${a.service.canonicalName} بتاريخ ${new Date(
-                    a.appointmentDate
-                ).toLocaleDateString("ar-EG")}`
-        )
-        .join("\n")}`;
+${upcoming
+            .map(
+                (a, i) =>
+                    `${i + 1}. ${a.service.canonicalName} بتاريخ ${new Date(
+                        a.appointmentDate
+                    ).toLocaleDateString("ar-EG")}`
+            )
+            .join("\n")}`;
 
     updateContext(senderId, { lastBotMessage: message });
 

@@ -4,7 +4,6 @@ export type RasaResponse = {
   intent?: { name: string; confidence?: number };
   responseText?: string;
   entities?: Record<string, unknown>[];
-  // Add more fields as your Rasa actions return them
 };
 
 export async function sendToRasa(opts: {
@@ -21,13 +20,13 @@ export async function sendToRasa(opts: {
     throw new Error(`Rasa request failed: ${res.status} ${await res.text()}`);
   }
   // Rasa REST webhook returns an array of messages
-  const arr = (await res.json()) as Array<{ text?: string; [k: string]: unknown }>;
+  const arr = (await res.json()) as Array<{ text?: string;[k: string]: unknown }>;
   const combinedText = arr.map((m) => m.text).filter(Boolean).join('\n');
   return { responseText: combinedText };
 }
 
 export type RasaParseResult = {
-  intent: string;
+  name: string;
   confidence: number;
 };
 
@@ -47,7 +46,7 @@ export async function parseIntent(text: string): Promise<RasaParseResult> {
   const data = await res.json();
 
   return {
-    intent: data.intent?.name ?? 'unknown',
+    name: data.intent?.name ?? 'unknown',
     confidence: data.intent?.confidence ?? 0
   };
 }

@@ -14,13 +14,31 @@ export async function handleModifyAppointmentFlow(
 ) {
 
   if (context.modifyFlow?.step === "ASK_WHICH_APPOINTMENT") {
-    const index = parseInt(text, 10) - 1;
-    const appointment = context.appointments?.[index];
+    const normalizedText = text.trim();
+    let appointment: UpcomingAppointment | undefined;
+
+    // محاولة الاختيار بالرقم
+    const index = parseInt(normalizedText, 10) - 1;
+    if (!isNaN(index)) {
+      appointment = context.appointments?.[index];
+    }
+
+    // إذا مش رقم  محاولة مطابقة اسم الخدمة
+    if (!appointment) {
+      appointment = context.appointments?.find((a: UpcomingAppointment) =>
+        a.service.canonicalName.includes(normalizedText) ||
+        normalizedText.includes(a.service.canonicalName)
+      );
+    }
 
     if (!appointment) {
-      const message = "الاختيار غير صحيح، جرب رقم من القائمة.";
+      const message =
+        "ما قدرت أحدد أي موعد. احكيلي رقم الموعد من القائمة.";
       updateContext(senderId, { lastBotMessage: message });
-      return { handled: true, response: { ok: true, stage: "DATE", message } };
+      return {
+        handled: true,
+        response: { ok: true, stage: "DATE", message },
+      };
     }
 
     updateContext(senderId, {
@@ -54,7 +72,6 @@ export async function handleModifyAppointmentFlow(
     let year = now.getFullYear();
     const candidate = new Date(year, month, day);
 
-    // لو التاريخ مرّ، نحوله للسنة الجاية
     if (candidate < now) year++;
 
     const dateOnly = new Date(year, month, day);
@@ -101,7 +118,6 @@ export async function handleModifyAppointmentFlow(
 
     const pad = (n: number) => n.toString().padStart(2, "0");
 
-    // ⛔ بدون Z — local datetime (كما الـ API بتتوقع)
     const localDateTime = `${finalDate.getFullYear()}-${pad(
       finalDate.getMonth() + 1
     )}-${pad(finalDate.getDate())}T${pad(finalDate.getHours())}:${pad(
@@ -148,9 +164,7 @@ export async function handleModifyAppointmentFlow(
   return { handled: false as const };
 }
 
-/**
- * Entry point for MODIFY_APPOINTMENT
- */
+//  Entry point for MODIFY_APPOINTMENT
 export async function startModifyAppointment(
   senderId: string,
   context: any,
@@ -184,7 +198,6 @@ export async function startModifyAppointment(
 
   const upcoming = data.upcoming as UpcomingAppointment[];
 
-  // ✅ موعد واحد → تخطي الاختيار
   if (upcoming.length === 1) {
     const appointment = upcoming[0];
 
@@ -212,14 +225,17 @@ export async function startModifyAppointment(
     stage: "DATE",
   });
 
-  const message = `أي موعد بدك تعدله؟\n${upcoming
-    .map(
-      (a, i) =>
-        `${i + 1}. ${a.service.canonicalName} بتاريخ ${new Date(
-          a.appointmentDate
-        ).toLocaleDateString("ar-EG")}`
-    )
-    .join("\n")}`;
+  const message = `أي موعد بدك تعدله؟
+احكيلي رقم الموعد من القائمة:
+
+${upcoming
+      .map(
+        (a, i) =>
+          `${i + 1}. ${a.service.canonicalName} بتاريخ ${new Date(
+            a.appointmentDate
+          ).toLocaleDateString("ar-EG")}`
+      )
+      .join("\n")}`;
 
   updateContext(senderId, { lastBotMessage: message });
 

@@ -3,7 +3,7 @@ export type InquiryMode = "NONE" | "WAITING_FOR_TYPE";
 export type InquiryType = "PRICE" | "DOCUMENTS";
 export type BookingPrompt = "NONE" | "WAITING_CONFIRM";
 
-type ConversationContext = {
+export type ConversationContext = {
   stage: ConversationStage;
   serviceId?: string;
   serviceName?: string;
@@ -28,7 +28,7 @@ type ConversationContext = {
   inquiryMode?: InquiryMode;
   inquiryType?: InquiryType;
   bookingPrompt?: BookingPrompt;
-  afterIdentity?: "MODIFY_APPOINTMENT" | "BOOKING" | "CANCEL_APPOINTMENT";
+  afterIdentity?: "MODIFY_APPOINTMENT" | "BOOK_APPOINTMENT" | "CANCEL_APPOINTMENT";
   modifyFlow?: {
     step: "ASK_WHICH_APPOINTMENT" | "WAITING_NEW_DATE" | "WAITING_NEW_TIME";
     appointmentId?: string;

@@ -4,6 +4,10 @@ import { parseTimeFromText } from "./time.parser";
 import { parseConfirmation } from "./confirm.parser";
 import { detectInterrupt } from "./interrupt.detector";
 import { createAppointment } from "./appointments.client";
+import { semanticSearchServices } from "../semantic/semanticSearch";
+import { AzureEmbeddingProvider } from "../semantic/azureEmbeddingProvider";
+
+const embeddingProvider = new AzureEmbeddingProvider();
 
 export async function handleBookingFlow(
   senderId: string,
@@ -12,26 +16,130 @@ export async function handleBookingFlow(
   const context = getContext(senderId);
   const SERVICE_API_BASE_URL = "http://localhost:4000";
 
-  if (!context.serviceId && context.stage !== "SERVICE") {
-    updateContext(senderId, { stage: "SERVICE" });
 
-    return {
-      handled: true,
-      response: {
-        ok: true,
-        stage: "SERVICE",
-        message: "قبل ما نكمل الحجز، احكيلي أي خدمة بدك تحجز؟",
-      },
-    };
+  // SERVICE – semantic service selection
+  if (context.stage === "SERVICE" && !context.serviceId) {
+
+    // 🔒 نص قصير أو عام → اسألي سؤال طبيعي
+    if (text.trim().length < 4) {
+      return {
+        handled: true,
+        response: {
+          ok: true,
+          stage: "SERVICE",
+          message: "تمام، أي خدمة بدك نحجزها؟",
+        },
+      };
+    }
+
+    const results = await semanticSearchServices({
+      query: text,
+      provider: embeddingProvider,
+      topK: 5, // Get more results to find better matches
+    });
+
+    const best = results[0];
+
+    if (!best) {
+      console.log("No semantic search results found");
+      return {
+        handled: true,
+        response: {
+          ok: true,
+          stage: "SERVICE",
+          message: "معلش، ما قدرت أحدد الخدمة. ممكن تحكيلي اسمها بطريقة ثانية؟",
+        },
+      };
+    }
+
+    // Use threshold aligned with decision.logic.ts (0.45)
+    // Also check if there's a clear winner (gap between first and second result)
+    const threshold = 0.45;
+    const gap = results[1] ? (best.score - results[1].score) : Infinity;
+    const hasClearWinner = !results[1] || gap >= 0.08; // Match decision.logic.ts gap threshold
+    
+    // Accept if: score >= threshold OR (score is close to threshold AND there's a clear winner)
+    const meetsThreshold = best.score >= threshold;
+    const meetsFallback = best.score >= 0.4 && hasClearWinner && (!results[1] || best.score > results[1].score);
+    const isAcceptable = meetsThreshold || meetsFallback;
+    
+    console.log("Semantic search evaluation:", {
+      service: best.canonicalName,
+      score: best.score,
+      threshold,
+      meetsThreshold,
+      gap,
+      hasClearWinner,
+      meetsFallback,
+      isAcceptable
+    });
+    
+    if (!isAcceptable) {
+      console.log("All results:", results.map(r => ({ name: r.canonicalName, score: r.score })));
+      
+      return {
+        handled: true,
+        response: {
+          ok: true,
+          stage: "SERVICE",
+          message: "معلش، ما قدرت أحدد الخدمة. ممكن تحكيلي اسمها بطريقة ثانية؟",
+        },
+      };
+    }
+
+    // Clear afterIdentity once service is selected - booking flow is now in progress
+    // If user is authenticated (has authToken), they're in booking flow - skip inquiry and go to date selection
+    // Otherwise, ask about price/documents (inquiry mode)
+    const isBookingFlow = !!context.authToken;
+    
+    if (isBookingFlow) {
+      // User is booking - proceed directly to date selection
+      updateContext(senderId, {
+        serviceId: best.serviceId,
+        serviceName: best.canonicalName,
+        inquiryMode: undefined,
+        inquiryType: undefined,
+        afterIdentity: undefined, // Clear afterIdentity now that service is selected
+        stage: "DATE",
+      });
+
+      return {
+        handled: true,
+        response: {
+          ok: true,
+          stage: "DATE",
+          message: `تمام بدنا نحجز موعد لخدمة "${best.canonicalName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`,
+        },
+      };
+    } else {
+      // User is inquiring - ask about price/documents
+      updateContext(senderId, {
+        serviceId: best.serviceId,
+        serviceName: best.canonicalName,
+        inquiryMode: "WAITING_FOR_TYPE",
+        afterIdentity: undefined, // Clear afterIdentity now that service is selected
+      });
+
+      return {
+        handled: true,
+        response: {
+          ok: true,
+          stage: "SERVICE",
+          message: `خدمة "${best.canonicalName}".\nبدك تعرف السعر ولا المستندات المطلوبة؟`,
+        },
+      };
+    }
   }
-  // ===============================
+
   // DATE
-  // ===============================
   if (context.stage === "DATE") {
     const interrupt = detectInterrupt("DATE", text);
 
     if (interrupt.interrupted) {
-      updateContext(senderId, { stage: "SERVICE" });
+      updateContext(senderId, {
+        stage: "SERVICE",
+        inquiryMode: "WAITING_FOR_TYPE",
+      });
 
       return {
         handled: true,
@@ -73,14 +181,15 @@ export async function handleBookingFlow(
     };
   }
 
-  // ===============================
   // TIME
-  // ===============================
   if (context.stage === "TIME") {
     const interrupt = detectInterrupt("TIME", text);
 
     if (interrupt.interrupted) {
-      updateContext(senderId, { stage: "SERVICE" });
+      updateContext(senderId, {
+        stage: "SERVICE",
+        inquiryMode: "WAITING_FOR_TYPE",
+      });
 
       return {
         handled: true,
@@ -123,14 +232,15 @@ export async function handleBookingFlow(
     };
   }
 
-  // ===============================
   // CONFIRM
-  // ===============================
   if (context.stage === "CONFIRM") {
     const interrupt = detectInterrupt("CONFIRM", text);
 
     if (interrupt.interrupted) {
-      updateContext(senderId, { stage: "SERVICE" });
+      updateContext(senderId, {
+        stage: "SERVICE",
+        inquiryMode: "WAITING_FOR_TYPE",
+      });
 
       return {
         handled: true,
@@ -144,9 +254,7 @@ export async function handleBookingFlow(
 
     const confirm = parseConfirmation(text);
 
-    // ===============================
     // YES → Create Appointment
-    // ===============================
     if (confirm === "YES") {
       if (!context.serviceId || !context.date || !context.time) {
         return {
@@ -211,14 +319,14 @@ export async function handleBookingFlow(
       };
     }
 
-    return {
-      handled: true,
-      response: {
-        ok: true,
-        stage: "CONFIRM",
-        message: "معلش، بس للتأكيد: هل الموعد مناسب؟ احكي نعم أو لا.",
-      },
-    };
+   return {
+  handled: true,
+  response: {
+    ok: true,
+    stage: "CONFIRM",
+    message: "معلش، بس للتأكيد: هل الموعد مناسب؟ احكي نعم أو لا.",
+  },
+};
   }
 
   return { handled: false };

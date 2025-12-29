@@ -105,6 +105,5 @@ export function detectInterrupt(
     };
   }
 
-  // غير متوقع لكن مش واضح إنه استفسار → خلي flow الطبيعي
   return { interrupted: false };
 }
