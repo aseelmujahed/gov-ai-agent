@@ -77,7 +77,7 @@ function buildReminderEmail(args: { svcName: string; whenFormatted: string }) {
 
 async function processDueReminderJobs() {
   const now = new Date();
-  console.log('🔁 processDueReminderJobs tick at', now.toISOString());
+  // console.log('🔁 processDueReminderJobs tick at', now.toISOString());
 
   const jobs = await prisma.reminderJob.findMany({
     where: { status: 'PENDING', scheduledAt: { lte: now } },
@@ -89,7 +89,7 @@ async function processDueReminderJobs() {
     orderBy: { scheduledAt: 'asc' }
   });
 
-  console.log('📦 due jobs count =', jobs.length);
+  // console.log('📦 due jobs count =', jobs.length);
 
   for (const job of jobs) {
     try {

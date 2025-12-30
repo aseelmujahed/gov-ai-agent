@@ -1,5 +1,6 @@
 export type ParsedTimeResult = {
-  time: string; // HH:mm
+  dbTime: string;        // HH:mm → للتخزين
+  displayTime: string;  // h:mm  → للمستخدم
 };
 
 const TIME_REGEX = /(\d{1,2})(?::(\d{2}))?/;
@@ -9,7 +10,10 @@ export function parseTimeFromText(text: string): ParsedTimeResult | null {
   if (!match) return null;
 
   let hour = Number(match[1]);
-  let minute = match[2] ? Number(match[2]) : 0;
+  const minute = match[2] ? Number(match[2]) : 0;
+
+  // نخزن نسخة قبل التحويل للعرض
+  const originalHour = hour;
 
   // منطق الفويس: 1–7 = مساء
   if (hour >= 1 && hour <= 7) {
@@ -20,8 +24,15 @@ export function parseTimeFromText(text: string): ParsedTimeResult | null {
     return null;
   }
 
-  const hh = String(hour).padStart(2, "0");
-  const mm = String(minute).padStart(2, "0");
+  // صيغة التخزين (24h)
+  const dbHour = String(hour).padStart(2, "0");
+  const dbMinute = String(minute).padStart(2, "0");
 
-  return { time: `${hh}:${mm}` };
+  // صيغة العرض (12h – كما قالها المستخدم)
+  const displayMinute = String(minute).padStart(2, "0");
+
+  return {
+    dbTime: `${dbHour}:${dbMinute}`,
+    displayTime: `${originalHour}:${displayMinute}`,
+  };
 }

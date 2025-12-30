@@ -3,7 +3,7 @@ import { parseDateFromText } from "./date.parser";
 import { parseTimeFromText } from "./time.parser";
 import { parseConfirmation } from "./confirm.parser";
 import { detectInterrupt } from "./interrupt.detector";
-import { createAppointment } from "./appointments.client";
+import { createAppointment, hasUpcomingAppointmentForService } from "./appointments.client";
 import { semanticSearchServices } from "../semantic/semanticSearch";
 import { AzureEmbeddingProvider } from "../semantic/azureEmbeddingProvider";
 
@@ -16,11 +16,9 @@ export async function handleBookingFlow(
   const context = getContext(senderId);
   const SERVICE_API_BASE_URL = "http://localhost:4000";
 
-
   // SERVICE – semantic service selection
   if (context.stage === "SERVICE" && !context.serviceId) {
 
-    // 🔒 نص قصير أو عام → اسألي سؤال طبيعي
     if (text.trim().length < 4) {
       return {
         handled: true,
@@ -57,12 +55,12 @@ export async function handleBookingFlow(
     const threshold = 0.45;
     const gap = results[1] ? (best.score - results[1].score) : Infinity;
     const hasClearWinner = !results[1] || gap >= 0.08; // Match decision.logic.ts gap threshold
-    
+
     // Accept if: score >= threshold OR (score is close to threshold AND there's a clear winner)
     const meetsThreshold = best.score >= threshold;
     const meetsFallback = best.score >= 0.4 && hasClearWinner && (!results[1] || best.score > results[1].score);
     const isAcceptable = meetsThreshold || meetsFallback;
-    
+
     console.log("Semantic search evaluation:", {
       service: best.canonicalName,
       score: best.score,
@@ -73,10 +71,10 @@ export async function handleBookingFlow(
       meetsFallback,
       isAcceptable
     });
-    
+
     if (!isAcceptable) {
       console.log("All results:", results.map(r => ({ name: r.canonicalName, score: r.score })));
-      
+
       return {
         handled: true,
         response: {
@@ -91,8 +89,34 @@ export async function handleBookingFlow(
     // If user is authenticated (has authToken), they're in booking flow - skip inquiry and go to date selection
     // Otherwise, ask about price/documents (inquiry mode)
     const isBookingFlow = !!context.authToken;
-    
+
     if (isBookingFlow) {
+      if (!context.authToken) {
+        return {
+          handled: true,
+          response: {
+            ok: false,
+            message: "ما قدرنا نتحقق من هويتك. خلينا نعيد المحاولة.",
+          },
+        };
+      }
+
+      const preCheck = await hasUpcomingAppointmentForService(
+        SERVICE_API_BASE_URL,
+        best.serviceId,
+        context.authToken
+      );
+
+      if (preCheck.exists) {
+        return {
+          handled: true,
+          response: {
+            ok: false,
+            stage: "SERVICE",
+            message: "لديك موعد قادم لهذه الخدمة بالفعل، لا يمكنك الحجز مرة أخرى.",
+          },
+        };
+      }
       // User is booking - proceed directly to date selection
       updateContext(senderId, {
         serviceId: best.serviceId,
@@ -215,7 +239,7 @@ export async function handleBookingFlow(
     }
 
     updateContext(senderId, {
-      time: parsedTime.time,
+      time: parsedTime.dbTime,
       stage: "CONFIRM",
     });
 
@@ -226,7 +250,7 @@ export async function handleBookingFlow(
         stage: "CONFIRM",
         message: `تمام. موعدك لخدمة "${context.serviceName}"
 بتاريخ ${context.date}
-الساعة ${parsedTime.time}.
+الساعة الساعة ${parsedTime.displayTime}.
 هل هيك مناسب؟`,
       },
     };
@@ -319,14 +343,14 @@ export async function handleBookingFlow(
       };
     }
 
-   return {
-  handled: true,
-  response: {
-    ok: true,
-    stage: "CONFIRM",
-    message: "معلش، بس للتأكيد: هل الموعد مناسب؟ احكي نعم أو لا.",
-  },
-};
+    return {
+      handled: true,
+      response: {
+        ok: true,
+        stage: "CONFIRM",
+        message: "معلش، بس للتأكيد: هل الموعد مناسب؟ احكي نعم أو لا.",
+      },
+    };
   }
 
   return { handled: false };
