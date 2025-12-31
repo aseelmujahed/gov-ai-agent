@@ -48,7 +48,7 @@ router.post("/next", async (req, res) => {
       context.stage === "TIME" || // Time input is structured
       context.stage === "CONFIRM" || // Confirmation is structured
       (context.stage === "SERVICE" && !context.serviceId && context.afterIdentity === "BOOK_APPOINTMENT") || // Service selection after identity flow (before or after auth)
-      (context.stage === "SERVICE" && !context.serviceId && context.authToken && !context.inquiryMode && !(text.includes("عدل") || text.includes("للغي") || text.includes("modify") || text.includes("cancel"))); // Service selection after authentication (booking flow), but allow for modify/cancel intents
+      (context.stage === "SERVICE" && !context.serviceId && context.authToken && !context.inquiryMode && !(text.includes("عدل") || text.includes("للغي") || text.includes("modify") || text.includes("cancel") || text.includes("حجز") || text.includes("book"))); // Service selection after authentication (booking flow), but allow for modify/cancel/book intents
     
     if (!skipRasa) {
       rasa = await parseIntent(text);
@@ -110,7 +110,7 @@ router.post("/next", async (req, res) => {
       context.stage === "SERVICE" &&
       !context.serviceId &&
       (context.afterIdentity === "BOOK_APPOINTMENT" || (context.authToken && !context.inquiryMode)) &&
-      !(text.includes("عدل") || text.includes("للغي") || text.includes("modify") || text.includes("cancel"))
+      !(text.includes("عدل") || text.includes("للغي") || text.includes("modify") || text.includes("cancel") || text.includes("حجز") || text.includes("book"))
     ) {
       const bookingResult = await handleBookingFlow(senderId, text);
       if (bookingResult.handled) {
@@ -305,17 +305,31 @@ router.post("/next", async (req, res) => {
     }
 
     if (decision.action === "BOOK_APPOINTMENT") {
-      updateContext(senderId, {
-        stage: "IDENTITY",
-        afterIdentity: "BOOK_APPOINTMENT",
-        modifyFlow: undefined,
-        cancelFlow: undefined,
-      });
+      if (!context.authToken) {
+        updateContext(senderId, {
+          stage: "IDENTITY",
+          afterIdentity: "BOOK_APPOINTMENT",
+          modifyFlow: undefined,
+          cancelFlow: undefined,
+        });
 
-      const message = "عشان نحجز موعد، بدنا نتحقق من هويتك. احكيلي رقم هويتك.";
-      updateContext(senderId, { lastBotMessage: message });
+        const message = "عشان نحجز موعد، بدنا نتحقق من هويتك. احكيلي رقم هويتك.";
+        updateContext(senderId, { lastBotMessage: message });
 
-      return res.json({ ok: true, stage: "IDENTITY", message });
+        return res.json({ ok: true, stage: "IDENTITY", message });
+      } else {
+        // User is authenticated, start service selection
+        updateContext(senderId, {
+          stage: "SERVICE",
+          modifyFlow: undefined,
+          cancelFlow: undefined,
+        });
+
+        const message = "تمام. احكيلي أي خدمة بدك تحجز؟";
+        updateContext(senderId, { lastBotMessage: message });
+
+        return res.json({ ok: true, stage: "SERVICE", message });
+      }
     }
 
     if (decision.action === "ASK_IDENTITY_ISSUANCE_QUESTIONS") {

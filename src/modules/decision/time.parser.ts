@@ -1,9 +1,12 @@
 export type ParsedTimeResult = {
-  dbTime: string;        // HH:mm → للتخزين
-  displayTime: string;  // h:mm  → للمستخدم
+  dbTime: string;        // HH:mm → UTC للتخزين
+  displayTime: string;  // h:mm  → للمستخدم (محلي)
 };
 
 const TIME_REGEX = /(\d{1,2})(?::(\d{2}))?/;
+
+// فرق التوقيت
+const LOCAL_TO_UTC_OFFSET = -2;
 
 export function parseTimeFromText(text: string): ParsedTimeResult | null {
   const match = text.match(TIME_REGEX);
@@ -12,7 +15,6 @@ export function parseTimeFromText(text: string): ParsedTimeResult | null {
   let hour = Number(match[1]);
   const minute = match[2] ? Number(match[2]) : 0;
 
-  // نخزن نسخة قبل التحويل للعرض
   const originalHour = hour;
 
   // منطق الفويس: 1–7 = مساء
@@ -20,19 +22,20 @@ export function parseTimeFromText(text: string): ParsedTimeResult | null {
     hour += 12;
   }
 
-  if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+  // 🔹 تحويل من Local Time → UTC
+  let utcHour = hour + LOCAL_TO_UTC_OFFSET;
+
+  if (utcHour < 0 || utcHour > 23 || minute < 0 || minute > 59) {
     return null;
   }
 
-  // صيغة التخزين (24h)
-  const dbHour = String(hour).padStart(2, "0");
+  const dbHour = String(utcHour).padStart(2, "0");
   const dbMinute = String(minute).padStart(2, "0");
 
-  // صيغة العرض (12h – كما قالها المستخدم)
   const displayMinute = String(minute).padStart(2, "0");
 
   return {
-    dbTime: `${dbHour}:${dbMinute}`,
-    displayTime: `${originalHour}:${displayMinute}`,
+    dbTime: `${dbHour}:${dbMinute}`,        // UTC
+    displayTime: `${originalHour}:${displayMinute}`, // Local
   };
 }

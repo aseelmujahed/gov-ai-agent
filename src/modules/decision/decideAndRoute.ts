@@ -16,7 +16,7 @@ export async function decideAndRoute(
     context.stage === "SERVICE" && 
     !context.serviceId && 
     (context.afterIdentity === "BOOK_APPOINTMENT" || (context.authToken && !context.inquiryMode)) &&
-    !(text.includes("عدل") || text.includes("للغي") || text.includes("modify") || text.includes("cancel"));
+    !(text.includes("عدل") || text.includes("للغي") || text.includes("modify") || text.includes("cancel") || text.includes("حجز") || text.includes("book"));
   
   if (rasaIntent && rasaIntent.confidence >= 0.7 && !isServiceSelectionAfterAuth) {
     switch (rasaIntent.name) {
