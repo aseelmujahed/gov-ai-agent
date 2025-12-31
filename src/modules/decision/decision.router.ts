@@ -48,7 +48,7 @@ router.post("/next", async (req, res) => {
       context.stage === "TIME" || // Time input is structured
       context.stage === "CONFIRM" || // Confirmation is structured
       (context.stage === "SERVICE" && !context.serviceId && context.afterIdentity === "BOOK_APPOINTMENT") || // Service selection after identity flow (before or after auth)
-      (context.stage === "SERVICE" && !context.serviceId && context.authToken && !context.inquiryMode); // Service selection after authentication (booking flow)
+      (context.stage === "SERVICE" && !context.serviceId && context.authToken && !context.inquiryMode && !(text.includes("عدل") || text.includes("للغي") || text.includes("modify") || text.includes("cancel"))); // Service selection after authentication (booking flow), but allow for modify/cancel intents
     
     if (!skipRasa) {
       rasa = await parseIntent(text);
@@ -109,7 +109,8 @@ router.post("/next", async (req, res) => {
     if (
       context.stage === "SERVICE" &&
       !context.serviceId &&
-      (context.afterIdentity === "BOOK_APPOINTMENT" || (context.authToken && !context.inquiryMode))
+      (context.afterIdentity === "BOOK_APPOINTMENT" || (context.authToken && !context.inquiryMode)) &&
+      !(text.includes("عدل") || text.includes("للغي") || text.includes("modify") || text.includes("cancel"))
     ) {
       const bookingResult = await handleBookingFlow(senderId, text);
       if (bookingResult.handled) {

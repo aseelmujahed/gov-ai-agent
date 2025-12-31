@@ -15,7 +15,8 @@ export async function decideAndRoute(
   const isServiceSelectionAfterAuth = 
     context.stage === "SERVICE" && 
     !context.serviceId && 
-    (context.afterIdentity === "BOOK_APPOINTMENT" || (context.authToken && !context.inquiryMode));
+    (context.afterIdentity === "BOOK_APPOINTMENT" || (context.authToken && !context.inquiryMode)) &&
+    !(text.includes("عدل") || text.includes("للغي") || text.includes("modify") || text.includes("cancel"));
   
   if (rasaIntent && rasaIntent.confidence >= 0.7 && !isServiceSelectionAfterAuth) {
     switch (rasaIntent.name) {
@@ -45,7 +46,6 @@ export async function decideAndRoute(
   const decision = decideNextAction({
     semantic: semanticResults,
     context,
-    text,
   });
 
   return { decision, semanticResults };

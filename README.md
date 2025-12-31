@@ -22,7 +22,6 @@ cd backend
 cp .env.example .env
 npm install
 
-docker compose up -d
 npm run prisma:generate
 npm run prisma:migrate
 npm run seed

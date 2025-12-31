@@ -313,7 +313,22 @@ export async function handleBookingFlow(
         context.authToken
       );
 
-      resetContext(senderId);
+      // Clear booking flow data but keep authToken for future interactions
+      updateContext(senderId, {
+        stage: "SERVICE",
+        serviceId: undefined,
+        serviceName: undefined,
+        date: undefined,
+        time: undefined,
+        inquiryMode: undefined,
+        inquiryType: undefined,
+        bookingPrompt: undefined,
+        afterIdentity: undefined,
+        modifyFlow: undefined,
+        cancelFlow: undefined,
+        appointments: undefined,
+        identityIssuanceStep: undefined,
+      });
 
       return {
         handled: true,
