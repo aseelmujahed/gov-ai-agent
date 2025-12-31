@@ -347,7 +347,21 @@ router.post("/next", async (req, res) => {
     return res.json({ ok: true, stage: context.stage, message });
   } catch (err) {
     console.error(err);
-    return res.status(500).json({ ok: false, error: "Decision engine failed" });
+    let errorMessage = "Decision engine failed";
+    if (err instanceof Error) {
+      const match = err.message.match(/\{.*\}/);
+      if (match) {
+        try {
+          const errorData = JSON.parse(match[0]);
+          if (errorData.message) {
+            errorMessage = errorData.message;
+          }
+        } catch (parseErr) {
+          // Ignore parse error, use default message
+        }
+      }
+    }
+    return res.status(500).json({ ok: false, message: errorMessage });
   }
 });
 

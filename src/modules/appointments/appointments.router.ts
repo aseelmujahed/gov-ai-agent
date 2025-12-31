@@ -67,9 +67,10 @@ appointmentsRouter.post(
       const dt = new Date(date);
 
       if (dt < now) {
-        return next(new HttpError(400, 'لا يمكنك حجز موعد بتاريخ/وقت في الماضي.'));
+        return next(new HttpError(400,
+          'لا يمكنك حجز موعد بتاريخ أو بوقت في الماضي'
+        ));
       }
-
       // ✅ API pre-check: ممنوع إذا في UPCOMING لنفس الخدمة
       const existing = await prisma.appointment.findFirst({
         where: { userId, serviceId, status: 'UPCOMING' },
@@ -92,18 +93,18 @@ appointmentsRouter.post(
           }
         });
 
-       // ✅ أنشئ / حدّث Job للتذكير
-await upsertReminderJobForAppointment({
-  userId,
-  appointmentId: appointment.id,
-  appointmentDate: appointment.appointmentDate
-});
-console.log('Incoming date:', req.body.date);
-console.log('Parsed Date:', new Date(req.body.date).toString());
-console.log('ISO:', new Date(req.body.date).toISOString());
+        // ✅ أنشئ / حدّث Job للتذكير
+        await upsertReminderJobForAppointment({
+          userId,
+          appointmentId: appointment.id,
+          appointmentDate: appointment.appointmentDate
+        });
+        console.log('Incoming date:', req.body.date);
+        console.log('Parsed Date:', new Date(req.body.date).toString());
+        console.log('ISO:', new Date(req.body.date).toISOString());
 
 
-return res.status(201).json({ appointment });
+        return res.status(201).json({ appointment });
       } catch (err: any) {
         // ✅ DB-level enforcement (partial unique index WHERE status='UPCOMING')
         if (err?.code === 'P2002') {
@@ -243,14 +244,15 @@ appointmentsRouter.patch(
         }
       });
 
-// ✅ حدّث Job للتذكير
-await upsertReminderJobForAppointment({
-  userId,
-  appointmentId: appointment.id,
-  appointmentDate: appointment.appointmentDate
-});
+      // ✅ حدّث Job للتذكير
+      await upsertReminderJobForAppointment({
+        userId,
+        appointmentId: appointment.id,
+        appointmentDate: appointment.appointmentDate
+      });
 
-return res.json({ appointment });    } catch (err) {
+      return res.json({ appointment });
+    } catch (err) {
       next(err);
     }
   }
@@ -279,10 +281,10 @@ appointmentsRouter.delete('/:id', requireUser, async (req, res, next) => {
       data: { status: 'CANCELLED' }
     });
 
-// ✅ الغِ Job للتذكير
-await cancelReminderJobForAppointment(id);
+    // ✅ الغِ Job للتذكير
+    await cancelReminderJobForAppointment(id);
 
-return res.status(204).send();
+    return res.status(204).send();
   } catch (err) {
     next(err);
   }
