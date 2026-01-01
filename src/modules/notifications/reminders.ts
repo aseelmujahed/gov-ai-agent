@@ -6,6 +6,8 @@ export async function upsertReminderJobForAppointment(args: {
   appointmentId: string;
   appointmentDate: Date;
 }) {
+  const now = new Date();
+
   const user = await prisma.user.findUnique({
     where: { id: args.userId },
     select: {
@@ -18,21 +20,27 @@ export async function upsertReminderJobForAppointment(args: {
     }
   });
 
+  // ❌ التذكير غير مفعل
   if (!user?.reminderEnabled) return;
 
   const offsetMin = user.reminderOffsetMin ?? 0;
   if (offsetMin <= 0) return;
 
-  // إذا اختار Email لازم يكون عنده email فعلياً
+  // ❌ الموعد نفسه بالماضي → لا نعمل job
+  if (args.appointmentDate <= now) return;
+
+  // ❌ Email بدون إيميل
   if (user.reminderViaEmail && !user.email) return;
 
-  // إذا اختار SMS لازم يكون عنده رقم
+  // ❌ SMS بدون رقم
   if (user.reminderViaSms && !user.phoneNumber) return;
 
-  const scheduledAt = new Date(args.appointmentDate.getTime() - offsetMin * 60_000);
+  const scheduledAt = new Date(
+    args.appointmentDate.getTime() - offsetMin * 60_000
+  );
 
-  // إذا وقت التذكير صار بالماضي، ما بنعمل job
-  if (scheduledAt <= new Date()) return;
+  // ❌ وقت التذكير صار بالماضي
+  if (scheduledAt <= now) return;
 
   await prisma.reminderJob.upsert({
     where: { appointmentId: args.appointmentId },
@@ -43,7 +51,9 @@ export async function upsertReminderJobForAppointment(args: {
       scheduledAt,
       viaSms: user.reminderViaSms,
       viaEmail: user.reminderViaEmail,
-      status: 'PENDING'
+      status: 'PENDING',
+      attempts: 0,
+      lastError: null
     },
     update: {
       scheduledAt,
@@ -58,7 +68,13 @@ export async function upsertReminderJobForAppointment(args: {
 
 export async function cancelReminderJobForAppointment(appointmentId: string) {
   await prisma.reminderJob.updateMany({
-    where: { appointmentId, status: { in: ['PENDING', 'FAILED'] } },
-    data: { status: 'CANCELLED' }
+    where: {
+      appointmentId,
+      status: { in: ['PENDING', 'FAILED'] }
+    },
+    data: {
+      status: 'CANCELLED',
+      lastError: 'Cancelled due to appointment update/cancel'
+    }
   });
 }

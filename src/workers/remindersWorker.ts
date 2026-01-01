@@ -75,12 +75,45 @@ function buildReminderEmail(args: { svcName: string; whenFormatted: string }) {
   return { subject, text, html };
 }
 
+// ✅ تنظيف: أي job PENDING بس الموعد صار بالماضي => CANCELLED
+async function cancelPastPendingJobs(now: Date) {
+  await prisma.reminderJob.updateMany({
+    where: {
+      status: 'PENDING',
+      appointment: { appointmentDate: { lte: now } }
+    },
+    data: {
+      status: 'CANCELLED',
+      lastError: 'Auto-cancel: appointment already past'
+    }
+  });
+}
+
 async function processDueReminderJobs() {
   const now = new Date();
-  // console.log('🔁 processDueReminderJobs tick at', now.toISOString());
 
+  // ✅ جديد: أي موعد انتهى ولسا UPCOMING => PAST
+  await prisma.appointment.updateMany({
+    where: {
+      status: 'UPCOMING',
+      appointmentDate: { lte: now }
+    },
+    data: { status: 'PAST' }
+  });
+
+  // ✅ مهم: نظف القديم قبل الإرسال
+  await cancelPastPendingJobs(now);
+
+  // ✅ هات فقط jobs المستحقة + الموعد لسا بالمستقبل + UPCOMING
   const jobs = await prisma.reminderJob.findMany({
-    where: { status: 'PENDING', scheduledAt: { lte: now } },
+    where: {
+      status: 'PENDING',
+      scheduledAt: { lte: now },
+      appointment: {
+        status: 'UPCOMING',
+        appointmentDate: { gt: now }
+      }
+    },
     include: {
       user: { select: { id: true, email: true, phoneNumber: true, preferredLanguage: true } },
       appointment: { include: { service: { select: { canonicalName: true } } } }
@@ -89,15 +122,22 @@ async function processDueReminderJobs() {
     orderBy: { scheduledAt: 'asc' }
   });
 
-  // console.log('📦 due jobs count =', jobs.length);
-
   for (const job of jobs) {
+    // ✅ Guard نهائي: لو أي inconsistency صار -> CANCELLED وما بنرسل
+    if (job.appointment.status !== 'UPCOMING' || job.appointment.appointmentDate <= now) {
+      await prisma.reminderJob.update({
+        where: { id: job.id },
+        data: {
+          status: 'CANCELLED',
+          lastError: 'Guard: appointment is past or not UPCOMING'
+        }
+      });
+      continue;
+    }
+
     try {
       const svcName = job.appointment.service.canonicalName;
-
-      // ✅ وقت منسّق لفلسطين/القدس بدل ISO
       const whenFormatted = formatWhenJerusalem(job.appointment.appointmentDate);
-
       const { subject, text, html } = buildReminderEmail({ svcName, whenFormatted });
 
       // SMS
@@ -107,14 +147,11 @@ async function processDueReminderJobs() {
         await logNotification({ userId: job.userId, type: 'SMS', content: text });
       }
 
-      // EMAIL (HTML)
+      // EMAIL
       if (job.viaEmail) {
         if (!job.user.email) throw new Error('Missing email');
-
-        // ✅ نرسل HTML (و provider تبعك رح يحدد html/text حسب المحتوى)
         await emailProvider.sendEmail(job.user.email, subject, html);
 
-        // ✅ نخزن نص واضح بالـ DB (أسهل للعرض بالـ API)
         await logNotification({
           userId: job.userId,
           type: 'EMAIL',
@@ -141,7 +178,7 @@ async function processDueReminderJobs() {
 }
 
 export function startRemindersWorker() {
-  // للتجربة: كل 5 ثواني (للإنتاج خليه 60,000)
+  // للتجربة: كل 5 ثواني (للإنتاج خليها 60,000)
   setInterval(() => {
     processDueReminderJobs().catch(console.error);
   }, 5000);

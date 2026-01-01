@@ -10,7 +10,6 @@ import {
   cancelReminderJobForAppointment
 } from '../notifications/reminders.js';
 
-
 export const appointmentsRouter = Router();
 
 // =========================
@@ -34,6 +33,16 @@ async function getDbNow() {
 }
 
 async function markExpiredUpcomingAsPast(userId: string, now: Date) {
+  // ✅ جيب IDs للمواعيد اللي رح تتحول PAST
+  const expired = await prisma.appointment.findMany({
+    where: {
+      userId,
+      status: 'UPCOMING',
+      appointmentDate: { lt: now }
+    },
+    select: { id: true }
+  });
+
   // ✅ lazy update: UPCOMING + date < now => PAST
   await prisma.appointment.updateMany({
     where: {
@@ -43,6 +52,20 @@ async function markExpiredUpcomingAsPast(userId: string, now: Date) {
     },
     data: { status: 'PAST' }
   });
+
+  // ✅ مهم جداً: الغِ jobs تبعتهم عشان ما ينبعت تذكير لموعد راح
+  if (expired.length) {
+    await prisma.reminderJob.updateMany({
+      where: {
+        appointmentId: { in: expired.map(a => a.id) },
+        status: { in: ['PENDING', 'FAILED'] }
+      },
+      data: {
+        status: 'CANCELLED',
+        lastError: 'Auto-cancel: appointment became PAST'
+      }
+    });
+  }
 }
 
 // =========================
@@ -67,10 +90,9 @@ appointmentsRouter.post(
       const dt = new Date(date);
 
       if (dt < now) {
-        return next(new HttpError(400,
-          'لا يمكنك حجز موعد بتاريخ أو بوقت في الماضي'
-        ));
+        return next(new HttpError(400, 'لا يمكنك حجز موعد بتاريخ أو بوقت في الماضي'));
       }
+
       // ✅ API pre-check: ممنوع إذا في UPCOMING لنفس الخدمة
       const existing = await prisma.appointment.findFirst({
         where: { userId, serviceId, status: 'UPCOMING' },
@@ -78,7 +100,9 @@ appointmentsRouter.post(
       });
 
       if (existing) {
-        return next(new HttpError(409, 'لديك موعد قادم لهذه الخدمة بالفعل، لا يمكنك الحجز مرة أخرى.'));
+        return next(
+          new HttpError(409, 'لديك موعد قادم لهذه الخدمة بالفعل، لا يمكنك الحجز مرة أخرى.')
+        );
       }
 
       try {
@@ -99,16 +123,13 @@ appointmentsRouter.post(
           appointmentId: appointment.id,
           appointmentDate: appointment.appointmentDate
         });
-        console.log('Incoming date:', req.body.date);
-        console.log('Parsed Date:', new Date(req.body.date).toString());
-        console.log('ISO:', new Date(req.body.date).toISOString());
-
 
         return res.status(201).json({ appointment });
       } catch (err: any) {
-        // ✅ DB-level enforcement (partial unique index WHERE status='UPCOMING')
         if (err?.code === 'P2002') {
-          return next(new HttpError(409, 'لديك موعد قادم لهذه الخدمة بالفعل، لا يمكنك الحجز مرة أخرى.'));
+          return next(
+            new HttpError(409, 'لديك موعد قادم لهذه الخدمة بالفعل، لا يمكنك الحجز مرة أخرى.')
+          );
         }
         throw err;
       }
@@ -126,7 +147,7 @@ appointmentsRouter.get('/upcoming', requireUser, async (req, res, next) => {
     const userId = (req as any).user.userId as string;
     const now = await getDbNow();
 
-    // ✅ قبل العرض: حوّل المنتهي إلى PAST
+    // ✅ قبل العرض: حوّل المنتهي إلى PAST + الغِ jobs تبعتهم
     await markExpiredUpcomingAsPast(userId, now);
 
     const upcoming = await prisma.appointment.findMany({
@@ -153,7 +174,6 @@ appointmentsRouter.get('/cancelled', requireUser, async (req, res, next) => {
     const userId = (req as any).user.userId as string;
     const now = await getDbNow();
 
-    // (اختياري) نفس lazy update للحفاظ على الاتساق
     await markExpiredUpcomingAsPast(userId, now);
 
     const cancelled = await prisma.appointment.findMany({
@@ -176,7 +196,6 @@ appointmentsRouter.get('/past', requireUser, async (req, res, next) => {
     const userId = (req as any).user.userId as string;
     const now = await getDbNow();
 
-    // ✅ قبل العرض: حوّل المنتهي إلى PAST
     await markExpiredUpcomingAsPast(userId, now);
 
     const past = await prisma.appointment.findMany({
@@ -190,6 +209,7 @@ appointmentsRouter.get('/past', requireUser, async (req, res, next) => {
     next(err);
   }
 });
+
 appointmentsRouter.get('/:id', requireUser, async (req, res, next) => {
   try {
     const userId = (req as any).user.userId as string;
@@ -204,7 +224,6 @@ appointmentsRouter.get('/:id', requireUser, async (req, res, next) => {
     next(err);
   }
 });
-
 
 // =========================
 // RESCHEDULE
@@ -223,7 +242,6 @@ appointmentsRouter.patch(
       if (!existing) return next(new HttpError(404, 'الموعد غير موجود.'));
       if (existing.userId !== userId) return next(new HttpError(403, 'غير مصرح.'));
 
-      // ❌ ممنوع تعديل الملغي أو الماضي
       if (existing.status !== 'UPCOMING') {
         return next(new HttpError(409, 'لا يمكن تعديل موعد ملغي أو سابق.'));
       }
@@ -244,7 +262,9 @@ appointmentsRouter.patch(
         }
       });
 
-      // ✅ حدّث Job للتذكير
+      // ✅ (اختياري لكنه أنظف): الغِ القديم ثم اعمل upsert
+      await cancelReminderJobForAppointment(id);
+
       await upsertReminderJobForAppointment({
         userId,
         appointmentId: appointment.id,
@@ -271,7 +291,6 @@ appointmentsRouter.delete('/:id', requireUser, async (req, res, next) => {
     if (!existing) return next(new HttpError(404, 'الموعد غير موجود.'));
     if (existing.userId !== userId) return next(new HttpError(403, 'غير مصرح.'));
 
-    // لو هو أصلاً PAST ما في داعي نلغيه
     if (existing.status === 'PAST') {
       return next(new HttpError(409, 'لا يمكن إلغاء موعد سابق.'));
     }
@@ -281,7 +300,6 @@ appointmentsRouter.delete('/:id', requireUser, async (req, res, next) => {
       data: { status: 'CANCELLED' }
     });
 
-    // ✅ الغِ Job للتذكير
     await cancelReminderJobForAppointment(id);
 
     return res.status(204).send();
