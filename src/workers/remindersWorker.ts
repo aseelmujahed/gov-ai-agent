@@ -42,33 +42,62 @@ function formatWhenJerusalem(dt: Date) {
   }).format(dt);
 }
 
-// ✅ helper: build email content (HTML + text)
-function buildReminderEmail(args: { svcName: string; whenFormatted: string }) {
-  const subject = `تذكير بموعدك: ${args.svcName}`;
+// =========================
+// ✅ Name helpers
+// =========================
+const isMissingName = (v?: string | null) => !v || v === 'UNKNOWN';
 
+function buildDisplayName(u: {
+  firstName?: string | null;
+  familyName?: string | null;
+}) {
+  if (isMissingName(u.firstName) || isMissingName(u.familyName)) {
+    return null;
+  }
+  return `${u.firstName} ${u.familyName}`;
+}
+
+function greetingLine(displayName: string | null) {
+  return displayName
+    ? `حضرة ${displayName} المحترم/ة،`
+    : `حضرتكم المحترم/ة،`;
+}
+
+
+// =========================
+// ✅ Build SMS + Email content (polite)
+// =========================
+function buildReminderMessage(args: { fullName: string | null; svcName: string; whenFormatted: string }) {
+  const subject = `تذكير بموعدكم: ${args.svcName}`;
+
+  const greet = greetingLine(args.fullName);
+
+  // SMS / Text
   const text =
-    `تذكير بموعدك القادم\n` +
+    `${greet}\n` +
+    `نذكّركم بموعدكم القادم.\n` +
     `الخدمة: ${args.svcName}\n` +
     `الموعد: ${args.whenFormatted}\n` +
     `يرجى الحضور قبل الموعد بـ 10 دقائق.\n` +
-    `Gov App`;
+    `مع خالص التحية،\nGov App`;
 
+  // Email HTML
   const html = `
 <div dir="rtl" style="font-family: Arial, sans-serif; line-height: 1.9; color:#111">
-  <h2 style="margin:0 0 12px">تذكير بموعدك القادم</h2>
+  <p style="margin:0 0 10px">${greet}</p>
 
-  <p style="margin:0 0 12px">لديك موعد لخدمة:</p>
+  <p style="margin:0 0 12px">نود تذكيركم بأن لديكم موعدًا للخدمة التالية:</p>
 
   <div style="padding:14px;border:1px solid #eee;border-radius:12px;background:#fafafa">
     <div style="margin-bottom:6px"><b>الخدمة:</b> ${args.svcName}</div>
     <div><b>الموعد:</b> ${args.whenFormatted}</div>
   </div>
 
-  <p style="margin:12px 0 0">يرجى الحضور قبل الموعد بـ <b>10 دقائق</b>.</p>
+  <p style="margin:12px 0 0">يرجى الحضور قبل الموعد بـ <b>10 دقائق</b> لإتمام الإجراءات بسلاسة.</p>
 
   <hr style="border:none;border-top:1px solid #eee;margin:14px 0"/>
 
-  <small style="color:#777">هذه رسالة تلقائية من Gov App.</small>
+  <small style="color:#777">هذه رسالة تلقائية من Gov App. يرجى عدم الرد على هذا البريد.</small>
 </div>
 `.trim();
 
@@ -115,7 +144,20 @@ async function processDueReminderJobs() {
       }
     },
     include: {
-      user: { select: { id: true, email: true, phoneNumber: true, preferredLanguage: true } },
+      user: {
+        select: {
+          id: true,
+          email: true,
+          phoneNumber: true,
+          preferredLanguage: true,
+
+          // ✅ الاسم الرباعي من الداتابيس
+          firstName: true,
+          secondName: true,
+          thirdName: true,
+          familyName: true
+        }
+      },
       appointment: { include: { service: { select: { canonicalName: true } } } }
     },
     take: 50,
@@ -138,7 +180,18 @@ async function processDueReminderJobs() {
     try {
       const svcName = job.appointment.service.canonicalName;
       const whenFormatted = formatWhenJerusalem(job.appointment.appointmentDate);
-      const { subject, text, html } = buildReminderEmail({ svcName, whenFormatted });
+
+      const displayName = buildDisplayName({
+  firstName: job.user.firstName,
+  familyName: job.user.familyName
+});
+
+
+const { subject, text, html } = buildReminderMessage({
+  fullName: displayName,
+  svcName,
+  whenFormatted
+});
 
       // SMS
       if (job.viaSms) {

@@ -10,7 +10,48 @@ import { env } from '../../config/env.js';
 
 export const authRouter = Router();
 
-const RequestOtpSchema = z.object({
+// ✅ اعتبر UNKNOWN كأنه “فاضي”
+const isMissing = (v?: string | null) => !v || v === 'UNKNOWN';
+
+// ✅ يسمح عربي/إنجليزي فقط داخل كل كلمة (بدون أرقام/رموز)
+const NameTokenRegex = /^[\p{Script=Arabic}A-Za-z]+$/u;
+
+function parseQuadName(fullName: string) {
+  const parts = fullName.trim().split(/\s+/);
+
+  if (parts.length !== 4) {
+    throw new HttpError(400, 'Full name must be exactly 4 words');
+  }
+
+  for (const p of parts) {
+    if (!NameTokenRegex.test(p)) {
+      throw new HttpError(400, 'Name must contain only Arabic/English letters (no numbers/symbols)');
+    }
+  }
+
+  const [firstName, secondName, thirdName, familyName] = parts;
+  return { firstName, secondName, thirdName, familyName };
+}
+
+function generateOtp(): string {
+  const n = crypto.randomInt(0, 1_000_000);
+  return n.toString().padStart(6, '0');
+}
+
+function signUserToken(payload: { userId: string }) {
+  return jwt.sign({ ...payload, role: 'user' }, env.JWT_SECRET, { expiresIn: '7d' });
+}
+
+// =========================
+// Schemas
+// =========================
+const SignupRequestOtpSchema = z.object({
+  nationalId: z.string().min(5),
+  phoneNumber: z.string().min(7),
+  fullName: z.string().trim().min(3) // ✅ required
+});
+
+const LoginRequestOtpSchema = z.object({
   nationalId: z.string().min(5),
   phoneNumber: z.string().min(7)
 });
@@ -20,68 +61,60 @@ const VerifyOtpSchema = z.object({
   otp: z.string().length(6)
 });
 
-function generateOtp(): string {
-  const n = crypto.randomInt(0, 1_000_000);
-  return n.toString().padStart(6, '0');
-}
-
-function signUserToken(payload: { userId: string }) {
-  // استخدم env.JWT_SECRET عشان يتطابق مع middleware requireUser
-  return jwt.sign({ ...payload, role: 'user' }, env.JWT_SECRET, { expiresIn: '7d' });
-}
-
-// POST /auth/request-otp
-authRouter.post('/request-otp', validateBody(RequestOtpSchema), async (req, res, next) => {
+// =========================
+// POST /auth/signup/request-otp
+// أول مرة فقط: لازم fullName + إذا موجود يرجع 409
+// =========================
+authRouter.post('/signup/request-otp', validateBody(SignupRequestOtpSchema), async (req, res, next) => {
   try {
-    const { nationalId, phoneNumber } = req.body;
+    const { nationalId, phoneNumber, fullName } = req.body;
+    const { firstName, secondName, thirdName, familyName } = parseQuadName(fullName);
 
-    // 1) find existing user by phone OR nationalId
+    // ✅ تحقق: إذا اليوزر موجود مسبقاً (بنفس الرقم أو الهوية) => ممنوع signup
     const existing = await prisma.user.findFirst({
       where: { OR: [{ phoneNumber }, { nationalId }] }
     });
 
-    // 2) create or update user (لأن User.id بدون default في schema)
-    const user = existing
-      ? await prisma.user.update({
-          where: { id: existing.id },
-          data: {
-            phoneNumber: existing.phoneNumber ?? phoneNumber,
-            nationalId: existing.nationalId ?? nationalId
-          }
-        })
-      : await prisma.user.create({
-          data: {
-            id: crypto.randomUUID(),
-            phoneNumber,
-            nationalId,
-            preferredLanguage: 'ar'
-          }
-        });
+    if (existing) {
+      return next(new HttpError(409, 'User already exists. Please login.'));
+    }
 
-    // 3) create otp request
+    // ✅ create user
+    const user = await prisma.user.create({
+      data: {
+        id: crypto.randomUUID(),
+        phoneNumber,
+        nationalId,
+        firstName,
+        secondName,
+        thirdName,
+        familyName,
+        preferredLanguage: 'ar'
+      }
+    });
+
+    // create otp request
     const otp = generateOtp();
-    const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
 
-    // optional: delete previous non-verified OTPs for same user
     await prisma.otpRequest.deleteMany({
       where: { userId: user.id, isVerified: false }
     });
 
     const otpReq = await prisma.otpRequest.create({
       data: {
-        id: crypto.randomUUID(), // لأن OtpRequest.id بدون default بالـ schema
+        id: crypto.randomUUID(),
         userId: user.id,
-        otpCode: otp, // DEV plain
+        otpCode: otp,
         expiresAt,
         isVerified: false
       },
       select: { id: true, expiresAt: true }
     });
 
-    // DEV: اطبع وارجع otp للتجربة
     const isDev = env.NODE_ENV !== 'production';
     if (isDev) {
-      console.log(`[DEV OTP] phone=${phoneNumber} otp=${otp} otpRequestId=${otpReq.id}`);
+      console.log(`[DEV OTP SIGNUP] phone=${phoneNumber} otp=${otp} otpRequestId=${otpReq.id}`);
     }
 
     return res.json({
@@ -94,7 +127,73 @@ authRouter.post('/request-otp', validateBody(RequestOtpSchema), async (req, res,
   }
 });
 
+// =========================
+// POST /auth/login/request-otp
+// Login فقط: بدون fullName + إذا مش موجود يرجع 404
+// =========================
+authRouter.post('/login/request-otp', validateBody(LoginRequestOtpSchema), async (req, res, next) => {
+  try {
+    const { nationalId, phoneNumber } = req.body;
+
+    // ✅ أدق: لازم تطابق الهوية + الرقم معاً
+    const user = await prisma.user.findFirst({
+      where: { nationalId, phoneNumber }
+    });
+
+    if (!user) {
+      return next(new HttpError(404, 'User not found. Please signup first.'));
+    }
+
+    // ✅ (اختياري لكن ممتاز): إذا الاسم ناقص/UNKNOWN -> ممنوع login قبل ما يكمله
+    // بما إنك قلت "يرفض اذا كان الاسم ناقص"
+    const nameIncomplete =
+      isMissing(user.firstName) ||
+      isMissing(user.secondName) ||
+      isMissing(user.thirdName) ||
+      isMissing(user.familyName);
+
+    if (nameIncomplete) {
+      return next(new HttpError(400, 'Profile name is incomplete. Please contact support or re-signup.'));
+    }
+
+    // create otp request
+    const otp = generateOtp();
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
+
+    await prisma.otpRequest.deleteMany({
+      where: { userId: user.id, isVerified: false }
+    });
+
+    const otpReq = await prisma.otpRequest.create({
+      data: {
+        id: crypto.randomUUID(),
+        userId: user.id,
+        otpCode: otp,
+        expiresAt,
+        isVerified: false
+      },
+      select: { id: true, expiresAt: true }
+    });
+
+    const isDev = env.NODE_ENV !== 'production';
+    if (isDev) {
+      console.log(`[DEV OTP LOGIN] phone=${phoneNumber} otp=${otp} otpRequestId=${otpReq.id}`);
+    }
+
+    return res.json({
+      otpRequestId: otpReq.id,
+      expiresAt: otpReq.expiresAt,
+      ...(isDev ? { otp } : {})
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// =========================
 // POST /auth/verify-otp
+// (مشترك للـ signup + login)
+// =========================
 authRouter.post('/verify-otp', validateBody(VerifyOtpSchema), async (req, res, next) => {
   try {
     const { phoneNumber, otp } = req.body;
@@ -127,7 +226,12 @@ authRouter.post('/verify-otp', validateBody(VerifyOtpSchema), async (req, res, n
       user: {
         id: user.id,
         phoneNumber: user.phoneNumber,
-        nationalId: user.nationalId
+        nationalId: user.nationalId,
+        firstName: user.firstName,
+        secondName: user.secondName,
+        thirdName: user.thirdName,
+        familyName: user.familyName,
+        fullName: `${user.firstName} ${user.secondName} ${user.thirdName} ${user.familyName}`
       }
     });
   } catch (err) {

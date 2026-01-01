@@ -37,6 +37,11 @@ model User {
   phoneNumber       String?  @unique @map("phone_number")
   email             String?  @unique @map("email") // ✅ جديد
 
+firstName  String @map("first_name")
+secondName String @map("second_name")
+thirdName  String @map("third_name")
+familyName String @map("family_name")
+
   // ✅ Reminder settings (أبسط حل)
   reminderEnabled   Boolean  @default(false) @map("reminder_enabled")
   reminderOffsetMin Int?     @map("reminder_offset_min") // مثال: 1440 يوم
