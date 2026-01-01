@@ -54,7 +54,6 @@ familyName String @map("family_name")
 
   appointments  Appointment[]
   otpRequests   OtpRequest[]
-  voiceSessions VoiceSession[]
   notifications Notification[]
 
   reminderJobs ReminderJob[]
@@ -95,7 +94,6 @@ model Service {
 
   documents     ServiceDocument[]
   appointments  Appointment[]
-  voiceSessions VoiceSession[]
 
   @@map("services")
 }
@@ -167,17 +165,11 @@ model OtpRequest {
 // VOICE SESSIONS
 // =========================
 model VoiceSession {
-  id               String             @id
-  userId           String?            @map("user_id")
-  rawText          String?            @map("raw_text")
-  detectedIntent   String?            @map("detected_intent")
-  matchedServiceId String?            @map("matched_service_id")
-  confidenceScore  Float?             @map("confidence_score")
-  sessionStatus    VoiceSessionStatus @default(ACTIVE) @map("session_status")
-  createdAt        DateTime           @default(now()) @map("created_at")
-
-  user    User?    @relation(fields: [userId], references: [id])
-  service Service? @relation(fields: [matchedServiceId], references: [id])
+  id            String   @id @default(uuid())
+  userId        String?  @map("user_id")
+  sessionStatus String   @default("ACTIVE") @map("session_status")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
 
   @@map("voice_sessions")
 }
