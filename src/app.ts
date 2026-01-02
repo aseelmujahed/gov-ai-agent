@@ -8,7 +8,7 @@ import { servicesRouter } from './modules/services/services.router.js';
 import { authRouter } from './modules/auth/otp.router.js';
 import { appointmentsRouter } from './modules/appointments/appointments.router.js';
 import { adminRouter } from './modules/admin/admin.router.js';
-import decisionRouter from "./modules/decision/decision.router";
+import decisionRouter from "./modules/decision/decision.router.js";
 import { meRouter } from './modules/me/me.router.js';
 import { createSmtpEmailProvider } from './modules/notifications/email.provider.js';
 const debugEmailProvider = createSmtpEmailProvider();

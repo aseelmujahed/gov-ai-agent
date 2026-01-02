@@ -36,6 +36,8 @@ servicesRouter.get('/', async (req, res, next) => {
           description: true,
           voiceText: true,
           isActive: true,
+          price: true,
+          currency: true,
           createdAt: true,
           updatedAt: true
         },

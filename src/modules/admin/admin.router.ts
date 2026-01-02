@@ -2,30 +2,32 @@ import { Router } from 'express';
 import { z } from 'zod';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import crypto from 'crypto';
 import { env } from '../../config/env.js';
 import { prisma } from '../../db/prisma.js';
 import { requireAdmin } from '../../middlewares/auth.js';
 import { validateBody } from '../../middlewares/validate.js';
 import { HttpError } from '../../middlewares/errorHandler.js';
+import { DeterministicHashEmbedding } from '../semantic/embeddingProvider.js';
 
 export const adminRouter = Router();
 
 const LoginSchema = z.object({
-  email: z.string().email(),
+  username: z.string().min(1),
   password: z.string().min(6)
 });
 
 adminRouter.post('/auth/login', validateBody(LoginSchema), async (req, res, next) => {
-  const { email, password } = req.body;
-  const admin = await prisma.adminUser.findUnique({ where: { email } });
+  const { username, password } = req.body;
+  const admin = await prisma.adminUser.findUnique({ where: { username } });
   if (!admin) return next(new HttpError(401, 'Invalid credentials'));
   const ok = await bcrypt.compare(password, admin.passwordHash);
   if (!ok) return next(new HttpError(401, 'Invalid credentials'));
 
   const token = jwt.sign({ userId: admin.id, role: admin.role }, env.JWT_SECRET, {
-    expiresIn: env.JWT_EXPIRES_IN
+    expiresIn: env.JWT_EXPIRES_IN as any
   });
-  res.json({ ok: true, token, admin: { id: admin.id, email: admin.email, role: admin.role } });
+  res.json({ ok: true, token, admin: { id: admin.id, username: admin.username, role: admin.role } });
 });
 
 // Services CRUD
@@ -46,6 +48,7 @@ adminRouter.post('/services', requireAdmin, validateBody(CreateServiceSchema), a
 
   const service = await prisma.service.create({
     data: {
+      id: crypto.randomUUID(),
       canonicalName,
       description,
       voiceText,
@@ -57,11 +60,11 @@ adminRouter.post('/services', requireAdmin, validateBody(CreateServiceSchema), a
 
   await prisma.auditLog.create({
     data: {
-      adminUserId: (req as any).admin.userId,
+      id: crypto.randomUUID(),
+      adminId: (req as any).admin.userId,
       action: 'CREATE',
       entity: 'Service',
-      entityId: service.id,
-      meta: { canonicalName }
+      entityId: service.id
     }
   });
 
@@ -95,11 +98,11 @@ adminRouter.put('/services/:id', requireAdmin, validateBody(CreateServiceSchema.
 
   await prisma.auditLog.create({
     data: {
-      adminUserId: (req as any).admin.userId,
+      id: crypto.randomUUID(),
+      adminId: (req as any).admin.userId,
       action: 'UPDATE',
       entity: 'Service',
-      entityId: service.id,
-      meta: { fields: Object.keys(req.body) }
+      entityId: service.id
     }
   });
 
@@ -115,7 +118,8 @@ adminRouter.delete('/services/:id', requireAdmin, async (req, res, next) => {
 
   await prisma.auditLog.create({
     data: {
-      adminUserId: (req as any).admin.userId,
+      id: crypto.randomUUID(),
+      adminId: (req as any).admin.userId,
       action: 'DELETE',
       entity: 'Service',
       entityId: id
@@ -129,7 +133,7 @@ adminRouter.get('/analytics/summary', requireAdmin, async (_req, res) => {
   const [serviceCount, appointmentCount, activeVoiceSessions] = await Promise.all([
     prisma.service.count({ where: { isActive: true } }),
     prisma.appointment.count(),
-    prisma.voiceSession.count({ where: { status: 'ACTIVE' } })
+    prisma.voiceSession.count({ where: { sessionStatus: 'ACTIVE' } })
   ]);
 
   res.json({
@@ -141,6 +145,6 @@ adminRouter.get('/analytics/summary', requireAdmin, async (_req, res) => {
 
 adminRouter.get('/audit-logs', requireAdmin, async (req, res) => {
   const take = Math.min(Number(req.query.take ?? 50), 200);
-  const logs = await prisma.auditLog.findMany({ orderBy: { createdAt: 'desc' }, take });
+  const logs = await prisma.auditLog.findMany({ orderBy: { timestamp: 'desc' }, take });
   res.json({ logs });
 });

@@ -41,6 +41,38 @@ meRouter.get('/notifications', requireUser, async (req, res, next) => {
 });
 
 // =========================
+// GET /me/reminder-settings
+// =========================
+meRouter.get('/reminder-settings', requireUser, async (req, res, next) => {
+  try {
+    const userId = (req as any).user.userId as string;
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        reminderEnabled: true,
+        reminderOffsetMin: true,
+        reminderViaSms: true,
+        reminderViaEmail: true,
+        email: true
+      }
+    });
+
+    if (!user) return next(new HttpError(404, 'User not found'));
+
+    res.json({
+      enabled: Boolean(user.reminderEnabled),
+      offsetMinutes: user.reminderOffsetMin ?? 60 * 24,
+      viaSms: Boolean(user.reminderViaSms),
+      viaEmail: Boolean(user.reminderViaEmail),
+      email: user.email ?? null
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// =========================
 // PUT /me/reminder-settings
 // =========================
 meRouter.put(
@@ -52,7 +84,7 @@ meRouter.put(
       const userId = (req as any).user.userId as string;
       const { enabled, offsetMinutes, viaSms, viaEmail, email } = req.body;
 
-      if (!viaSms && !viaEmail) {
+      if (enabled && !viaSms && !viaEmail) {
         return next(new HttpError(400, 'اختر قناة واحدة على الأقل (SMS أو Email).'));
       }
 
