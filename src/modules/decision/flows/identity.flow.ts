@@ -49,7 +49,7 @@ export async function handleIdentityFlow(senderId: string, text: string, context
       return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
     }
 
-    await fetch(`${SERVICE_API_BASE_URL}/auth/request-otp`, {
+    await fetch(`${SERVICE_API_BASE_URL}/auth/login/request-otp`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ nationalId: context.nationalId, phoneNumber }),
