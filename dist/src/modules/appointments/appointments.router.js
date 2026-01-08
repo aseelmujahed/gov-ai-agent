@@ -116,25 +116,28 @@ appointmentsRouter.post('/', requireUser, validateBody(CreateAppointmentSchema),
 // GET /appointments/upcoming
 // =========================
 appointmentsRouter.get('/upcoming', requireUser, async (req, res, next) => {
-    try {
-        const userId = req.user.userId;
-        const now = await getDbNow();
-        // ✅ قبل العرض: حوّل المنتهي إلى PAST + الغِ jobs تبعتهم
-        await markExpiredUpcomingAsPast(userId, now);
-        const upcoming = await prisma.appointment.findMany({
-            where: {
-                userId,
-                status: 'UPCOMING',
-                appointmentDate: { gte: now }
-            },
-            include: { service: { select: { canonicalName: true } } },
-            orderBy: { appointmentDate: 'asc' }
-        });
-        res.json({ now, upcoming });
-    }
-    catch (err) {
-        next(err);
-    }
+  try {
+    const userId = req.user.userId;
+    const now = await getDbNow();
+
+    await markExpiredUpcomingAsPast(userId, now);
+
+    const upcoming = await prisma.appointment.findMany({
+      where: {
+        userId,
+        status: 'UPCOMING',
+        appointmentDate: { gte: now }
+      },
+      include: {
+        service: { select: { canonicalName: true } }
+      },
+      orderBy: { appointmentDate: 'asc' }
+    });
+
+    res.json({ userId, now, upcoming });
+  } catch (err) {
+    next(err);
+  }
 });
 // =========================
 // GET /appointments/cancelled

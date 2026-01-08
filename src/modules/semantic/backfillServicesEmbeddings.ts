@@ -5,7 +5,7 @@ const provider = new AzureEmbeddingProvider();
 
 async function main() {
   const services = await prisma.service.findMany({
-    where: { embedding: { equals: [] } }, // ✅ بدل null
+    where: { embedding: { equals: null } },
     select: {
       id: true,
       canonicalName: true,

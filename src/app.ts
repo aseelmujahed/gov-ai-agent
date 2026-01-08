@@ -8,11 +8,12 @@ import { servicesRouter } from './modules/services/services.router.js';
 import { authRouter } from './modules/auth/otp.router.js';
 import { appointmentsRouter } from './modules/appointments/appointments.router.js';
 import { adminRouter } from './modules/admin/admin.router.js';
-import decisionRouter from "./modules/decision/decision.router.js";
+import decisionRouter from "./modules/decision/decision.router";
 import { meRouter } from './modules/me/me.router.js';
 import { createSmtpEmailProvider } from './modules/notifications/email.provider.js';
-const debugEmailProvider = createSmtpEmailProvider();
+import voiceRouter from './voice/voice.router.js';
 
+const debugEmailProvider = createSmtpEmailProvider();
 
 export function createApp() {
   const app = express();
@@ -22,24 +23,28 @@ export function createApp() {
   app.use(express.json({ limit: '2mb' }));
   app.use(morgan('dev'));
   app.use(requestContext);
+  app.use(
+    "/voice",
+    express.raw({ type: "audio/wav", limit: "10mb" })
+  );
+
+  app.use("/voice", voiceRouter);
 
   app.post('/debug/send-email', async (_req, res, next) => {
-  try {
-    await debugEmailProvider.sendEmail(
-      'lama744423@gmail.com',
-      'TEST EMAIL FROM BACKEND ✅',
-      'إذا وصلتك هذه الرسالة، فكل النظام شغال 100%'
-    );
-    res.json({ ok: true });
-  } catch (e) {
-    next(e);
-  }
-});
-app.get('/health', (_req, res) => {
-  res.json({ ok: true, status: 'UP', ts: new Date().toISOString() });
-});
-
-
+    try {
+      await debugEmailProvider.sendEmail(
+        'lama744423@gmail.com',
+        'TEST EMAIL FROM BACKEND ✅',
+        'إذا وصلتك هذه الرسالة، فكل النظام شغال 100%'
+      );
+      res.json({ ok: true });
+    } catch (e) {
+      next(e);
+    }
+  });
+  app.get('/health', (_req, res) => {
+    res.json({ ok: true, status: 'UP', ts: new Date().toISOString() });
+  });
 
   app.use('/services', servicesRouter);
   app.use('/auth', authRouter);
@@ -50,7 +55,6 @@ app.get('/health', (_req, res) => {
 
   app.use(notFound);
   app.use(errorHandler);
-
 
   return app;
 }
