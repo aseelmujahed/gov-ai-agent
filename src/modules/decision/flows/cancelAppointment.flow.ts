@@ -131,7 +131,7 @@ export async function startCancelAppointment(
             afterIdentity: "CANCEL_APPOINTMENT",
         });
 
-        const message = "عشان نلغي الموعد، بدنا نتحقق من هويتك. احكيلي رقم هويتك.";
+        const message = "لالغاء الموعد، بدنا نتحقق من هويتك. احكيلي رقم هويتك.";
         updateContext(senderId, { lastBotMessage: message });
 
         return { ok: true, stage: "IDENTITY", message };

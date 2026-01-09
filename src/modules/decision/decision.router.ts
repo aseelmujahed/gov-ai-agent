@@ -158,7 +158,7 @@ router.post("/next", async (req, res) => {
           afterIdentity: "BOOK_APPOINTMENT",
           bookingPrompt: undefined,
         });
-        const message = "عشان نحجز موعد، بدنا نتحقق من هويتك. احكيلي رقم هويتك.";
+      const message = "لحجز موعد بدنا نتحقق من هويتك.إحكيلي رقم هويتك.";
         updateContext(senderId, { lastBotMessage: message });
         return res.json({ ok: true, stage: "IDENTITY", message });
       }
@@ -263,7 +263,7 @@ router.post("/next", async (req, res) => {
         return res.json({ ok: true, stage: "SERVICE", message });
       } else {
         // Service not found or ambiguous
-        const message = "معلش، ما قدرت أحدد الخدمة. ممكن تحكيلي اسمها بطريقة ثانية؟";
+        const message = " ما قدرت أحدد الخدمة. ممكن تحكيلي اسمها بطريقة ثانية؟";
         updateContext(senderId, { lastBotMessage: message });
         return res.json({ ok: true, stage: "SERVICE", message });
       }
@@ -276,7 +276,7 @@ router.post("/next", async (req, res) => {
         afterIdentity: "BOOK_APPOINTMENT",
       });
 
-      const message = "عشان نحجز موعد، بدنا نتحقق من هويتك. احكيلي رقم هويتك.";
+      const message = "لحجز موعد بدنا نتحقق من هويتك.إحكيلي رقم هويتك.";
       updateContext(senderId, { lastBotMessage: message });
 
       return res.json({ ok: true, stage: "IDENTITY", message });
@@ -313,7 +313,7 @@ router.post("/next", async (req, res) => {
           cancelFlow: undefined,
         });
 
-        const message = "عشان نحجز موعد، بدنا نتحقق من هويتك. احكيلي رقم هويتك.";
+      const message = "لحجز موعد بدنا نتحقق من هويتك.إحكيلي رقم هويتك.";
         updateContext(senderId, { lastBotMessage: message });
 
         return res.json({ ok: true, stage: "IDENTITY", message });
@@ -342,7 +342,7 @@ router.post("/next", async (req, res) => {
       return res.json({ ok: true, stage: "SERVICE", message });
     }
 
-    const message = "معلش، ما فهمتك تمام. احكيلي شو حابب أساعدك فيه.";
+    const message = "ما فهمتك . احكيلي شو حابب أساعدك فيه.";
     updateContext(senderId, { lastBotMessage: message });
     return res.json({ ok: true, stage: context.stage, message });
   } catch (err) {

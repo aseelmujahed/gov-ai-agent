@@ -148,7 +148,7 @@ export async function handleServiceInquiry(
           bookingPrompt: undefined,
         });
 
-        const message = "عشان نحجز موعد، بدنا نتحقق من هويتك. احكيلي رقم هويتك.";
+      const message = "لحجز موعد بدنا نتحقق من هويتك.إحكيلي رقم هويتك.";
         updateContext(senderId, {
           lastBotMessage: message,
         });

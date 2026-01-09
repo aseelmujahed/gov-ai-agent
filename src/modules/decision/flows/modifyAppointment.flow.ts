@@ -150,11 +150,18 @@ export async function handleModifyAppointmentFlow(
       stage: "SERVICE",
     });
 
-    const message = `تم تعديل الموعد بنجاح.
-الموعد الجديد بتاريخ ${finalDate.toLocaleDateString("ar-EG")} الساعة ${finalDate.toLocaleTimeString(
-      "ar-EG",
-      { hour: "2-digit", minute: "2-digit" }
-    )}`;
+const periodText =
+  hour >= 8 && hour <= 11
+    ? "صباحًا"
+    : hour >= 12
+    ? "مساءً"
+    : ""; // احتياط
+const message = `تم تعديل الموعد بنجاح.
+الموعد الجديد بتاريخ ${finalDate.toLocaleDateString("ar-EG")}
+الساعة ${finalDate.toLocaleTimeString("ar-EG", {
+  hour: "2-digit",
+  minute: "2-digit",
+})} ${periodText}`;
 
     updateContext(senderId, { lastBotMessage: message });
 
@@ -176,7 +183,7 @@ export async function startModifyAppointment(
       afterIdentity: "MODIFY_APPOINTMENT",
     });
 
-    const message = "عشان نعدّل موعدك، بدنا نتحقق من هويتك. احكيلي رقم هويتك.";
+    const message = "لتعديل موعدك، بدنا نتحقق من هويتك. احكيلي رقم هويتك.";
     updateContext(senderId, { lastBotMessage: message });
 
     return { ok: true, stage: "IDENTITY", message };

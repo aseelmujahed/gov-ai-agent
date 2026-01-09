@@ -2,22 +2,96 @@ export type ParsedDateResult = {
   date: string; // ISO yyyy-mm-dd
 };
 
-const DATE_REGEX =
-  /(\d{1,2})[\/\-](\d{1,2})/;
+const ARABIC_NUMBER_WORDS: Record<string, number> = {
+  "واحد": 1,
+  "واحدة": 1,
+  "اثنين": 2,
+  "تنين": 2,
+  "اثنتين": 2,
+  "تنتين": 2,
+  "ثلاثة": 3,
+  "أربعة": 4,
+  "خمسة": 5,
+  "ستة": 6,
+  "سبعة": 7,
+  "ثمانية": 8,
+  "تسعة": 9,
+  "عشرة": 10,
+  "عشره": 10,
+  "احدعش": 11,
+  "احدعشر": 11,
+  "اثناعش": 12,
+  "اثناعشر": 12,
+};
+
+function toIsoDate(year: number, month: number, day: number) {
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
 
 export function parseDateFromText(text: string): ParsedDateResult | null {
-  const match = text.match(DATE_REGEX);
-  if (!match) return null;
+  // --------------------------------------------------
+  // 1️⃣ محاولة استخراج أرقام مكتوبة بالكلمات (عشرة، واحد)
+  // --------------------------------------------------
+  const normalized = text
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .trim();
 
-  const day = Number(match[1]);
-  const month = Number(match[2]);
+ const tokens = normalized.split(/\s+/);
+const foundNumbers: number[] = [];
 
-  if (day < 1 || day > 31 || month < 1 || month > 12) {
+for (const token of tokens) {
+  if (ARABIC_NUMBER_WORDS[token] !== undefined) {
+    foundNumbers.push(ARABIC_NUMBER_WORDS[token]);
+  }
+}
+
+  if (foundNumbers.length >= 2) {
+    const day = foundNumbers[0];
+    const month = foundNumbers[1];
+
+    if (day >= 1 && day <= 31 && month >= 1 && month <= 12) {
+      return buildDate(day, month);
+    }
+  }
+
+  // --------------------------------------------------
+  // 2️⃣ fallback: أرقام (3012 / 9-1 / 91 / 9 1)
+  // --------------------------------------------------
+  const digitsOnly = text.replace(/[^\d]/g, "");
+
+  let day: number | null = null;
+  let month: number | null = null;
+
+  if (digitsOnly.length === 4) {
+    day = Number(digitsOnly.slice(0, 2));
+    month = Number(digitsOnly.slice(2, 4));
+  } else if (digitsOnly.length === 3) {
+    day = Number(digitsOnly.slice(0, 1));
+    month = Number(digitsOnly.slice(1, 3));
+  } else if (digitsOnly.length === 2) {
+    day = Number(digitsOnly[0]);
+    month = Number(digitsOnly[1]);
+  } else {
     return null;
   }
 
-  const year = new Date().getFullYear();
+  if (day < 1 || day > 31 || month < 1 || month > 12) return null;
 
-  const isoDate = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-  return { date: isoDate };
+  return buildDate(day, month);
+}
+
+// --------------------------------------------------
+// Helpers
+// --------------------------------------------------
+
+function buildDate(day: number, month: number): ParsedDateResult {
+  const now = new Date();
+  let year = now.getFullYear();
+
+  const candidate = new Date(year, month - 1, day);
+  if (candidate < new Date(now.getFullYear(), now.getMonth(), now.getDate())) {
+    year += 1;
+  }
+
+  return { date: toIsoDate(year, month, day) };
 }

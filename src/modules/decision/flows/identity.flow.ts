@@ -30,7 +30,7 @@ export async function handleIdentityFlow(senderId: string, text: string, context
   if (!context.nationalId) {
     const nationalId = text.replace(/\D/g, "");
     if (nationalId.length < 8) {
-      const message = "رقم الهوية غير صحيح. احكيلي رقم هوية صحيح.";
+      const message = "رقم الهوية غير صحيح";
       updateContext(senderId, { lastBotMessage: message });
       return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
     }
@@ -44,7 +44,7 @@ export async function handleIdentityFlow(senderId: string, text: string, context
   if (context.nationalId && !context.phoneNumber) {
     const phoneNumber = text.replace(/\D/g, "");
     if (phoneNumber.length < 9) {
-      const message = "رقم التلفون غير صحيح. احكيلي رقم تلفون صحيح.";
+      const message = "رقم التلفون غير صحيح.";
       updateContext(senderId, { lastBotMessage: message });
       return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
     }
@@ -91,7 +91,7 @@ export async function handleIdentityFlow(senderId: string, text: string, context
           afterIdentity: undefined // Clear afterIdentity now that we're proceeding with booking
         });
 
-        const message = `تمام بدنا نحجز موعد لخدمة "${fresh.serviceName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`;
+        const message = `تمام بدنا نحجز موعد لخدمة "${fresh.serviceName}".\nإحكيلي تاريخ الموعد: اليوم والشهر.`;
         updateContext(senderId, { lastBotMessage: message });
 
         return {

@@ -6,8 +6,8 @@ const AZURE_KEY = process.env.AZURE_SPEECH_KEY!;
 export async function textToSpeech(text: string): Promise<Buffer> {
 const ssml = `
 <speak version="1.0" xml:lang="ar-SA">
-  <voice name="ar-SA-ZariyahNeural">
-    <prosody rate="1.15" pitch="+2%">
+  <voice name="ar-SA-HamedNeural">
+    <prosody rate="0.9" pitch="0%">
       ${text}
     </prosody>
   </voice>
@@ -28,7 +28,7 @@ const ssml = `
     }
   );
 
-   if (!response.ok) {
+  if (!response.ok) {
     const errText = await response.text();
 
     console.error("❌ [TTS] Azure FAILED");

@@ -45,7 +45,7 @@ export async function handleBookingFlow(
         response: {
           ok: true,
           stage: "SERVICE",
-          message: "معلش، ما قدرت أحدد الخدمة. ممكن تحكيلي اسمها بطريقة ثانية؟",
+          message: " ما قدرت أحدد الخدمة. ممكن تحكيلي اسمها بطريقة ثانية؟",
         },
       };
     }
@@ -80,7 +80,7 @@ export async function handleBookingFlow(
         response: {
           ok: true,
           stage: "SERVICE",
-          message: "معلش، ما قدرت أحدد الخدمة. ممكن تحكيلي اسمها بطريقة ثانية؟",
+          message: " ما قدرت أحدد الخدمة. ممكن تحكيلي اسمها بطريقة ثانية؟",
         },
       };
     }
@@ -233,7 +233,7 @@ export async function handleBookingFlow(
         response: {
           ok: true,
           stage: "TIME",
-          message: "احكيلي الساعة لو سمحتي. مثال: عشرة ونص أو 10:30.",
+          message: "احكيلي الساعة لو سمحتي. مثال: عشرة ونص  .",
         },
       };
     }
@@ -242,15 +242,15 @@ export async function handleBookingFlow(
       time: parsedTime.dbTime,
       stage: "CONFIRM",
     });
-
+    
+    const periodText = parsedTime.period === "AM" ? "صباحًا" : "مساءً";
     return {
       handled: true,
       response: {
         ok: true,
-        stage: "CONFIRM",
-        message: `تمام. موعدك لخدمة "${context.serviceName}"
+        stage: "CONFIRM", message: `تمام. موعدك لخدمة "${context.serviceName}"
 بتاريخ ${context.date}
-الساعة الساعة ${parsedTime.displayTime}.
+الساعة ${parsedTime.displayTime} ${periodText}.
 هل هيك مناسب؟`,
       },
     };
@@ -363,7 +363,7 @@ export async function handleBookingFlow(
       response: {
         ok: true,
         stage: "CONFIRM",
-        message: "معلش، بس للتأكيد: هل الموعد مناسب؟ احكي نعم أو لا.",
+        message: " للتأكيد: هل الموعد مناسب؟ احكي نعم أو لا.",
       },
     };
   }

@@ -16,6 +16,7 @@ export function parseConfirmation(text: string): ConfirmResult {
 
   if (
     normalized.includes("لا") ||
+    normalized.includes("لأ") ||
     normalized.includes("مش") ||
     normalized.includes("غلط") ||
     normalized.includes("غير")

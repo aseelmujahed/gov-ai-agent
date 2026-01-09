@@ -58,7 +58,7 @@ const LoginRequestOtpSchema = z.object({
 
 const VerifyOtpSchema = z.object({
   phoneNumber: z.string().min(7),
-  otp: z.string().length(6)
+  otp: z.string().min(1)
 });
 
 // =========================
@@ -197,6 +197,8 @@ authRouter.post('/login/request-otp', validateBody(LoginRequestOtpSchema), async
 authRouter.post('/verify-otp', validateBody(VerifyOtpSchema), async (req, res, next) => {
   try {
     const { phoneNumber, otp } = req.body;
+    // sanitize OTP: remove any non-digit characters (points, letters, spaces, etc.)
+    const sanitizedOtp = String(otp).replace(/\D/g, '');
     const now = new Date();
 
     const user = await prisma.user.findFirst({ where: { phoneNumber } });
@@ -212,7 +214,8 @@ authRouter.post('/verify-otp', validateBody(VerifyOtpSchema), async (req, res, n
     });
 
     if (!otpReq) return next(new HttpError(400, 'OTP expired or not found'));
-    if (otpReq.otpCode !== otp) return next(new HttpError(400, 'OTP invalid'));
+    if (sanitizedOtp.length !== 6) return next(new HttpError(400, 'OTP invalid'));
+    if (otpReq.otpCode !== sanitizedOtp) return next(new HttpError(400, 'OTP invalid'));
 
     await prisma.otpRequest.update({
       where: { id: otpReq.id },
