@@ -3,6 +3,7 @@ import { AzureEmbeddingProvider } from "../semantic/azureEmbeddingProvider";
 import { semanticSearchServices } from "../semantic/semanticSearch";
 import { getContext, updateContext } from "./conversation.state";
 import { handleServiceInquiry } from "./serviceInquiry.handler";
+import { parseInquiryType } from "./inquiry.parser"; 
 import { handleBookingFlow } from "./bookingFlow.handler";
 import { decideAndRoute } from "./decideAndRoute";
 import { handleIdentityFlow } from "./flows/identity.flow";
@@ -14,6 +15,9 @@ import {
 } from "./flows/cancelAppointment.flow";
 import { parseIntent } from "../rasa/rasa.client";
 import { detectIdentityIssuanceReason } from "./identityIssuance.matcher";
+import { parseConfirmation } from "./confirm.parser";
+import { hasUpcomingAppointmentForService } from "./appointments.client";
+
 
 const SERVICE_API_BASE_URL = "http://localhost:4000";
 const router = Router();
@@ -24,6 +28,7 @@ router.post("/next", async (req, res) => {
     const senderId = req.body.senderId ?? "default-user";
     const { text } = req.body;
     let context = getContext(senderId);
+console.log("CTX AT START", JSON.stringify(context, null, 2));
 
     if (!text || typeof text !== "string") {
       return res.status(400).json({ ok: false, error: "text is required" });
@@ -109,7 +114,8 @@ router.post("/next", async (req, res) => {
     if (
       context.stage === "SERVICE" &&
       !context.serviceId &&
-      (context.afterIdentity === "BOOK_APPOINTMENT" || (context.authToken && !context.inquiryMode)) &&
+      (context.afterIdentity === "BOOK_APPOINTMENT" || (context.authToken &&(context.inquiryMode === "NONE" || !context.inquiryMode)
+)) &&
       !(text.includes("عدل") || text.includes("للغي") || text.includes("modify") || text.includes("cancel") || text.includes("حجز") || text.includes("book"))
     ) {
       const bookingResult = await handleBookingFlow(senderId, text);
@@ -164,20 +170,69 @@ router.post("/next", async (req, res) => {
       }
       
       // User is authenticated - proceed to date selection
-      updateContext(senderId, { 
-        stage: "DATE",
-        bookingPrompt: undefined 
-      });
-      const message = `تمام، بدنا نحجز موعد لخدمة "${context.serviceName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`;
-      updateContext(senderId, { lastBotMessage: message });
-      return res.json({ ok: true, stage: "DATE", message });
+    //   updateContext(senderId, { 
+    //     stage: "DATE",
+    //     bookingPrompt: undefined 
+    //   });
+    //   const message = `تمام، بدنا نحجز موعد لخدمة "${context.serviceName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`;
+    //   updateContext(senderId, { lastBotMessage: message });
+    //   return res.json({ ok: true, stage: "DATE", message });
+    // ✅ User is authenticated - BEFORE moving to DATE do preCheck for duplicate upcoming appointment
+const preCheck = await hasUpcomingAppointmentForService(
+  SERVICE_API_BASE_URL,
+  context.serviceId!,
+  context.authToken!
+);
+
+if (preCheck.exists) {
+  const message = "تمام، إنت حاجز موعد لهاي الخدمة بالفعل وما بزبط تحجز مرة ثانية.";
+
+  updateContext(senderId, {
+    stage: "SERVICE",
+    bookingPrompt: undefined,
+    lastBotMessage: message,
+    // إذا بدك يخليه يضل على نفس الخدمة عشان يسأل استفسارات ثانية: خليه كما هو
+    // إذا بدك يرجع من الصفر: فعّل هالسطرين
+    // serviceId: undefined,
+    // serviceName: undefined,
+  });
+
+  return res.json({ ok: true, stage: "SERVICE", message });
+}
+
+// ✅ No duplicate — proceed to date selection
+updateContext(senderId, {
+  stage: "DATE",
+  bookingPrompt: undefined,
+});
+
+const message = `تمام، بدنا نحجز موعد لخدمة "${context.serviceName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`;
+updateContext(senderId, { lastBotMessage: message });
+return res.json({ ok: true, stage: "DATE", message });
+ }
+    
+
+    // Handle booking denial (no) - priority check for negative confirmations
+    if (
+      context.stage === "SERVICE" &&
+      context.serviceId &&
+      context.bookingPrompt === "WAITING_CONFIRM" &&
+      (rasa?.name === "deny" || rasa?.name === "no" || text.trim().toLowerCase().includes("لا") || text.trim().toLowerCase().includes("no"))
+    ) {
+      console.log("Handling booking confirmation - deny/no detected:", { text, rasaIntent: rasa?.name });
+      const inquiryResult = await handleServiceInquiry(senderId, text);
+      if (inquiryResult.handled) {
+        console.log("Service inquiry handler processed denial");
+        return res.json(inquiryResult.response);
+      }
     }
     
     // Also try service inquiry handler for confirmation parsing (fallback)
     if (
       context.stage === "SERVICE" &&
       context.serviceId &&
-      !context.inquiryMode &&
+      (context.inquiryMode === "NONE" || !context.inquiryMode)
+&&
       !context.inquiryType &&
       context.bookingPrompt === "WAITING_CONFIRM"
     ) {
@@ -195,7 +250,8 @@ router.post("/next", async (req, res) => {
     if (
       context.stage === "SERVICE" &&
       context.serviceId &&
-      !context.inquiryMode &&
+      (context.inquiryMode === "NONE" || !context.inquiryMode)
+ &&
       !context.inquiryType &&
       context.bookingPrompt === "WAITING_CONFIRM"
     ) {
@@ -258,6 +314,21 @@ router.post("/next", async (req, res) => {
           inquiryMode: "WAITING_FOR_TYPE",
         });
 
+        // If user's original message already asks about price or documents, answer immediately
+        const inferredInquiry = parseInquiryType(text);
+        if (inferredInquiry) {
+          updateContext(senderId, {
+            inquiryType: inferredInquiry,
+            inquiryMode: "NONE",
+          });
+
+          // Call service inquiry handler to produce response (price/documents + booking prompt)
+          const inquiryResult = await handleServiceInquiry(senderId, text);
+          if (inquiryResult.handled) {
+            return res.json(inquiryResult.response);
+          }
+        }
+
         const message = `خدمة "${best.canonicalName}".\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
         updateContext(senderId, { lastBotMessage: message });
         return res.json({ ok: true, stage: "SERVICE", message });
@@ -280,6 +351,22 @@ router.post("/next", async (req, res) => {
       updateContext(senderId, { lastBotMessage: message });
 
       return res.json({ ok: true, stage: "IDENTITY", message });
+    }
+
+    // PRIORITY: If we're waiting for booking confirmation and user replied NO, handle it immediately
+    if (
+      context.stage === "SERVICE" &&
+      context.serviceId &&
+      context.bookingPrompt === "WAITING_CONFIRM"
+    ) {
+      const conf = parseConfirmation(text);
+      if (conf === "NO") {
+        console.log("Priority handling: booking denied (parseConfirmation)");
+        const inquiryResult = await handleServiceInquiry(senderId, text);
+        if (inquiryResult.handled) {
+          return res.json(inquiryResult.response);
+        }
+      }
     }
 
     // 7) Decision

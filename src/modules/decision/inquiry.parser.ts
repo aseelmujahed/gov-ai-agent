@@ -9,6 +9,12 @@ const PRICE_KEYWORDS = [
   "كم بتكلف",
   "تكلفة",
   "رسوم",
+  // English
+  "price",
+  "cost",
+  "how much",
+  "fee",
+  "fees",
 ];
 
 const DOCUMENTS_KEYWORDS = [
@@ -19,6 +25,12 @@ const DOCUMENTS_KEYWORDS = [
   "شو لازم",
   "شو اجيب",
   "الوثائق",
+  // English
+  "documents",
+  "what documents",
+  "required documents",
+  "papers",
+  "documents required",
 ];
 
 function normalize(text: string): string {

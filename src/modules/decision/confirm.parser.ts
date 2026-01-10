@@ -9,7 +9,14 @@ export function parseConfirmation(text: string): ConfirmResult {
     normalized.includes("أه") ||
     normalized.includes("تمام") ||
     normalized.includes("مزبوط") ||
-    normalized.includes("صح")
+    normalized.includes("صح") ||
+    // English
+    normalized === "yes" ||
+    normalized === "y" ||
+    normalized.includes("yes") ||
+    normalized.includes("ok") ||
+    normalized.includes("sure") ||
+    normalized.includes("yeah")
   ) {
     return "YES";
   }
@@ -19,7 +26,13 @@ export function parseConfirmation(text: string): ConfirmResult {
     normalized.includes("لأ") ||
     normalized.includes("مش") ||
     normalized.includes("غلط") ||
-    normalized.includes("غير")
+    normalized.includes("غير") ||
+    // English
+    normalized === "no" ||
+    normalized === "n" ||
+    normalized.includes("no") ||
+    normalized.includes("nah") ||
+    normalized.includes("nope")
   ) {
     return "NO";
   }

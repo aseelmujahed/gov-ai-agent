@@ -129,10 +129,11 @@ export async function handleServiceInquiry(
   // 3️⃣ Confirm booking after inquiry
   if (
     context.stage === "SERVICE" &&
-    context.serviceId &&
-    !context.inquiryMode &&
-    !context.inquiryType &&
-    context.bookingPrompt === "WAITING_CONFIRM"
+context.serviceId &&
+(context.inquiryMode === "NONE" || !context.inquiryMode) &&  // ✅ هنا
+!context.inquiryType &&
+context.bookingPrompt === "WAITING_CONFIRM"
+
   ) {
     const confirm = parseConfirmation(text);
     console.log("Service inquiry - parsing confirmation:", { text, confirm, bookingPrompt: context.bookingPrompt });

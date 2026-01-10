@@ -1,6 +1,8 @@
 import { getContext, updateContext } from "../conversation.state";
 import { startCancelAppointment } from "./cancelAppointment.flow";
 import { startModifyAppointment } from "./modifyAppointment.flow";
+import { hasUpcomingAppointmentForService } from "../appointments.client";
+
 
 export async function handleIdentityFlow(senderId: string, text: string, context: any, SERVICE_API_BASE_URL: string) {
   // Check if we're in IDENTITY stage OR if input looks like ID and we're expecting it
@@ -83,35 +85,91 @@ export async function handleIdentityFlow(senderId: string, text: string, context
 
     const fresh = getContext(senderId);
 
-    if (fresh.afterIdentity === "BOOK_APPOINTMENT") {
-      // If service is already selected (from inquiry), proceed directly to date selection
-      if (fresh.serviceId && fresh.serviceName) {
-        updateContext(senderId, { 
-          stage: "DATE",
-          afterIdentity: undefined // Clear afterIdentity now that we're proceeding with booking
-        });
+    // if (fresh.afterIdentity === "BOOK_APPOINTMENT") {
+    //   // If service is already selected (from inquiry), proceed directly to date selection
+    //   if (fresh.serviceId && fresh.serviceName) {
+    //     updateContext(senderId, { 
+    //       stage: "DATE",
+    //       afterIdentity: undefined // Clear afterIdentity now that we're proceeding with booking
+    //     });
 
-        const message = `تمام بدنا نحجز موعد لخدمة "${fresh.serviceName}".\nإحكيلي تاريخ الموعد: اليوم والشهر.`;
-        updateContext(senderId, { lastBotMessage: message });
+    //     const message = `تمام بدنا نحجز موعد لخدمة "${fresh.serviceName}".\nإحكيلي تاريخ الموعد: اليوم والشهر.`;
+    //     updateContext(senderId, { lastBotMessage: message });
 
-        return {
-          handled: true,
-          response: { ok: true, stage: "DATE", message },
-        };
-      }
+    //     return {
+    //       handled: true,
+    //       response: { ok: true, stage: "DATE", message },
+    //     };
+    //   }
       
-      // Service not selected yet - ask for service selection
-      // Keep afterIdentity set until service is selected - needed for service selection flow
-      updateContext(senderId, { stage: "SERVICE" });
+    //   // Service not selected yet - ask for service selection
+    //   // Keep afterIdentity set until service is selected - needed for service selection flow
+    //   updateContext(senderId, { stage: "SERVICE" });
 
-      const message = "تمام. احكيلي أي خدمة بدك تحجز؟";
-      updateContext(senderId, { lastBotMessage: message });
+    //   const message = "تمام. احكيلي أي خدمة بدك تحجز؟";
+    //   updateContext(senderId, { lastBotMessage: message });
+
+    //   return {
+    //     handled: true,
+    //     response: { ok: true, stage: "SERVICE", message },
+    //   };
+    // }
+    if (fresh.afterIdentity === "BOOK_APPOINTMENT") {
+  // If service is already selected (from inquiry), do preCheck BEFORE asking for date
+  if (fresh.serviceId && fresh.serviceName) {
+
+    const preCheck = await hasUpcomingAppointmentForService(
+      SERVICE_API_BASE_URL,
+      fresh.serviceId,
+      data.token // أو fresh.authToken بعد التحديث
+    );
+
+    if (preCheck.exists) {
+      const message = "تمام، إنت حاجز موعد لهاي الخدمة بالفعل وما بزبط تحجز مرة ثانية.";
+
+      updateContext(senderId, {
+        stage: "SERVICE",
+        afterIdentity: undefined,
+        bookingPrompt: undefined,
+        lastBotMessage: message,
+        // اختياري: إذا بدك يرجع من الصفر
+        // serviceId: undefined,
+        // serviceName: undefined,
+      });
 
       return {
         handled: true,
         response: { ok: true, stage: "SERVICE", message },
       };
     }
+
+    // ✅ No duplicate -> proceed to DATE
+    updateContext(senderId, {
+      stage: "DATE",
+      afterIdentity: undefined,
+    });
+
+    const message = `تمام بدنا نحجز موعد لخدمة "${fresh.serviceName}".\nإحكيلي تاريخ الموعد: اليوم والشهر.`;
+    updateContext(senderId, { lastBotMessage: message });
+
+    return {
+      handled: true,
+      response: { ok: true, stage: "DATE", message },
+    };
+  }
+
+  // Service not selected yet - ask for service selection
+  updateContext(senderId, { stage: "SERVICE" });
+
+  const message = "تمام. احكيلي أي خدمة بدك تحجز؟";
+  updateContext(senderId, { lastBotMessage: message });
+
+  return {
+    handled: true,
+    response: { ok: true, stage: "SERVICE", message },
+  };
+}
+
     if (fresh.afterIdentity === "MODIFY_APPOINTMENT") {
       updateContext(senderId, { afterIdentity: undefined });
       const response = await startModifyAppointment(
