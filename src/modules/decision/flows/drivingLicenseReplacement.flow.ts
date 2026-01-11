@@ -1,0 +1,144 @@
+import { getContext, updateContext } from "../conversation.state";
+import { fetchServiceById } from "../service.api";
+import { parseInquiryType } from "../inquiry.parser";
+import { handleServiceInquiry } from "../serviceInquiry.handler";
+import { hasUpcomingAppointmentForService } from "../appointments.client";
+
+function inquiryKeyword(type: "PRICE" | "DOCUMENTS") {
+  return type === "DOCUMENTS" ? "المستندات" : "السعر";
+}
+const has = (t: string, arr: string[]) => arr.some((w) => t.includes(w));
+
+function isBookingRequested(ctx: any) {
+  return !!ctx.authToken || ctx.afterIdentity === "BOOK_APPOINTMENT";
+}
+
+async function finalizeDrivingLicenseService(
+  senderId: string,
+  SERVICE_API_BASE_URL: string,
+  reasonLabel: "بدل فاقد" | "بدل تالف"
+) {
+  const before = getContext(senderId);
+  const bookingRequested = isBookingRequested(before);
+
+  const serviceId = "DRIVING_LICENSE_REPLACEMENT";
+  const serviceRes = await fetchServiceById(SERVICE_API_BASE_URL, serviceId);
+  const baseName =
+    serviceRes?.service?.canonicalName ?? "إصدار رخصة سائق بدل فاقد / تالف";
+  const serviceName = `${baseName} (${reasonLabel})`;
+
+  // ثبّت الخدمة + نظّف الستيب
+  updateContext(senderId, {
+    drivingLicenseStep: undefined,
+    serviceId,
+    serviceName,
+    stage: "SERVICE",
+  });
+
+  // ✅ Booking requested but not authenticated -> IDENTITY
+  if (bookingRequested && !before.authToken) {
+    const message = "لحجز موعد بدنا نتحقق من هويتك. إحكيلي رقم هويتك.";
+    updateContext(senderId, {
+      stage: "IDENTITY",
+      afterIdentity: "BOOK_APPOINTMENT",
+      bookingPrompt: undefined,
+      inquiryMode: "NONE",
+      inquiryType: undefined,
+      lastBotMessage: message,
+    });
+    return { ok: true, stage: "IDENTITY", message };
+  }
+
+  // ✅ Booking authenticated -> DATE مباشرة
+  if (bookingRequested && before.authToken) {
+    const preCheck = await hasUpcomingAppointmentForService(
+      SERVICE_API_BASE_URL,
+      serviceId,
+      before.authToken
+    );
+
+    if (preCheck.exists) {
+      const message =
+        "تمام، إنت حاجز موعد لهاي الخدمة بالفعل وما بزبط تحجز مرة ثانية.";
+      updateContext(senderId, {
+        stage: "SERVICE",
+        bookingPrompt: undefined,
+        inquiryMode: "NONE",
+        inquiryType: undefined,
+        lastBotMessage: message,
+      });
+      return { ok: true, stage: "SERVICE", message };
+    }
+
+    updateContext(senderId, {
+      stage: "DATE",
+      bookingPrompt: undefined,
+      inquiryMode: "NONE",
+      inquiryType: undefined,
+    });
+
+    const message = `تمام، بدنا نحجز موعد لخدمة "${serviceName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`;
+    updateContext(senderId, { lastBotMessage: message });
+    return { ok: true, stage: "DATE", message };
+  }
+
+  // ✅ Inquiry mode (مش حجز)
+  const afterSet = getContext(senderId);
+
+  // إذا كان سأل من البداية (سعر/مستندات) جاوب فورًا
+  if (afterSet.inquiryType) {
+    const inquiry = await handleServiceInquiry(
+      senderId,
+      inquiryKeyword(afterSet.inquiryType)
+    );
+    if (inquiry.handled) return inquiry.response;
+  }
+
+  // غير هيك اسأله نوع الاستفسار
+  updateContext(senderId, {
+    inquiryMode: afterSet.inquiryType ? "NONE" : "WAITING_FOR_TYPE",
+  });
+
+  const message = `تمام. خدمة ${serviceName}.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
+  updateContext(senderId, {
+    lastBotMessage: message,
+    inquiryMode: "WAITING_FOR_TYPE",
+  });
+  return { ok: true, stage: "SERVICE", message };
+}
+
+export async function handleDrivingLicenseReplacementFlow(
+  senderId: string,
+  text: string,
+  context: any,
+  SERVICE_API_BASE_URL: string
+): Promise<{ handled: boolean; response?: any }> {
+  // خزّن inquiryType مرة واحدة (لو السؤال من البداية)
+  if (!context.inquiryType) {
+    const inferred = parseInquiryType(text);
+    if (inferred) {
+      updateContext(senderId, { inquiryType: inferred, inquiryMode: "NONE" });
+      context = { ...context, inquiryType: inferred, inquiryMode: "NONE" };
+    }
+  }
+
+  if (!context.drivingLicenseStep) return { handled: false };
+
+  const n = text.trim();
+  const isLost = has(n, ["فاقد", "ضاع", "ضاعت", "مفقود", "انسرقت", "سرقة"]);
+  const isDamaged = has(n, ["تالف", "تالفة", "مكسور", "مكسورة", "ممزق", "ممزقة"]);
+
+  if (!isLost && !isDamaged) {
+    const message = "إصدار رخصة سائق بدل فاقد/تالف: بدك بدل فاقد ولا بدل تالف؟";
+    updateContext(senderId, { lastBotMessage: message });
+    return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+  }
+
+  const response = await finalizeDrivingLicenseService(
+    senderId,
+    SERVICE_API_BASE_URL,
+    isLost ? "بدل فاقد" : "بدل تالف"
+  );
+
+  return { handled: true, response };
+}

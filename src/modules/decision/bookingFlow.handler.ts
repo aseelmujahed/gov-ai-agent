@@ -1,606 +1,3 @@
-// import { getContext, updateContext, resetContext } from "./conversation.state";
-// import { parseDateFromText } from "./date.parser";
-// import { parseTimeFromText } from "./time.parser";
-// import { parseConfirmation } from "./confirm.parser";
-// import { detectInterrupt } from "./interrupt.detector";
-// import { createAppointment, hasUpcomingAppointmentForService } from "./appointments.client";
-// import { semanticSearchServices } from "../semantic/semanticSearch";
-// import { AzureEmbeddingProvider } from "../semantic/azureEmbeddingProvider";
-
-// const embeddingProvider = new AzureEmbeddingProvider();
-
-// export async function handleBookingFlow(
-//   senderId: string,
-//   text: string
-// ): Promise<{ handled: boolean; response?: any }> {
-//   const context = getContext(senderId);
-//   const SERVICE_API_BASE_URL = "http://localhost:4000";
-
-//   // SERVICE – semantic service selection
-//   if (context.stage === "SERVICE" && !context.serviceId) {
-
-//     if (text.trim().length < 4) {
-//       return {
-//         handled: true,
-//         response: {
-//           ok: true,
-//           stage: "SERVICE",
-//           message: "تمام، أي خدمة بدك نحجزها؟",
-//         },
-//       };
-//     }
-
-//     const results = await semanticSearchServices({
-//       query: text,
-//       provider: embeddingProvider,
-//       topK: 5, // Get more results to find better matches
-//     });
-
-//     const best = results[0];
-
-//     if (!best) {
-//       console.log("No semantic search results found");
-//       return {
-//         handled: true,
-//         response: {
-//           ok: true,
-//           stage: "SERVICE",
-//           message: " ما قدرت أحدد الخدمة. ممكن تحكيلي اسمها بطريقة ثانية؟",
-//         },
-//       };
-//     }
-
-//     // Use threshold aligned with decision.logic.ts (0.45)
-//     // Also check if there's a clear winner (gap between first and second result)
-//     const threshold = 0.45;
-//     const gap = results[1] ? (best.score - results[1].score) : Infinity;
-//     const hasClearWinner = !results[1] || gap >= 0.08; // Match decision.logic.ts gap threshold
-
-//     // Accept if: score >= threshold OR (score is close to threshold AND there's a clear winner)
-//     const meetsThreshold = best.score >= threshold;
-//     const meetsFallback = best.score >= 0.4 && hasClearWinner && (!results[1] || best.score > results[1].score);
-//     const isAcceptable = meetsThreshold || meetsFallback;
-
-//     console.log("Semantic search evaluation:", {
-//       service: best.canonicalName,
-//       score: best.score,
-//       threshold,
-//       meetsThreshold,
-//       gap,
-//       hasClearWinner,
-//       meetsFallback,
-//       isAcceptable
-//     });
-
-//     if (!isAcceptable) {
-//       console.log("All results:", results.map(r => ({ name: r.canonicalName, score: r.score })));
-
-//       return {
-//         handled: true,
-//         response: {
-//           ok: true,
-//           stage: "SERVICE",
-//           message: " ما قدرت أحدد الخدمة. ممكن تحكيلي اسمها بطريقة ثانية؟",
-//         },
-//       };
-//     }
-
-//     // Clear afterIdentity once service is selected - booking flow is now in progress
-//     // If user is authenticated (has authToken), they're in booking flow - skip inquiry and go to date selection
-//     // Otherwise, ask about price/documents (inquiry mode)
-//     const isBookingFlow = !!context.authToken;
-
-//     if (isBookingFlow) {
-//       if (!context.authToken) {
-//         return {
-//           handled: true,
-//           response: {
-//             ok: false,
-//             message: "ما قدرنا نتحقق من هويتك. خلينا نعيد المحاولة.",
-//           },
-//         };
-//       }
-
-//       const preCheck = await hasUpcomingAppointmentForService(
-//         SERVICE_API_BASE_URL,
-//         best.serviceId,
-//         context.authToken
-//       );
-
-//       if (preCheck.exists) {
-//         return {
-//           handled: true,
-//           response: {
-//             ok: false,
-//             stage: "SERVICE",
-//             message: "لديك موعد قادم لهذه الخدمة بالفعل، لا يمكنك الحجز مرة أخرى.",
-//           },
-//         };
-//       }
-//       // User is booking - proceed directly to date selection
-//       // updateContext(senderId, {
-//       //   serviceId: best.serviceId,
-//       //   serviceName: best.canonicalName,
-//       //   inquiryMode: undefined,
-//       //   inquiryType: undefined,
-//       //   afterIdentity: undefined, // Clear afterIdentity now that service is selected
-//       //   stage: "DATE",
-//       // });
-
-//       // return {
-//       //   handled: true,
-//       //   response: {
-//       //     ok: true,
-//       //     stage: "DATE",
-//       //     message: `تمام بدنا نحجز موعد لخدمة "${best.canonicalName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`,
-//       //   },
-//       // };
-//       if (preCheck.exists) {
-//   updateContext(senderId, {
-//     stage: "SERVICE",
-//     serviceId: undefined,
-//     serviceName: undefined,
-//     inquiryMode: undefined,
-//     inquiryType: undefined,
-//     afterIdentity: undefined,
-//     bookingPrompt: undefined,
-//   });
-
-//   return {
-//     handled: true,
-//     response: {
-//       ok: true,
-//       stage: "SERVICE",
-//       message: "تمام، إنت حاجز موعد لهاي الخدمة بالفعل وما بزبط تحجز مرة ثانية.",
-//     },
-//   };
-// }
-
-//     } else {
-//       // User is inquiring - ask about price/documents
-//       updateContext(senderId, {
-//         serviceId: best.serviceId,
-//         serviceName: best.canonicalName,
-//         inquiryMode: "WAITING_FOR_TYPE",
-//         afterIdentity: undefined, // Clear afterIdentity now that service is selected
-//       });
-
-//       return {
-//         handled: true,
-//         response: {
-//           ok: true,
-//           stage: "SERVICE",
-//           message: `خدمة "${best.canonicalName}".\nبدك تعرف السعر ولا المستندات المطلوبة؟`,
-//         },
-//       };
-//     }
-//   }
-
-// //   // DATE
-// //   if (context.stage === "DATE") {
-// //     const interrupt = detectInterrupt("DATE", text);
-
-// //     if (interrupt.interrupted) {
-// //       updateContext(senderId, {
-// //         stage: "SERVICE",
-// //         inquiryMode: "WAITING_FOR_TYPE",
-// //       });
-
-// //       return {
-// //         handled: true,
-// //         response: {
-// //           ok: true,
-// //           stage: "SERVICE",
-// //           message: `تمام، احكيلي شو بدك تستفسر عنه بخصوص خدمة "${context.serviceName}".`,
-// //         },
-// //       };
-// //     }
-
-// //     const parsedDate = parseDateFromText(text);
-
-// //     if (!parsedDate) {
-// //       return {
-// //         handled: true,
-// //         response: {
-// //           ok: true,
-// //           stage: "DATE",
-// //           message: `تمام بدنا نحجز موعد لخدمة "${context.serviceName}". 
-// // احكيلي تاريخ الموعد: اليوم والشهر.`,
-// //         },
-// //       };
-// //     }
-
-// //     updateContext(senderId, {
-// //       date: parsedDate.date,
-// //       stage: "TIME",
-// //     });
-
-// //     return {
-// //       handled: true,
-// //       response: {
-// //         ok: true,
-// //         stage: "TIME",
-// //         date: parsedDate.date,
-// //         message: "تمام بأي ساعة حابب الموعد؟",
-// //       },
-// //     };
-// //   }
-// // DATE
-// if (context.stage === "DATE") {
-
-//   // ✅ PRECHECK: امنع الحجز قبل إدخال التاريخ إذا عنده موعد قائم لنفس الخدمة
-//   if (context.authToken && context.serviceId) {
-//     const preCheck = await hasUpcomingAppointmentForService(
-//       SERVICE_API_BASE_URL,
-//       context.serviceId,
-//       context.authToken
-//     );
-
-//     if (preCheck.exists) {
-//       updateContext(senderId, {
-//         stage: "SERVICE",
-//         serviceId: undefined,
-//         serviceName: undefined,
-//         date: undefined,
-//         time: undefined,
-//         inquiryMode: undefined,
-//         inquiryType: undefined,
-//         bookingPrompt: undefined,
-//         afterIdentity: undefined,
-//         modifyFlow: undefined,
-//         cancelFlow: undefined,
-//         appointments: undefined,
-//       });
-
-//       return {
-//         handled: true,
-//         response: {
-//           ok: true,
-//           stage: "SERVICE",
-//           message: "تمام، عندك موعد قائم لهاي الخدمة وما بزبط تحجزها مرة ثانية.",
-//         },
-//       };
-//     }
-//   }
-
-//   const interrupt = detectInterrupt("DATE", text);
-
-//   if (interrupt.interrupted) {
-//     updateContext(senderId, {
-//       stage: "SERVICE",
-//       inquiryMode: "WAITING_FOR_TYPE",
-//     });
-
-//     return {
-//       handled: true,
-//       response: {
-//         ok: true,
-//         stage: "SERVICE",
-//         message: `تمام، احكيلي شو بدك تستفسر عنه بخصوص خدمة "${context.serviceName}".`,
-//       },
-//     };
-//   }
-
-//   const parsedDate = parseDateFromText(text);
-
-//   if (!parsedDate) {
-//     return {
-//       handled: true,
-//       response: {
-//         ok: true,
-//         stage: "DATE",
-//         message: `تمام بدنا نحجز موعد لخدمة "${context.serviceName}". 
-// احكيلي تاريخ الموعد: اليوم والشهر.`,
-//       },
-//     };
-//   }
-
-//   updateContext(senderId, {
-//     date: parsedDate.date,
-//     stage: "TIME",
-//   });
-
-//   return {
-//     handled: true,
-//     response: {
-//       ok: true,
-//       stage: "TIME",
-//       date: parsedDate.date,
-//       message: "تمام بأي ساعة حابب الموعد؟",
-//     },
-//   };
-// }
-
-
-//   // TIME
-//   if (context.stage === "TIME") {
-//     const interrupt = detectInterrupt("TIME", text);
-
-//     if (interrupt.interrupted) {
-//       updateContext(senderId, {
-//         stage: "SERVICE",
-//         inquiryMode: "WAITING_FOR_TYPE",
-//       });
-
-//       return {
-//         handled: true,
-//         response: {
-//           ok: true,
-//           stage: "SERVICE",
-//           message: `تمام، احكيلي شو حابب تعرف عن خدمة "${context.serviceName}".`,
-//         },
-//       };
-//     }
-
-//     const parsedTime = parseTimeFromText(text);
-
-//     if (!parsedTime) {
-//       return {
-//         handled: true,
-//         response: {
-//           ok: true,
-//           stage: "TIME",
-//           message: "احكيلي الساعة لو سمحتي. مثال: عشرة ونص  .",
-//         },
-//       };
-//     }
-
-//     updateContext(senderId, {
-//       time: parsedTime.dbTime,
-//       stage: "CONFIRM",
-//     });
-    
-//     const periodText = parsedTime.period === "AM" ? "صباحًا" : "مساءً";
-//     return {
-//       handled: true,
-//       response: {
-//         ok: true,
-//         stage: "CONFIRM", message: `تمام. موعدك لخدمة "${context.serviceName}"
-// بتاريخ ${context.date}
-// الساعة ${parsedTime.displayTime} ${periodText}.
-// هل هيك مناسب؟`,
-//       },
-//     };
-//   }
-
-//   // CONFIRM
-//   if (context.stage === "CONFIRM") {
-//     const interrupt = detectInterrupt("CONFIRM", text);
-
-//     if (interrupt.interrupted) {
-//       updateContext(senderId, {
-//         stage: "SERVICE",
-//         inquiryMode: "WAITING_FOR_TYPE",
-//       });
-
-//       return {
-//         handled: true,
-//         response: {
-//           ok: true,
-//           stage: "SERVICE",
-//           message: `تمام، تفضل اسألني عن خدمة "${context.serviceName}".`,
-//         },
-//       };
-//     }
-
-//     const confirm = parseConfirmation(text);
-
-//     // YES → Create Appointment
-//     if (confirm === "YES") {
-//       if (!context.serviceId || !context.date || !context.time) {
-//         return {
-//           handled: true,
-//           response: {
-//             ok: false,
-//             message: "صار في نقص بالمعلومات، خلينا نعيد المحاولة.",
-//           },
-//         };
-//       }
-
-//       if (!context.authToken) {
-//         return {
-//           handled: true,
-//           response: {
-//             ok: false,
-//             message: "ما قدرنا نتحقق من هويتك. خلينا نعيد المحاولة.",
-//           },
-//         };
-//       }
-
-//     //   const appointmentISO = new Date(
-//     //     `${context.date}T${context.time}:00.000Z`
-//     //   ).toISOString();
-
-//     //   await createAppointment(
-//     //     SERVICE_API_BASE_URL,
-//     //     {
-//     //       serviceId: context.serviceId,
-//     //       date: appointmentISO,
-//     //     },
-//     //     context.authToken
-//     //   );
-
-//     //   // Clear booking flow data but keep authToken for future interactions
-//     //   updateContext(senderId, {
-//     //     stage: "SERVICE",
-//     //     serviceId: undefined,
-//     //     serviceName: undefined,
-//     //     date: undefined,
-//     //     time: undefined,
-//     //     inquiryMode: undefined,
-//     //     inquiryType: undefined,
-//     //     bookingPrompt: undefined,
-//     //     afterIdentity: undefined,
-//     //     modifyFlow: undefined,
-//     //     cancelFlow: undefined,
-//     //     appointments: undefined,
-//     //     identityIssuanceStep: undefined,
-//     //   });
-
-//     //   return {
-//     //     handled: true,
-//     //     response: {
-//     //       ok: true,
-//     //       stage: "DONE",
-//     //       message: "تمام تم حجز الموعد بنجاح.",
-//     //     },
-//     //   };
-//     // }
-//       // ... قبلها نفس كودك
-
-//       const appointmentISO = new Date(
-//         `${context.date}T${context.time}:00.000Z`
-//       ).toISOString();
-
-//       try {
-//         await createAppointment(
-//           SERVICE_API_BASE_URL,
-//           {
-//             serviceId: context.serviceId,
-//             date: appointmentISO,
-//           },
-//           context.authToken
-//         );
-//       } catch (e: any) {
-//         // ✅ رد محترم بدل 500 (خصوصاً 409)
-//         const status =
-//           e?.status ??
-//           e?.response?.status ??
-//           e?.data?.status;
-
-//         const apiMessage =
-//           e?.data?.message ??
-//           e?.response?.data?.message ??
-//           e?.message;
-
-//         // if (status === 409) {
-//         //   // مثال: عندك موعد قائم لنفس الخدمة
-//         //   const message =
-//         //     apiMessage ||
-//         //     "عذرًا، عندك موعد قائم لهاي الخدمة وما بزبط تحجز مرة ثانية.";
-
-//         //   updateContext(senderId, {
-//         //     stage: "SERVICE",
-//         //     bookingPrompt: undefined,
-//         //   });
-
-//         //   return {
-//         //     handled: true,
-//         //     response: {
-//         //       ok: true,
-//         //       stage: "SERVICE",
-//         //       message,
-//         //     },
-//         //   };
-//         // }
-//         if (status === 409) {
-//   const message =
-//     apiMessage ||
-//     "عذرًا، عندك موعد قائم لهاي الخدمة وما بزبط تحجز مرة ثانية.";
-
-//   updateContext(senderId, {
-//     stage: "SERVICE",
-//     bookingPrompt: undefined,
-//     serviceId: undefined,
-//     serviceName: undefined,
-//     date: undefined,
-//     time: undefined,
-//     inquiryMode: undefined,
-//     inquiryType: undefined,
-//     afterIdentity: undefined,
-//     modifyFlow: undefined,
-//     cancelFlow: undefined,
-//     appointments: undefined,
-//   });
-
-//   return {
-//     handled: true,
-//     response: {
-//       ok: true,
-//       stage: "SERVICE",
-//       message,
-//     },
-//   };
-// }
-
-
-//         // أي خطأ ثاني: رجّع رسالة عامة محترمة
-//         const message =
-//           apiMessage ||
-//           "صار في مشكلة أثناء حجز الموعد. جرّب مرة ثانية بعد شوي.";
-
-//         updateContext(senderId, {
-//           stage: "SERVICE",
-//           bookingPrompt: undefined,
-//         });
-
-//         return {
-//           handled: true,
-//           response: {
-//             ok: false,
-//             stage: "SERVICE",
-//             message,
-//           },
-//         };
-//       }
-
-//       // Clear booking flow data but keep authToken for future interactions
-//       updateContext(senderId, {
-//         stage: "SERVICE",
-//         serviceId: undefined,
-//         serviceName: undefined,
-//         date: undefined,
-//         time: undefined,
-//         inquiryMode: undefined,
-//         inquiryType: undefined,
-//         bookingPrompt: undefined,
-//         afterIdentity: undefined,
-//         modifyFlow: undefined,
-//         cancelFlow: undefined,
-//         appointments: undefined,
-//         identityIssuanceStep: undefined,
-//       });
-
-//       return {
-//         handled: true,
-//         response: {
-//           ok: true,
-//           stage: "DONE",
-//           message: "تمام تم حجز الموعد بنجاح.",
-//         },
-//       };
-//     }
-//     if (confirm === "NO") {
-//       updateContext(senderId, {
-//         stage: "DATE",
-//         date: undefined,
-//         time: undefined,
-//       });
-
-//       return {
-//         handled: true,
-//         response: {
-//           ok: true,
-//           stage: "DATE",
-//           message: `تمام، خلينا نغيّر الموعد.
-// احكيلي تاريخ جديد: اليوم والشهر.`,
-//         },
-//       };
-//     }
-
-//     return {
-//       handled: true,
-//       response: {
-//         ok: true,
-//         stage: "CONFIRM",
-//         message: " للتأكيد: هل الموعد مناسب؟ احكي نعم أو لا.",
-//       },
-//     };
-//   }
-
-//   return { handled: false };
-// }
-
 import { getContext, updateContext } from "./conversation.state";
 import { parseDateFromText } from "./date.parser";
 import { parseTimeFromText } from "./time.parser";
@@ -636,6 +33,136 @@ export async function handleBookingFlow(
         },
       };
     }
+    const t = text.trim();
+// ✅ Restore citizenship trigger
+if (t.includes("إعادة المواطنة") || t.includes("اعادة المواطنة") || t.includes("استعادة المواطنة")) {
+  updateContext(senderId, {
+    stage: "SERVICE",
+    restoreCitizenshipStep: "TYPE",
+    serviceId: undefined,
+    serviceName: undefined,
+    inquiryMode: undefined,
+    inquiryType: undefined,
+    bookingPrompt: undefined,
+  });
+
+  const message = "إعادة المواطنة: لمولود أقل من 16 سنة ولا لمواطن يحمل بطاقة هوية؟";
+  updateContext(senderId, { lastBotMessage: message });
+
+  return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+}
+
+// ✅ Driving license replacement trigger
+if (
+  t.includes("رخصة") ||
+  t.includes("رخصة سائق") ||
+  t.includes("رخصة قيادة") ||
+  t.includes("بدل فاقد") ||
+  t.includes("بدل تالف")
+) {
+  updateContext(senderId, {
+    stage: "SERVICE",
+    drivingLicenseStep: "REASON",
+    serviceId: undefined,
+    serviceName: undefined,
+    inquiryMode: undefined,
+    inquiryType: undefined,
+    bookingPrompt: undefined,
+  });
+
+  const message = "إصدار رخصة سائق بدل فاقد/تالف: بدك بدل فاقد ولا بدل تالف؟";
+  updateContext(senderId, { lastBotMessage: message });
+
+  return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+}
+
+// ✅ Shortcut without embeddings (no Azure call)
+if (t.includes("تسجيل مولود") || t.includes("مولود")) {
+  updateContext(senderId, {
+    stage: "SERVICE",
+    birthStep: "WHERE",
+    serviceId: undefined,
+    serviceName: undefined,
+    inquiryMode: undefined,
+    inquiryType: undefined,
+    bookingPrompt: undefined,
+  });
+
+  const message = "تمام. تسجيل مولود: داخل البلاد ولا خارج البلاد؟";
+  updateContext(senderId, { lastBotMessage: message });
+
+  return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+}
+
+if (t.includes("تسجيل وفاة") || t.includes("وفاة")) {
+  updateContext(senderId, {
+    stage: "SERVICE",
+    deathStep: "WHERE",
+    serviceId: undefined,
+    serviceName: undefined,
+    inquiryMode: undefined,
+    inquiryType: undefined,
+    bookingPrompt: undefined,
+  });
+
+  const message = "تمام. تسجيل وفاة: داخل البلاد ولا خارج البلاد؟";
+  updateContext(senderId, { lastBotMessage: message });
+
+  return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+}
+// ✅ Shortcut: Marital status
+  if (t.includes("حالة اجتماعية") || t.includes("زواج") || t.includes("أرمل") || t.includes("ارمل")) {
+    updateContext(senderId, {
+      stage: "SERVICE",
+      maritalStep: "TYPE",
+      serviceId: undefined,
+      serviceName: undefined,
+      inquiryMode: undefined,
+      inquiryType: undefined,
+      bookingPrompt: undefined,
+    });
+
+    const message = "تغيير حالة اجتماعية: بدك (زواج) ولا (أرمل)؟";
+    updateContext(senderId, { lastBotMessage: message });
+
+    return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+  }
+
+  // ✅ Shortcut: Certificates
+  if (t.includes("شهادة") && (t.includes("ميلاد") || t.includes("وفاة"))) {
+    updateContext(senderId, {
+      stage: "SERVICE",
+      certificateStep: "TYPE",
+      serviceId: undefined,
+      serviceName: undefined,
+      inquiryMode: undefined,
+      inquiryType: undefined,
+      bookingPrompt: undefined,
+    });
+
+    const message = "إصدار شهادة: بدك شهادة ميلاد ولا شهادة وفاة؟";
+    updateContext(senderId, { lastBotMessage: message });
+
+    return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+  }
+
+  // (اختياري) لو قال "إصدار شهادة" بدون تحديد
+  if (t.includes("إصدار شهادة") || (t.includes("شهادة") && !t.includes("مدرسية"))) {
+    updateContext(senderId, {
+      stage: "SERVICE",
+      certificateStep: "TYPE",
+      serviceId: undefined,
+      serviceName: undefined,
+      inquiryMode: undefined,
+      inquiryType: undefined,
+      bookingPrompt: undefined,
+    });
+
+    const message = "إصدار شهادة: بدك شهادة ميلاد ولا شهادة وفاة؟";
+    updateContext(senderId, { lastBotMessage: message });
+
+    return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+  }
 
     const results = await semanticSearchServices({
       query: text,
@@ -691,6 +218,75 @@ export async function handleBookingFlow(
     }
 
     const isBookingFlow = !!context.authToken;
+
+    // ✅ Identity Issuance routing: إذا الخدمة فيها "هوية" روح لفلو الهوية
+const canonical = (best.canonicalName || "").trim();
+const serviceLooksLikeIdentity =
+  canonical.includes("هوية") ||
+  best.serviceId.startsWith("ISSUE_ID") ||
+  best.serviceId === "ID_APPENDIX";
+
+if (serviceLooksLikeIdentity) {
+  // فعّل فلو الهوية بدل DATE/INQUIRY العادي
+  updateContext(senderId, {
+    stage: "SERVICE",
+    identityIssuanceStep: "HAS_PREVIOUS_ID",
+
+    // نظافة (اختياري)
+    serviceId: undefined,
+    serviceName: undefined,
+    inquiryMode: undefined,
+    inquiryType: undefined,
+    bookingPrompt: undefined,
+  });
+
+  const message = "تمام، بس قبل ما نكمل: هل كان عندك هوية من قبل؟ نعم أو لا.";
+  updateContext(senderId, { lastBotMessage: message });
+
+  return {
+    handled: true,
+    response: { ok: true, stage: "SERVICE", message },
+  };
+}
+const name = (best.canonicalName || "").trim();
+
+// ✅ Birth trigger
+if (best.serviceId.startsWith("REGISTER_BIRTH") || name.includes("تسجيل مولود")) {
+  updateContext(senderId, {
+    stage: "SERVICE",
+    birthStep: "WHERE",
+    // تنظيف
+    serviceId: undefined,
+    serviceName: undefined,
+    inquiryMode: undefined,
+    inquiryType: undefined,
+    bookingPrompt: undefined,
+  });
+
+  const message = "تمام. تسجيل مولود: داخل البلاد ولا خارج البلاد؟";
+  updateContext(senderId, { lastBotMessage: message });
+
+  return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+}
+
+// ✅ Death trigger
+if (best.serviceId.startsWith("REGISTER_DEATH") || name.includes("تسجيل وفاة")) {
+  updateContext(senderId, {
+    stage: "SERVICE",
+    deathStep: "WHERE",
+    // تنظيف
+    serviceId: undefined,
+    serviceName: undefined,
+    inquiryMode: undefined,
+    inquiryType: undefined,
+    bookingPrompt: undefined,
+  });
+
+  const message = "تمام. تسجيل وفاة: داخل البلاد ولا خارج البلاد؟";
+  updateContext(senderId, { lastBotMessage: message });
+
+  return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+}
 
     // =========================
     // AUTHENTICATED -> BOOKING

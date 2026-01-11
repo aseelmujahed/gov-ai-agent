@@ -76,6 +76,7 @@ export async function handleServiceInquiry(
 
       updateContext(senderId, {
         inquiryType: undefined,
+          inquiryMode: "NONE",
         bookingPrompt: "WAITING_CONFIRM",
       });
 
@@ -106,6 +107,7 @@ export async function handleServiceInquiry(
 
       updateContext(senderId, {
         inquiryType: undefined,
+          inquiryMode: "NONE",
         bookingPrompt: "WAITING_CONFIRM",
       });
 
