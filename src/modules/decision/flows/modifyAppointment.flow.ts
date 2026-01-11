@@ -1,4 +1,5 @@
 import { updateContext } from "../conversation.state";
+import { parseArabicListNumber } from "../numberWord.parser";
 
 type UpcomingAppointment = {
   id: string;
@@ -12,33 +13,42 @@ export async function handleModifyAppointmentFlow(
   context: any,
   SERVICE_API_BASE_URL: string
 ) {
-
+  // =========================
+  // ASK WHICH APPOINTMENT
+  // =========================
   if (context.modifyFlow?.step === "ASK_WHICH_APPOINTMENT") {
     const normalizedText = text.trim();
+    const list: UpcomingAppointment[] = Array.isArray(context.appointments)
+      ? context.appointments
+      : [];
+
     let appointment: UpcomingAppointment | undefined;
 
-    // محاولة الاختيار بالرقم
-    const index = parseInt(normalizedText, 10) - 1;
-    if (!isNaN(index)) {
-      appointment = context.appointments?.[index];
+    const num = parseArabicListNumber(normalizedText);
+    if (num !== null) {
+      const index = num - 1;
+
+      if (index < 0 || index >= list.length) {
+        const message = `ما عندك موعد بهالرقم. اختار رقم بين 1 و ${list.length}.`;
+        updateContext(senderId, { lastBotMessage: message });
+        return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+      }
+
+      appointment = list[index];
     }
 
-    // إذا مش رقم  محاولة مطابقة اسم الخدمة
     if (!appointment) {
-      appointment = context.appointments?.find((a: UpcomingAppointment) =>
-        a.service.canonicalName.includes(normalizedText) ||
-        normalizedText.includes(a.service.canonicalName)
+      appointment = list.find(
+        (a) =>
+          a.service.canonicalName.includes(normalizedText) ||
+          normalizedText.includes(a.service.canonicalName)
       );
     }
 
     if (!appointment) {
-      const message =
-        "ما قدرت أحدد أي موعد. احكيلي رقم الموعد من القائمة.";
+      const message = `ما قدرت أحدد أي موعد. احكيلي رقم من القائمة (مثلاً: 2 أو "الثاني").`;
       updateContext(senderId, { lastBotMessage: message });
-      return {
-        handled: true,
-        response: { ok: true, stage: "DATE", message },
-      };
+      return { handled: true, response: { ok: true, stage: "SERVICE", message } };
     }
 
     updateContext(senderId, {
@@ -52,12 +62,14 @@ export async function handleModifyAppointmentFlow(
 
     const message = "تمام. احكيلي التاريخ الجديد.";
     updateContext(senderId, { lastBotMessage: message });
-
     return { handled: true, response: { ok: true, stage: "DATE", message } };
   }
 
+  // =========================
+  // WAITING NEW DATE
+  // =========================
   if (context.modifyFlow?.step === "WAITING_NEW_DATE") {
-    const match = text.match(/(\d{1,2})[\/\-](\d{1,2})/);
+    const match = text.match(/(\d{1,2})[\/\- ](\d{1,2})/);
 
     if (!match) {
       const message = "مش واضح التاريخ. احكيلي اليوم والشهر، مثلاً: 28/12";
@@ -71,7 +83,6 @@ export async function handleModifyAppointmentFlow(
     const now = new Date();
     let year = now.getFullYear();
     const candidate = new Date(year, month, day);
-
     if (candidate < now) year++;
 
     const dateOnly = new Date(year, month, day);
@@ -87,10 +98,12 @@ export async function handleModifyAppointmentFlow(
 
     const message = "تمام. احكيلي الساعة الجديدة.";
     updateContext(senderId, { lastBotMessage: message });
-
     return { handled: true, response: { ok: true, stage: "TIME", message } };
   }
 
+  // =========================
+  // WAITING NEW TIME
+  // =========================
   if (context.modifyFlow?.step === "WAITING_NEW_TIME") {
     const match = text.match(/(\d{1,2})(?::(\d{2}))?/);
 
@@ -103,9 +116,7 @@ export async function handleModifyAppointmentFlow(
     let hour = parseInt(match[1], 10);
     const minute = match[2] ? parseInt(match[2], 10) : 0;
 
-    if (hour >= 1 && hour <= 7) {
-      hour += 12;
-    }
+    if (hour >= 1 && hour <= 7) hour += 12;
 
     if (hour > 23 || minute > 59) {
       const message = "الساعة غير صحيحة. جرب مرة ثانية.";
@@ -117,13 +128,9 @@ export async function handleModifyAppointmentFlow(
     finalDate.setHours(hour, minute, 0, 0);
 
     const pad = (n: number) => n.toString().padStart(2, "0");
-
-    const localDateTime = `${finalDate.getFullYear()}-${pad(
-      finalDate.getMonth() + 1
-    )}-${pad(finalDate.getDate())}T${pad(finalDate.getHours())}:${pad(
-      finalDate.getMinutes()
-    )}:00.000Z`;
-    console.log("Modifying appointment to new date:", localDateTime);
+    const localDateTime = `${finalDate.getFullYear()}-${pad(finalDate.getMonth() + 1)}-${pad(
+      finalDate.getDate()
+    )}T${pad(finalDate.getHours())}:${pad(finalDate.getMinutes())}:00.000Z`;
 
     const patchRes = await fetch(
       `${SERVICE_API_BASE_URL}/appointments/${context.modifyFlow.appointmentId}`,
@@ -133,9 +140,7 @@ export async function handleModifyAppointmentFlow(
           "Content-Type": "application/json",
           Authorization: `Bearer ${context.authToken}`,
         },
-        body: JSON.stringify({
-          date: localDateTime,
-        }),
+        body: JSON.stringify({ date: localDateTime }),
       }
     );
 
@@ -145,32 +150,19 @@ export async function handleModifyAppointmentFlow(
       return { handled: true, response: { ok: true, stage: "SERVICE", message } };
     }
 
-    updateContext(senderId, {
-      modifyFlow: undefined,
-      stage: "SERVICE",
-    });
+    updateContext(senderId, { modifyFlow: undefined, stage: "SERVICE" });
 
-const periodText =
-  hour >= 8 && hour <= 11
-    ? "صباحًا"
-    : hour >= 12
-    ? "مساءً"
-    : ""; // احتياط
-const message = `تم تعديل الموعد بنجاح.
+    const periodText = hour >= 8 && hour <= 11 ? "صباحًا" : hour >= 12 ? "مساءً" : "";
+    const message = `تم تعديل الموعد بنجاح.
 الموعد الجديد بتاريخ ${finalDate.toLocaleDateString("ar-EG")}
-الساعة ${finalDate.toLocaleTimeString("ar-EG", {
-  hour: "2-digit",
-  minute: "2-digit",
-})} ${periodText}`;
+الساعة ${finalDate.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })} ${periodText}`;
 
     updateContext(senderId, { lastBotMessage: message });
-
     return { handled: true, response: { ok: true, stage: "SERVICE", message } };
   }
 
   return { handled: false as const };
 }
-
 //  Entry point for MODIFY_APPOINTMENT
 export async function startModifyAppointment(
   senderId: string,
@@ -197,11 +189,25 @@ export async function startModifyAppointment(
   );
 
   const data = await resAppointments.json();
-  if (!data.upcoming?.length) {
-    const message = "ما عندك أي مواعيد قادمة.";
-    updateContext(senderId, { lastBotMessage: message });
-    return { ok: true, stage: "SERVICE", message };
-  }
+ 
+if (!data.upcoming?.length) {
+  updateContext(senderId, {
+    stage: "SERVICE",
+    afterIdentity: undefined,
+    modifyFlow: undefined,
+    appointments: undefined,
+    serviceId: undefined,
+  serviceName: undefined,
+  inquiryMode: undefined,
+  inquiryType: undefined,
+  bookingPrompt: undefined,
+  });
+
+  const message = "ما عندك أي مواعيد قادمة للتعديل. إذا بدك احجز موعد جديد احكيلي";
+  updateContext(senderId, { lastBotMessage: message });
+
+  return { ok: true, stage: "SERVICE", message };
+}
 
   const upcoming = data.upcoming as UpcomingAppointment[];
 
@@ -229,7 +235,7 @@ export async function startModifyAppointment(
   updateContext(senderId, {
     modifyFlow: { step: "ASK_WHICH_APPOINTMENT" },
     appointments: upcoming,
-    stage: "DATE",
+    stage: "SERVICE",
   });
 
   const message = `أي موعد بدك تعدله؟
@@ -246,5 +252,5 @@ ${upcoming
 
   updateContext(senderId, { lastBotMessage: message });
 
-  return { ok: true, stage: "DATE", message };
+  return { ok: true, stage: "SERVICE", message };
 }

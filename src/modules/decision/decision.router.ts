@@ -25,6 +25,11 @@ import { handleRestoreCitizenshipFlow } from "./flows/restoreCitizenship.flow";
 import { handleDrivingLicenseReplacementFlow } from "./flows/drivingLicenseReplacement.flow";
 import crypto from "crypto";
 import { textToSpeech } from "../../voice/textToSpeech";
+import { isBookIntent } from "./book.detector";
+import { isModifyIntent } from "./modify.detector";
+import { isCancelIntent } from "./cancel.detector";
+
+
 
 const SERVICE_API_BASE_URL = "http://localhost:4000";
 const router = Router();
@@ -92,22 +97,36 @@ router.post("/auth/sync", async (req, res) => {
     });
 
   }
+  
+if (context.afterIdentity === "MODIFY_APPOINTMENT") {
+  // ✅ بعد تثبيت التوكن، نفّذ startModifyAppointment
+  const fresh = getContext(sessionId); // فيه authToken الآن
+  const response = await startModifyAppointment(sessionId, fresh, SERVICE_API_BASE_URL);
 
-  if (context.afterIdentity === "MODIFY_APPOINTMENT") {
-    updateContext(sessionId, { stage: "SERVICE" });
+  // مهم: خلي lastBotMessage محدث
+  updateContext(sessionId, { lastBotMessage: response.message });
 
-    const message = "تمام. أي موعد حابة تعدليه؟";
-    updateContext(sessionId, { lastBotMessage: message });
-    const audio = await textToSpeech(message);
+  const audio = await textToSpeech(response.message);
+  return res.json({
+    ...response,
+    sessionId,
+    audioBase64: audio.toString("base64"),
+  });
+}
 
-    return res.json({
-      ok: true,
-      sessionId,
-      stage: "SERVICE",
-      message,
-      audioBase64: audio.toString("base64"),
-    });
-  }
+if (context.afterIdentity === "CANCEL_APPOINTMENT") {
+  const fresh = getContext(sessionId);
+  const response = await startCancelAppointment(sessionId, fresh, SERVICE_API_BASE_URL);
+  updateContext(sessionId, { lastBotMessage: response.message });
+
+  const audio = await textToSpeech(response.message);
+  return res.json({
+    ...response,
+    sessionId,
+    audioBase64: audio.toString("base64"),
+  });
+}
+
 
   if (context.afterIdentity === "CANCEL_APPOINTMENT") {
     updateContext(sessionId, { stage: "SERVICE" });
@@ -195,6 +214,77 @@ router.post("/next", async (req, res) => {
 
     let rasa: { name: string; confidence: number } | undefined;
 
+// 0) GLOBAL SWITCHES (قبل skipRasa)
+if (isCancelIntent(text)) {
+  // إذا عندك توكن: بلّش إلغاء مباشرة، إذا لا: روح IDENTITY
+  updateContext(senderId, {
+    stage: "IDENTITY",
+    afterIdentity: "CANCEL_APPOINTMENT",
+    modifyFlow: undefined,
+    cancelFlow: undefined,
+    serviceId: undefined,
+    serviceName: undefined,
+    bookingPrompt: undefined,
+    inquiryMode: undefined,
+    inquiryType: undefined,
+  });
+
+  const message = "لإلغاء موعد بدنا نتحقق من هويتك. احكيلي رقم هويتك.";
+  updateContext(senderId, { lastBotMessage: message });
+  return reply({ ok: true, stage: "IDENTITY", message });
+}
+
+if (isModifyIntent(text)) {
+  updateContext(senderId, {
+    stage: "IDENTITY",
+    afterIdentity: "MODIFY_APPOINTMENT",
+    modifyFlow: undefined,
+    cancelFlow: undefined,
+    serviceId: undefined,
+    serviceName: undefined,
+    bookingPrompt: undefined,
+    inquiryMode: undefined,
+    inquiryType: undefined,
+  });
+
+  const message = "لتعديل موعدك، بدنا نتحقق من هويتك. احكيلي رقم هويتك.";
+  updateContext(senderId, { lastBotMessage: message });
+  return reply({ ok: true, stage: "IDENTITY", message });
+}
+
+if (isBookIntent(text)) {
+  // ✅ إذا المستخدم already authenticated: اسأله عن الخدمة مباشرة
+  const fresh = getContext(senderId);
+  if (fresh.authToken) {
+    updateContext(senderId, {
+      stage: "SERVICE",
+      afterIdentity: "BOOK_APPOINTMENT",
+      modifyFlow: undefined,
+      cancelFlow: undefined,
+      serviceId: undefined,
+      serviceName: undefined,
+      bookingPrompt: undefined,
+      inquiryMode: undefined,
+      inquiryType: undefined,
+    });
+
+    const message = "تمام احكيلي أي خدمة بدك تحجز؟";
+    updateContext(senderId, { lastBotMessage: message });
+    return reply({ ok: true, stage: "SERVICE", message });
+  }
+
+  // ❌ مش authenticated: روح هوية
+  updateContext(senderId, {
+    stage: "IDENTITY",
+    afterIdentity: "BOOK_APPOINTMENT",
+    modifyFlow: undefined,
+    cancelFlow: undefined,
+  });
+
+  const message = "لحجز موعد بدنا نتحقق من هويتك. احكيلي رقم هويتك.";
+  updateContext(senderId, { lastBotMessage: message });
+  return reply({ ok: true, stage: "IDENTITY", message });
+}
     // 🔒 Skip Rasa during structured flows (identity verification, service selection, date/time/confirm)
     // Allow Rasa for intent detection when not in structured input flows
     const skipRasa =
@@ -241,15 +331,16 @@ router.post("/next", async (req, res) => {
     const dl = await handleDrivingLicenseReplacementFlow(senderId, text, context, SERVICE_API_BASE_URL);
     if (dl.handled) return res.json(dl.response);
 
-    // 3) Modify appointment ongoing steps
-    if (
-      context.modifyFlow?.step &&
-      context.stage !== "SERVICE" &&
-      context.afterIdentity !== "BOOK_APPOINTMENT"
-    ) {
-      const modifyStep = await handleModifyAppointmentFlow(senderId, text, context, SERVICE_API_BASE_URL);
-      if (modifyStep.handled) return res.json(modifyStep.response);
-    }
+if (context.modifyFlow?.step && context.afterIdentity !== "BOOK_APPOINTMENT") {
+  const modifyStep = await handleModifyAppointmentFlow(
+    senderId,
+    text,
+    context,
+    SERVICE_API_BASE_URL
+  );
+  if (modifyStep.handled) return res.json(modifyStep.response);
+}
+
 
     // Cancel flow ongoing
     if (context.cancelFlow?.step) {

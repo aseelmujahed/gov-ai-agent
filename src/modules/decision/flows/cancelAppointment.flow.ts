@@ -144,15 +144,23 @@ export async function startCancelAppointment(
         }
     );
 
-    const data = await resAppointments.json();
-    if (!data.upcoming?.length) {
-        const message = "ما عندك أي مواعيد قادمة.";
-        updateContext(senderId, { lastBotMessage: message });
-        return { ok: true, stage: "SERVICE", message };
-    }
+ const data = await resAppointments.json();
 
-    const upcoming = data.upcoming as UpcomingAppointment[];
+if (!data.upcoming?.length) {
+  updateContext(senderId, {
+    stage: "SERVICE",
+    afterIdentity: undefined,
+    cancelFlow: undefined,
+    appointments: undefined,
+  });
 
+  const message = "لا يوجد مواعيد قادمة للإلغاء.";
+  updateContext(senderId, { lastBotMessage: message });
+
+  return { ok: true, stage: "SERVICE", message };
+}
+
+const upcoming = data.upcoming as UpcomingAppointment[];
     // موعد واحد
     if (upcoming.length === 1) {
         const appointment = upcoming[0];
