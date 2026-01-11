@@ -212,8 +212,10 @@ authRouter.post('/verify-otp', validateBody(VerifyOtpSchema), async (req, res, n
       },
       orderBy: { createdAt: 'desc' }
     });
-
+    console.log('otp:', otpReq?.otpCode);
+    console.log('input otp:', sanitizedOtp);
     if (!otpReq) return next(new HttpError(400, 'OTP expired or not found'));
+
     if (sanitizedOtp.length !== 6) return next(new HttpError(400, 'OTP invalid'));
     if (otpReq.otpCode !== sanitizedOtp) return next(new HttpError(400, 'OTP invalid'));
 

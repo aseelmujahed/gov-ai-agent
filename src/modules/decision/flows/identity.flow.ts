@@ -11,7 +11,7 @@ export async function handleIdentityFlow(senderId: string, text: string, context
   const looksLikeId = numericText.length >= 8;
   const lastMessageAskedForId = context.lastBotMessage?.includes("رقم هويتك") || context.lastBotMessage?.includes("رقم هوية");
   const isInBookingFlow = context.afterIdentity === "BOOK_APPOINTMENT" && !context.authToken;
-  
+
   // If not in IDENTITY stage, only proceed if:
   // 1. Input looks like ID (8+ digits) AND
   // 2. (We were asking for ID OR we're in booking flow) AND
@@ -51,14 +51,56 @@ export async function handleIdentityFlow(senderId: string, text: string, context
       return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
     }
 
-    await fetch(`${SERVICE_API_BASE_URL}/auth/login/request-otp`, {
+    const loginResponse = await fetch(`${SERVICE_API_BASE_URL}/auth/login/request-otp`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ nationalId: context.nationalId, phoneNumber }),
     });
 
     updateContext(senderId, { phoneNumber });
-    const message = "بعتلك رمز تحقق برساله،احكيلي الرمز";
+    if (loginResponse.status === 404) {
+      // User not found, go to signup
+      updateContext(senderId, { isSignup: true });
+      const message = "إحكيلي اسمك الكامل.";
+      updateContext(senderId, { lastBotMessage: message });
+      return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
+    } else if (!loginResponse.ok) {
+      const message = "خطأ في الطلب. جرب مرة ثانية.";
+      updateContext(senderId, { lastBotMessage: message });
+      return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
+    } else {
+      // Login successful, proceed to OTP
+      updateContext(senderId, { isSignup: false });
+      const message = "بعتلك رمز تحقق برساله،إحكيلي الرمز";
+      updateContext(senderId, { lastBotMessage: message });
+      return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
+    }
+  }
+
+  // fullName for signup
+  if (context.nationalId && context.phoneNumber && context.isSignup && !context.fullName) {
+    const fullName = text.trim();
+    if (!fullName) {
+      const message = "إحكيلي اسمك الكامل.";
+      updateContext(senderId, { lastBotMessage: message });
+      return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
+    }
+
+    // Call signup/request-otp
+    const signupResponse = await fetch(`${SERVICE_API_BASE_URL}/auth/signup/request-otp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nationalId: context.nationalId, phoneNumber: context.phoneNumber, fullName }),
+    });
+
+    if (!signupResponse.ok) {
+      const message = "خطأ في التسجيل. جرب مرة ثانية.";
+      updateContext(senderId, { lastBotMessage: message });
+      return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
+    }
+
+    updateContext(senderId, { fullName });
+    const message = "بعتلك رمز تحقق برساله،إحكيلي الرمز";
     updateContext(senderId, { lastBotMessage: message });
     return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
   }
@@ -85,90 +127,61 @@ export async function handleIdentityFlow(senderId: string, text: string, context
 
     const fresh = getContext(senderId);
 
-    // if (fresh.afterIdentity === "BOOK_APPOINTMENT") {
-    //   // If service is already selected (from inquiry), proceed directly to date selection
-    //   if (fresh.serviceId && fresh.serviceName) {
-    //     updateContext(senderId, { 
-    //       stage: "DATE",
-    //       afterIdentity: undefined // Clear afterIdentity now that we're proceeding with booking
-    //     });
-
-    //     const message = `تمام بدنا نحجز موعد لخدمة "${fresh.serviceName}".\nإحكيلي تاريخ الموعد: اليوم والشهر.`;
-    //     updateContext(senderId, { lastBotMessage: message });
-
-    //     return {
-    //       handled: true,
-    //       response: { ok: true, stage: "DATE", message },
-    //     };
-    //   }
-      
-    //   // Service not selected yet - ask for service selection
-    //   // Keep afterIdentity set until service is selected - needed for service selection flow
-    //   updateContext(senderId, { stage: "SERVICE" });
-
-    //   const message = "تمام. احكيلي أي خدمة بدك تحجز؟";
-    //   updateContext(senderId, { lastBotMessage: message });
-
-    //   return {
-    //     handled: true,
-    //     response: { ok: true, stage: "SERVICE", message },
-    //   };
-    // }
     if (fresh.afterIdentity === "BOOK_APPOINTMENT") {
-  // If service is already selected (from inquiry), do preCheck BEFORE asking for date
-  if (fresh.serviceId && fresh.serviceName) {
+      // If service is already selected (from inquiry), do preCheck BEFORE asking for date
+      if (fresh.serviceId && fresh.serviceName) {
 
-    const preCheck = await hasUpcomingAppointmentForService(
-      SERVICE_API_BASE_URL,
-      fresh.serviceId,
-      data.token // أو fresh.authToken بعد التحديث
-    );
+        const preCheck = await hasUpcomingAppointmentForService(
+          SERVICE_API_BASE_URL,
+          fresh.serviceId,
+          data.token // أو fresh.authToken بعد التحديث
+        );
 
-    if (preCheck.exists) {
-      const message = "تمام، إنت حاجز موعد لهاي الخدمة بالفعل وما بزبط تحجز مرة ثانية.";
+        if (preCheck.exists) {
+          const message = "تمام، إنت حاجز موعد لهاي الخدمة بالفعل وما بزبط تحجز مرة ثانية.";
 
-      updateContext(senderId, {
-        stage: "SERVICE",
-        afterIdentity: undefined,
-        bookingPrompt: undefined,
-        lastBotMessage: message,
-        // اختياري: إذا بدك يرجع من الصفر
-        // serviceId: undefined,
-        // serviceName: undefined,
-      });
+          updateContext(senderId, {
+            stage: "SERVICE",
+            afterIdentity: undefined,
+            bookingPrompt: undefined,
+            lastBotMessage: message,
+            // اختياري: إذا بدك يرجع من الصفر
+            // serviceId: undefined,
+            // serviceName: undefined,
+          });
+
+          return {
+            handled: true,
+            response: { ok: true, stage: "SERVICE", message },
+          };
+        }
+
+        // ✅ No duplicate -> proceed to DATE
+        updateContext(senderId, {
+          stage: "DATE",
+          afterIdentity: undefined,
+        });
+
+        const message = `تمام بدنا نحجز موعد لخدمة "${fresh.serviceName}".\nإحكيلي تاريخ الموعد: اليوم والشهر.`;
+        updateContext(senderId, { lastBotMessage: message });
+
+        return {
+          handled: true,
+          response: { ok: true, stage: "DATE", message },
+        };
+      }
+
+      // Service not selected yet - ask for service selection
+      updateContext(senderId, { stage: "SERVICE" });
+
+      const message = "تمام. احكيلي أي خدمة بدك تحجز؟";
+      updateContext(senderId, { lastBotMessage: message });
 
       return {
         handled: true,
         response: { ok: true, stage: "SERVICE", message },
       };
     }
-
-    // ✅ No duplicate -> proceed to DATE
-    updateContext(senderId, {
-      stage: "DATE",
-      afterIdentity: undefined,
-    });
-
-    const message = `تمام بدنا نحجز موعد لخدمة "${fresh.serviceName}".\nإحكيلي تاريخ الموعد: اليوم والشهر.`;
-    updateContext(senderId, { lastBotMessage: message });
-
-    return {
-      handled: true,
-      response: { ok: true, stage: "DATE", message },
-    };
-  }
-
-  // Service not selected yet - ask for service selection
-  updateContext(senderId, { stage: "SERVICE" });
-
-  const message = "تمام. احكيلي أي خدمة بدك تحجز؟";
-  updateContext(senderId, { lastBotMessage: message });
-
-  return {
-    handled: true,
-    response: { ok: true, stage: "SERVICE", message },
-  };
-}
 
     if (fresh.afterIdentity === "MODIFY_APPOINTMENT") {
       updateContext(senderId, { afterIdentity: undefined });
@@ -198,7 +211,6 @@ export async function handleIdentityFlow(senderId: string, text: string, context
       handled: true,
       response: { ok: true, stage: "SERVICE", message },
     };
-
   }
 
   return { handled: false as const };

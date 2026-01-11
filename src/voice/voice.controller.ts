@@ -15,7 +15,7 @@ export async function handleSpeechToText(req: Request, res: Response) {
 
         // 1️⃣ تحويل الصوت إلى PCM
         const pcmBuffer = await convertToPcm(req.body);
-        console.log("🎧 PCM buffer size:", pcmBuffer.length);
+        console.log("🎧 PCM duration approx:", pcmBuffer.length / 32000, "sec");
 
         // 2️⃣ Azure STT
         const azureResponse = await fetch(
@@ -45,16 +45,44 @@ export async function handleSpeechToText(req: Request, res: Response) {
             "";
 
         console.log("🧠 STT Result:", text);
+        const sessionId =
+            typeof req.query.sessionId === "string" && req.query.sessionId.trim()
+                ? req.query.sessionId.trim()
+                : null;
 
-        // 3️⃣ إرسال النص إلى decision engine
+        if (!sessionId) {
+            return res.status(400).json({
+                ok: false,
+                error: "sessionId is required",
+            });
+        }
+        console.log("🎙️ VOICE STT → DECISION", {
+            sessionId,
+            text,
+        });
+
+
         const decisionResponse = await fetch(DECISION_URL, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ text }),
+            body: JSON.stringify({ text, sessionId }),
         });
+
+        if (!decisionResponse.ok) {
+            const errText = await decisionResponse.text();
+            console.error("❌ Decision engine error:", errText);
+            return res
+                .status(decisionResponse.status)
+                .json({ error: "Decision engine failed" });
+        }
 
         const decisionResult = await decisionResponse.json();
         console.log("🧭 Decision:", decisionResult);
+        console.log("🧭 DECISION RESULT FROM STT", {
+            sessionId: decisionResult.sessionId,
+            stage: decisionResult.stage,
+            message: decisionResult.message,
+        });
 
         // 4️⃣ تحويل رسالة القرار إلى صوت
         const audioBuffer = await textToSpeech(decisionResult.message);
@@ -62,6 +90,7 @@ export async function handleSpeechToText(req: Request, res: Response) {
         // 5️⃣ نرجّع كل شيء للفرونت
         return res.json({
             ok: true,
+            sessionId: decisionResult.sessionId ?? sessionId,
             stage: decisionResult.stage,
             message: decisionResult.message,
             audioBase64: audioBuffer.toString("base64"),
