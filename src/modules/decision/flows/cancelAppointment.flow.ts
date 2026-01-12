@@ -1,4 +1,5 @@
 import { updateContext } from "../conversation.state";
+import { parseArabicListNumber } from "../numberWord.parser";
 
 type UpcomingAppointment = {
     id: string;
@@ -17,15 +18,22 @@ export async function handleCancelAppointmentFlow(
     if (context.cancelFlow?.step === "ASK_WHICH_APPOINTMENT") {
         const normalizedText = text.trim();
 
-        // محاولة اختيار برقم
+        // محاولة اختيار برقم (يدعم أرقام مكتوبة بالعربي مثل: "الاول"، "الثاني"، أو كلمات مثل "الاولى")
         let appointment: UpcomingAppointment | undefined;
 
-        const index = parseInt(normalizedText, 10) - 1;
-        if (!isNaN(index)) {
-            appointment = context.appointments?.[index];
+        const num = parseArabicListNumber(normalizedText);
+        if (num !== null) {
+            const index = num - 1;
+            if (index >= 0 && index < (context.appointments?.length ?? 0)) {
+                appointment = context.appointments?.[index];
+            } else {
+                const message = `ما عندك موعد بهالرقم. اختار رقم بين 1 و ${context.appointments?.length ?? 0}.`;
+                updateContext(senderId, { lastBotMessage: message });
+                return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+            }
         }
 
-        // إذا مش رقم محاولة مطابقة اسم الخدمة
+        // إذا مش رقم أو לא اتطابق الرقم: محاولة مطابقة اسم الخدمة
         if (!appointment) {
             appointment = context.appointments?.find((a: UpcomingAppointment) =>
                 a.service.canonicalName.includes(normalizedText) ||

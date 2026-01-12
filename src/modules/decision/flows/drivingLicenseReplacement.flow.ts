@@ -35,6 +35,14 @@ async function finalizeDrivingLicenseService(
     stage: "SERVICE",
   });
 
+  // If the user asked about price/documents earlier, answer it first
+  if (before.inquiryType) {
+    console.log("DrivingLicense: user had inquiryType, delegating to service inquiry", { senderId, serviceId, serviceName, inquiryType: before.inquiryType });
+    const inquiry = await handleServiceInquiry(senderId, inquiryKeyword(before.inquiryType));
+    console.log("DrivingLicense: inquiry handler returned", { handled: inquiry.handled, response: inquiry.response });
+    if (inquiry.handled) return inquiry.response;
+  }
+
   // ✅ Booking requested but not authenticated -> IDENTITY
   if (bookingRequested && !before.authToken) {
     const message = "لحجز موعد بدنا نتحقق من هويتك. إحكيلي رقم هويتك.";

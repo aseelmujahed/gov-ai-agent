@@ -33,6 +33,14 @@ async function finalizeMaritalService(
     stage: "SERVICE",
   });
 
+  // If the user had an inquiryType (price/documents), answer it first
+  if (before.inquiryType) {
+    console.log("Marital: user had inquiryType, delegating to service inquiry", { senderId, serviceId, serviceName, inquiryType: before.inquiryType });
+    const inquiry = await handleServiceInquiry(senderId, inquiryKeyword(before.inquiryType));
+    console.log("Marital: inquiry handler returned", { handled: inquiry.handled, response: inquiry.response });
+    if (inquiry.handled) return inquiry.response;
+  }
+
   // ✅ booking requested but not authenticated -> IDENTITY
   if (bookingRequested && !before.authToken) {
     const message = "لحجز موعد بدنا نتحقق من هويتك. إحكيلي رقم هويتك.";

@@ -211,8 +211,34 @@ router.post("/next", async (req, res) => {
       updateContext(senderId, { lastBotMessage: message });
       return res.json({ ok: true, stage: context.stage ?? "SERVICE", message });
     }
+// ✅ STAGE-FIRST: أثناء DATE/TIME/CONFIRM ممنوع أي Flow ثاني يلمس الرسالة
+context = getContext(senderId);
 
+if (context.stage === "DATE" || context.stage === "TIME" || context.stage === "CONFIRM") {
+  // Priority: if modify flow is active, let it handle the message first
+  if (context.modifyFlow?.step && context.afterIdentity !== "BOOK_APPOINTMENT") {
+    const modifyStep = await handleModifyAppointmentFlow(senderId, text, context, SERVICE_API_BASE_URL);
+    if (modifyStep.handled) return res.json(modifyStep.response);
+  }
+
+  // Next priority: if cancel flow is active, let it handle the message (confirmation for cancel)
+  if (context.cancelFlow?.step) {
+    const cancelStep = await handleCancelAppointmentFlow(senderId, text, context, SERVICE_API_BASE_URL);
+    if (cancelStep.handled) return res.json(cancelStep.response);
+  }
+
+  const bookingResult = await handleBookingFlow(senderId, text);
+  if (bookingResult.handled) return res.json(bookingResult.response);
+
+  const message = "تمام، ممكن تكتب التاريخ/الساعة بشكل أوضح؟";
+  updateContext(senderId, { lastBotMessage: message });
+  return reply({ ok: true, stage: context.stage, message });
+}
+context = getContext(senderId);
+
+    
     let rasa: { name: string; confidence: number } | undefined;
+    
 
 // 0) GLOBAL SWITCHES (قبل skipRasa)
 if (isCancelIntent(text)) {
@@ -305,15 +331,33 @@ if (isBookIntent(text)) {
     const identityIssuance = await handleIdentityIssuanceFlow(senderId, text, context, SERVICE_API_BASE_URL);
     if (identityIssuance.handled) return res.json(identityIssuance.response);
 
-    // ✅ 2.5) Birth registration special flow
-    context = getContext(senderId);
+ context = getContext(senderId);
+
+// ✅ PRIORITY: If the system previously asked PRICE/DOCUMENTS, handle that straight away
+if (context.stage === "SERVICE" && context.inquiryMode === "WAITING_FOR_TYPE") {
+  const inquiryResult = await handleServiceInquiry(senderId, text);
+  if (inquiryResult.handled) return res.json(inquiryResult.response);
+}
+
+if (context.stage === "SERVICE") {
+  // Prioritize any already-active flow to avoid greedy direct parsers (e.g., birth's direct parse)
+  // If death flow is in-progress, run it first; otherwise run birth first as before.
+  if (context.deathStep) {
+    const death = await handleDeathRegistrationFlow(senderId, text, context, SERVICE_API_BASE_URL);
+    if (death.handled) return res.json(death.response);
+
+    // Fall back to birth flow if death didn't handle the message
+    const birth = await handleBirthRegistrationFlow(senderId, text, context, SERVICE_API_BASE_URL);
+    if (birth.handled) return res.json(birth.response);
+  } else {
     const birth = await handleBirthRegistrationFlow(senderId, text, context, SERVICE_API_BASE_URL);
     if (birth.handled) return res.json(birth.response);
 
-    // ✅ 2.6) Death registration special flow
-    context = getContext(senderId);
     const death = await handleDeathRegistrationFlow(senderId, text, context, SERVICE_API_BASE_URL);
     if (death.handled) return res.json(death.response);
+  }
+}
+
 
     context = getContext(senderId);
     const marital = await handleMaritalStatusFlow(senderId, text, context, SERVICE_API_BASE_URL);
@@ -367,13 +411,13 @@ if (context.modifyFlow?.step && context.afterIdentity !== "BOOK_APPOINTMENT") {
     if (identity.handled) return res.json(identity.response);
 
     // 🔒 BOOKING FLOW — Handle service selection and booking steps (DATE, TIME, CONFIRM)
-    if (context.authToken && context.serviceId) {
-      // User is authenticated and has selected a service - handle booking flow steps
-      const bookingResult = await handleBookingFlow(senderId, text);
-      if (bookingResult.handled) {
-        return res.json(bookingResult.response);
-      }
-    }
+    // if (context.authToken && context.serviceId) {
+    //   // User is authenticated and has selected a service - handle booking flow steps
+    //   const bookingResult = await handleBookingFlow(senderId, text);
+    //   if (bookingResult.handled) {
+    //     return res.json(bookingResult.response);
+    //   }
+    // }
 
     // 🔒 SERVICE SELECTION MODE — اختيار الخدمة فقط
     // Handle service selection when:
@@ -606,10 +650,15 @@ if (context.modifyFlow?.step && context.afterIdentity !== "BOOK_APPOINTMENT") {
         return res.json(cert.response);
       }
 
+      // ✅ Restore citizenship shortcut: override before identity issuance/semantic search
       if (t.includes("إعادة المواطنة") || t.includes("اعادة المواطنة") || t.includes("إرجاع المواطنة") || t.includes("ارجاع المواطنة")) {
         updateContext(senderId, {
           stage: "SERVICE",
-          restoreCitizenshipStep: "TYPE", // عدّلها لاسم الستيب الحقيقي عندك إذا مختلف
+          restoreCitizenshipStep: "TYPE",
+          birthStep: undefined,
+          birthWhere: undefined,
+          deathStep: undefined,
+          deathWhere: undefined,
           serviceId: undefined,
           serviceName: undefined,
           bookingPrompt: undefined,
@@ -620,6 +669,36 @@ if (context.modifyFlow?.step && context.afterIdentity !== "BOOK_APPOINTMENT") {
         const fresh = getContext(senderId);
         const restore = await handleRestoreCitizenshipFlow(senderId, text, fresh, SERVICE_API_BASE_URL);
         return res.json(restore.response);
+      }
+
+      // ✅ Identity issuance shortcut: override before semantic search
+      if (
+        t.includes("هوية") ||
+        t.includes("اصدار هوية") ||
+        t.includes("إصدار هوية") ||
+        t.includes("اسال عن اصدار") ||
+        t.includes("اسأل عن اصدار") ||
+        t.includes("سؤال عن اصدار") ||
+        t.includes("بدي اسال عن اصدار") ||
+        t.includes("بدي اسال عن إصدار")
+      ) {
+        updateContext(senderId, {
+          stage: "SERVICE",
+          identityIssuanceStep: "HAS_PREVIOUS_ID",
+          birthStep: undefined,
+          birthWhere: undefined,
+          deathStep: undefined,
+          deathWhere: undefined,
+          serviceId: undefined,
+          serviceName: undefined,
+          bookingPrompt: undefined,
+          inquiryMode: "NONE",
+          inquiryType: undefined,
+        });
+
+        const fresh = getContext(senderId);
+        const identityIssuance = await handleIdentityIssuanceFlow(senderId, text, fresh, SERVICE_API_BASE_URL);
+        return res.json(identityIssuance.response);
       }
 
       if (t.includes("رخصة") || t.includes("رخصة سائق") || t.includes("بدل فاقد") || t.includes("بدل تالف")) {

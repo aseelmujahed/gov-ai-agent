@@ -9,6 +9,8 @@ import {
 } from "./appointments.client";
 import { semanticSearchServices } from "../semantic/semanticSearch";
 import { AzureEmbeddingProvider } from "../semantic/azureEmbeddingProvider";
+import { parseInquiryType } from "./inquiry.parser";
+import { handleDrivingLicenseReplacementFlow } from "./flows/drivingLicenseReplacement.flow";
 
 const embeddingProvider = new AzureEmbeddingProvider();
 
@@ -70,7 +72,26 @@ if (
     bookingPrompt: undefined,
   });
 
-  const message = "إصدار رخصة سائق بدل فاقد/تالف: بدك بدل فاقد ولا بدل تالف؟";
+  // If the user already specified lost/damaged in the same message, delegate immediately to the flow
+  if (
+    t.includes("بدل فاقد") ||
+    t.includes("فاقد") ||
+    t.includes("ضاع") ||
+    t.includes("ضاعت") ||
+    t.includes("مفقود") ||
+    t.includes("انسرقت") ||
+    t.includes("سرقة") ||
+    t.includes("بدل تالف") ||
+    t.includes("تالف") ||
+    t.includes("مكسور") ||
+    t.includes("ممزق")
+  ) {
+    const fresh = getContext(senderId);
+    const dlHandled = await handleDrivingLicenseReplacementFlow(senderId, text, fresh, SERVICE_API_BASE_URL);
+    if (dlHandled.handled) return { handled: true, response: dlHandled.response };
+  }
+
+  const message = "بدك بدل فاقد ولا بدل تالف؟";
   updateContext(senderId, { lastBotMessage: message });
 
   return { handled: true, response: { ok: true, stage: "SERVICE", message } };
@@ -89,6 +110,34 @@ if (t.includes("تسجيل مولود") || t.includes("مولود")) {
   });
 
   const message = "تمام. تسجيل مولود: داخل البلاد ولا خارج البلاد؟";
+  updateContext(senderId, { lastBotMessage: message });
+
+  return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+}
+
+// ✅ Identity issuance shortcut (no embeddings)
+if (
+  t.includes("هوية") ||
+  t.includes("اصدار هوية") ||
+  t.includes("إصدار هوية") ||
+  t.includes("اسال عن اصدار") ||
+  t.includes("اسأل عن اصدار") ||
+  t.includes("سؤال عن اصدار") ||
+  t.includes("اسال عن إصدار") ||
+  t.includes("بدي اسال عن اصدار") ||
+  t.includes("بدي اسال عن إصدار")
+) {
+  updateContext(senderId, {
+    stage: "SERVICE",
+    identityIssuanceStep: "HAS_PREVIOUS_ID",
+    serviceId: undefined,
+    serviceName: undefined,
+    inquiryMode: undefined,
+    inquiryType: undefined,
+    bookingPrompt: undefined,
+  });
+
+  const message = "تمام، بس قبل ما نكمل: هل كان عندك هوية من قبل؟ نعم أو لا.";
   updateContext(senderId, { lastBotMessage: message });
 
   return { handled: true, response: { ok: true, stage: "SERVICE", message } };
@@ -130,13 +179,14 @@ if (t.includes("تسجيل وفاة") || t.includes("وفاة")) {
 
   // ✅ Shortcut: Certificates
   if (t.includes("شهادة") && (t.includes("ميلاد") || t.includes("وفاة"))) {
+    const inferred = parseInquiryType(t);
     updateContext(senderId, {
       stage: "SERVICE",
       certificateStep: "TYPE",
       serviceId: undefined,
       serviceName: undefined,
-      inquiryMode: undefined,
-      inquiryType: undefined,
+      inquiryMode: inferred ? "NONE" : undefined,
+      inquiryType: inferred ?? undefined,
       bookingPrompt: undefined,
     });
 
@@ -148,13 +198,14 @@ if (t.includes("تسجيل وفاة") || t.includes("وفاة")) {
 
   // (اختياري) لو قال "إصدار شهادة" بدون تحديد
   if (t.includes("إصدار شهادة") || (t.includes("شهادة") && !t.includes("مدرسية"))) {
+    const inferred = parseInquiryType(t);
     updateContext(senderId, {
       stage: "SERVICE",
       certificateStep: "TYPE",
       serviceId: undefined,
       serviceName: undefined,
-      inquiryMode: undefined,
-      inquiryType: undefined,
+      inquiryMode: inferred ? "NONE" : undefined,
+      inquiryType: inferred ?? undefined,
       bookingPrompt: undefined,
     });
 
@@ -644,14 +695,25 @@ if (best.serviceId.startsWith("REGISTER_DEATH") || name.includes("تسجيل و�
     }
 
     if (confirm === "NO") {
-      updateContext(senderId, { stage: "DATE", date: undefined, time: undefined });
+      // If the user says NO to the confirmation, end the flow politely instead of forcing rescheduling
+      updateContext(senderId, {
+        stage: "SERVICE",
+        date: undefined,
+        time: undefined,
+        bookingPrompt: undefined,
+        inquiryMode: undefined,
+        inquiryType: undefined,
+      });
+
+      const message = "تمام، إذا بدك اشي تاني خبرني";
+      updateContext(senderId, { lastBotMessage: message });
 
       return {
         handled: true,
         response: {
           ok: true,
-          stage: "DATE",
-          message: `تمام، خلينا نغيّر الموعد.\nاحكيلي تاريخ جديد: اليوم والشهر.`,
+          stage: "SERVICE",
+          message,
         },
       };
     }

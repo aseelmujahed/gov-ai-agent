@@ -6,24 +6,35 @@ import { hasUpcomingAppointmentForService } from "../appointments.client";
 
 type InquiryType = "PRICE" | "DOCUMENTS";
 
-function norm(t: string) {
-  return (t ?? "").trim();
+// =========================
+// Arabic normalize helpers
+// =========================
+function normalizeArabic(text: string) {
+  return (text ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .replace(/[٠-٩]/g, (d) => "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)])
+    .replace(/[؟?!.،,]/g, "")
+    .replace(/\s+/g, " ");
 }
 
-function includesAny(text: string, words: string[]) {
-  const n = norm(text);
-  return words.some((w) => n.includes(w));
+function includesAnyNormalized(text: string, words: string[]) {
+  const t = normalizeArabic(text);
+  return words.some((w) => t.includes(normalizeArabic(w)));
 }
 
 function inquiryKeyword(type: InquiryType) {
   return type === "DOCUMENTS" ? "المستندات" : "السعر";
 }
 
-function isBookingMode(ctx: any) {
-  // إذا عنده توكن → احنا في بوكنج فلو
-  // (حتى لو بعدIdentity مش موجود)
-  return !!ctx.authToken;
+function isBookingRequested(ctx: any) {
+  // الحجز فقط إذا كان في نية حجز واضحة
+  return ctx.afterIdentity === "BOOK_APPOINTMENT" || ctx.bookingPrompt === "WAITING_CONFIRM";
 }
+
 
 /**
  * يثبت الخدمة بناءً على الخدمة المختارة من فلو تسجيل المولود
@@ -37,7 +48,7 @@ async function finalizeBirthService(
   fallbackName: string
 ) {
   const ctxBefore = getContext(senderId);
-  const bookingMode = isBookingMode(ctxBefore);
+const bookingRequested = isBookingRequested(ctxBefore);
 
   const serviceRes = await fetchServiceById(SERVICE_API_BASE_URL, serviceId);
   const serviceName = serviceRes?.service?.canonicalName ?? fallbackName;
@@ -49,19 +60,28 @@ async function finalizeBirthService(
 
     serviceId,
     serviceName,
-    stage: bookingMode ? "DATE" : "SERVICE",
+    stage: bookingRequested  ? "DATE" : "SERVICE",
 
-    // إذا استفسار: خليها تنتظر نوع الاستفسار (إلا إذا inquiryType محفوظ)
-    inquiryMode: bookingMode ? "NONE" : (ctxBefore.inquiryType ? "NONE" : "WAITING_FOR_TYPE"),
+    inquiryMode: bookingRequested 
+      ? "NONE"
+      : ctxBefore.inquiryType
+        ? "NONE"
+        : "WAITING_FOR_TYPE",
   });
 
   const ctxAfter = getContext(senderId);
 
+  // إذا كان اليوزر سأل (سعر/مستندات) من قبل/بنفس الرسالة، جاوب أولاً
+  if (ctxBefore.inquiryType) {
+    const q = inquiryKeyword(ctxBefore.inquiryType as InquiryType);
+    const inquiry = await handleServiceInquiry(senderId, q);
+    if (inquiry.handled) return inquiry.response;
+  }
+
   // =========================
-  // ✅ BOOKING MODE (authToken موجود)
+  // ✅ BOOKING MODE
   // =========================
-  if (bookingMode) {
-    // preCheck duplicate upcoming
+  if (bookingRequested) {
     const preCheck = await hasUpcomingAppointmentForService(
       SERVICE_API_BASE_URL,
       serviceId,
@@ -69,15 +89,9 @@ async function finalizeBirthService(
     );
 
     if (preCheck.exists) {
-      const message = "تمام، إنت حاجز موعد لهاي الخدمة بالفعل وما بزبط تحجز مرة ثانية.";
-      updateContext(senderId, {
-        stage: "SERVICE",
-        lastBotMessage: message,
-        // إذا بدك يرجّع من الصفر:
-        // serviceId: undefined,
-        // serviceName: undefined,
-      });
-
+      const message =
+        "تمام، إنت حاجز موعد لهاي الخدمة بالفعل وما بزبط تحجز مرة ثانية.";
+      updateContext(senderId, { stage: "SERVICE", lastBotMessage: message });
       return { ok: true, stage: "SERVICE", message };
     }
 
@@ -87,23 +101,13 @@ async function finalizeBirthService(
   }
 
   // =========================
-  // ✅ INQUIRY MODE (مش authenticated)
+  // ✅ INQUIRY MODE
   // =========================
-
-  // إذا كان inquiryType محفوظ من قبل (مثلاً: "شو المستندات لتسجيل مولود داخل البلاد")
-  // وجينا الآن وصلنا لخدمة نهائية → جاوب فورًا
-  if (ctxAfter.inquiryType) {
-    // خليه يشتغل مع handler الحالي بدون تكرار منطق
-    const q = inquiryKeyword(ctxAfter.inquiryType as InquiryType);
-
-    // ملاحظة: handleServiceInquiry رح يجاوب + يسأل "بدك أحجز؟" ويعمل bookingPrompt
-    const inquiry = await handleServiceInquiry(senderId, q);
-    if (inquiry.handled) return inquiry.response;
-  }
-
-  // إذا ما كان سأل من البداية → اسأله سعر ولا مستندات
   const message = `تمام. خدمة ${serviceName}.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
-  updateContext(senderId, { lastBotMessage: message, inquiryMode: "WAITING_FOR_TYPE" });
+  updateContext(senderId, {
+    lastBotMessage: message,
+    inquiryMode: "WAITING_FOR_TYPE",
+  });
   return { ok: true, stage: "SERVICE", message };
 }
 
@@ -113,24 +117,114 @@ export async function handleBirthRegistrationFlow(
   context: any,
   SERVICE_API_BASE_URL: string
 ): Promise<{ handled: boolean; response?: any }> {
-  if (!context.birthStep) return { handled: false };
-
   // ✅ خزّن inquiryType من أي رسالة ضمن الفلو (مرة واحدة)
-  // مهم جدًا لسيناريو: "شو المستندات لتسجيل مولود داخل البلاد"
-  if (!context.inquiryType) {
-    const inferred = parseInquiryType(text);
-    if (inferred) {
-      updateContext(senderId, { inquiryType: inferred, inquiryMode: "NONE" });
-      context = { ...context, inquiryType: inferred, inquiryMode: "NONE" };
-    }
+  const inferred = context.inquiryType ? null : parseInquiryType(text);
+  if (inferred) {
+    updateContext(senderId, { inquiryType: inferred, inquiryMode: "NONE" });
+    context = { ...context, inquiryType: inferred, inquiryMode: "NONE" };
   }
+
+  // =========================
+  // ✅ DIRECT PARSE (حتى لو birthStep مش موجود)
+  // إذا اليوزر قال من أول رسالة: داخل/خارج + (مواطن/غير مواطن)
+  // =========================
+  const isAbroadDirect = includesAnyNormalized(text, [
+    "خارج",
+    "برا",
+    "بره",
+    "خارج البلاد",
+    "خارج البلد",
+  ]);
+
+  const isLocalDirect = includesAnyNormalized(text, [
+    "داخل",
+    "هون",
+    "بالبلد",
+    "داخل البلاد",
+    "داخل البلد",
+    "جوا",
+  ]);
+
+  const isNonCitizenDirect = includesAnyNormalized(text, [
+    "غير مواطن",
+    "لغير مواطنين",
+    "مش مواطن",
+    "اجانب",
+    "أجانب",
+    "لاجئ",
+    "زائر",
+  ]);
+
+  const isCitizenDirect = includesAnyNormalized(text, [
+    "مواطن",
+    "مواطنين",
+    "لمواطنين",
+    "محلي",
+    "فلسطيني",
+  ]);
+
+  // ✅ أولوية: إذا قال "خارج" واضح -> خدمة خارج مباشرة
+  if (isAbroadDirect) {
+    const response = await finalizeBirthService(
+      senderId,
+      SERVICE_API_BASE_URL,
+      "REGISTER_BIRTH_ABROAD",
+      "تسجيل مولود خارج البلاد"
+    );
+    return { handled: true, response };
+  }
+
+  // ✅ إذا قال "داخل" ومعها مواطن/غير مواطن -> حدد الخدمة مباشرة
+  if (isLocalDirect && (isNonCitizenDirect || isCitizenDirect)) {
+    const serviceId = isNonCitizenDirect
+      ? "REGISTER_BIRTH_NON_CITIZEN"
+      : "REGISTER_BIRTH";
+    const fallbackName = isNonCitizenDirect
+      ? "تسجيل مولود لغير مواطنين"
+      : "تسجيل مولود";
+
+    const response = await finalizeBirthService(
+      senderId,
+      SERVICE_API_BASE_URL,
+      serviceId,
+      fallbackName
+    );
+    return { handled: true, response };
+  }
+
+  // ✅ إذا قال "داخل" بس ما حدد مواطن/غير مواطن -> اسأله الجنسية
+  if (isLocalDirect && !isNonCitizenDirect && !isCitizenDirect) {
+    updateContext(senderId, { birthWhere: "LOCAL", birthStep: "CITIZENSHIP" });
+    const message = "تمام. داخل البلاد: لمواطنين ولا لغير مواطنين؟";
+    updateContext(senderId, { lastBotMessage: message });
+    return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+  }
+
+  // =========================
+  // من هون ورايح: الفلو التقليدي
+  // =========================
+  if (!context.birthStep) return { handled: false };
 
   // =========================
   // Step 1: WHERE (داخل/خارج)
   // =========================
   if (context.birthStep === "WHERE") {
-    const isAbroad = includesAny(text, ["خارج", "برا", "بره", "خارج البلاد", "خارج البلد"]);
-    const isLocal = includesAny(text, ["داخل", "هون", "بالبلد", "داخل البلاد", "داخل البلد", "جوا"]);
+    const isAbroad = includesAnyNormalized(text, [
+      "خارج",
+      "برا",
+      "بره",
+      "خارج البلاد",
+      "خارج البلد",
+    ]);
+
+    const isLocal = includesAnyNormalized(text, [
+      "داخل",
+      "هون",
+      "بالبلد",
+      "داخل البلاد",
+      "داخل البلد",
+      "جوا",
+    ]);
 
     if (!isAbroad && !isLocal) {
       const message = "تسجيل مولود: داخل البلاد ولا خارج البلاد؟";
@@ -164,17 +258,23 @@ export async function handleBirthRegistrationFlow(
   // Step 2: CITIZENSHIP
   // =========================
   if (context.birthStep === "CITIZENSHIP") {
-    const isNonCitizen = includesAny(text, [
+    const isNonCitizen = includesAnyNormalized(text, [
       "غير مواطن",
       "لغير مواطنين",
       "مش مواطن",
-      "أجانب",
       "اجانب",
+      "أجانب",
       "لاجئ",
       "زائر",
     ]);
 
-    const isCitizen = includesAny(text, ["مواطن", "مواطنين", "لمواطنين", "محلي", "فلسطيني"]);
+    const isCitizen = includesAnyNormalized(text, [
+      "مواطن",
+      "مواطنين",
+      "لمواطنين",
+      "محلي",
+      "فلسطيني",
+    ]);
 
     if (!isNonCitizen && !isCitizen) {
       const message = "للتأكيد: التسجيل لمواطنين ولا لغير مواطنين؟";
@@ -182,8 +282,13 @@ export async function handleBirthRegistrationFlow(
       return { handled: true, response: { ok: true, stage: "SERVICE", message } };
     }
 
-    const serviceId = isNonCitizen ? "REGISTER_BIRTH_NON_CITIZEN" : "REGISTER_BIRTH";
-    const fallbackName = isNonCitizen ? "تسجيل مولود لغير مواطنين" : "تسجيل مولود";
+    const serviceId = isNonCitizen
+      ? "REGISTER_BIRTH_NON_CITIZEN"
+      : "REGISTER_BIRTH";
+
+    const fallbackName = isNonCitizen
+      ? "تسجيل مولود لغير مواطنين"
+      : "تسجيل مولود";
 
     const response = await finalizeBirthService(
       senderId,
@@ -197,4 +302,3 @@ export async function handleBirthRegistrationFlow(
 
   return { handled: false };
 }
-

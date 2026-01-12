@@ -7,7 +7,26 @@ import { hasUpcomingAppointmentForService } from "../appointments.client";
 function inquiryKeyword(type: "PRICE" | "DOCUMENTS") {
   return type === "DOCUMENTS" ? "المستندات" : "السعر";
 }
-const has = (t: string, arr: string[]) => arr.some((w) => t.includes(w));
+
+// =========================
+// Arabic normalize helpers
+// =========================
+function normalizeArabic(text: string) {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .replace(/[٠-٩]/g, (d) => "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)])
+    .replace(/[؟?!.،,]/g, "")
+    .replace(/\s+/g, " ");
+}
+
+const hasNormalized = (rawText: string, keywords: string[]) => {
+  const t = normalizeArabic(rawText);
+  return keywords.some((w) => t.includes(normalizeArabic(w)));
+};
 
 function isBookingRequested(ctx: any) {
   return !!ctx.authToken || ctx.afterIdentity === "BOOK_APPOINTMENT";
@@ -25,13 +44,35 @@ async function finalizeCertificateService(
   const serviceRes = await fetchServiceById(SERVICE_API_BASE_URL, serviceId);
   const serviceName = serviceRes?.service?.canonicalName ?? fallbackName;
 
-  // ثبّت الخدمة + نظف الستيب
+  // ثبّت الخدمة + نظف ستِب الشهادة
   updateContext(senderId, {
     certificateStep: undefined,
     serviceId,
     serviceName,
     stage: "SERVICE",
   });
+
+  // إذا كان اليوزر سأل (سعر/مستندات) جاوب أولاً
+  if (before.inquiryType) {
+    console.log("Certificates: user had inquiryType, delegating to service inquiry", {
+      senderId,
+      serviceId,
+      serviceName,
+      inquiryType: before.inquiryType,
+    });
+
+    const inquiry = await handleServiceInquiry(
+      senderId,
+      inquiryKeyword(before.inquiryType)
+    );
+
+    console.log("Certificates: inquiry handler returned", {
+      handled: inquiry.handled,
+      response: inquiry.response,
+    });
+
+    if (inquiry.handled) return inquiry.response;
+  }
 
   // ✅ Booking requested but not authenticated -> IDENTITY
   if (bookingRequested && !before.authToken) {
@@ -92,7 +133,7 @@ async function finalizeCertificateService(
     if (inquiry.handled) return inquiry.response;
   }
 
-  // غير هيك اسأله نوع الاستفسار
+  // غير هيك اسأله نوع الاستفسار (سعر/مستندات)
   updateContext(senderId, {
     inquiryMode: afterSet.inquiryType ? "NONE" : "WAITING_FOR_TYPE",
   });
@@ -120,31 +161,53 @@ export async function handleCertificatesFlow(
     }
   }
 
-  if (!context.certificateStep) return { handled: false };
+  // =========================
+  // 1) إذا النص من أولها واضح ميلاد/وفاة:
+  // اشتغل حتى لو certificateStep مش موجود
+  // =========================
+  const isBirthDirect = hasNormalized(text, [
+    "شهادة ميلاد",
+    "ميلاد",
+    "ولاده",
+    "ولادة",
+    "مواليد",
+    "قيد",
+  ]);
 
-  const n = text.trim();
-  const isBirth = has(n, ["شهادة ميلاد", "ميلاد", "ولادة", "مواليد"]);
-  const isDeath = has(n, ["شهادة وفاة", "وفاة", "وفيات"]);
+  const isDeathDirect = hasNormalized(text, ["شهادة وفاة", "وفاه", "وفاة", "وفيات"]);
 
-  if (!isBirth && !isDeath) {
-    const message = "إصدار شهادة: بدك شهادة ميلاد ولا شهادة وفاة؟";
-    updateContext(senderId, { lastBotMessage: message });
-    return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+  if (isBirthDirect || isDeathDirect) {
+    const serviceId = isBirthDirect ? "BIRTH_CERTIFICATE" : "DEATH_CERTIFICATE";
+    const fallbackName = isBirthDirect
+      ? "إصدار شهادة ميلاد برسوم"
+      : "إصدار شهادة وفاة برسوم";
+
+    const response = await finalizeCertificateService(
+      senderId,
+      SERVICE_API_BASE_URL,
+      serviceId,
+      fallbackName
+    );
+
+    return { handled: true, response };
   }
 
-  const serviceId = isBirth ? "BIRTH_CERTIFICATE" : "DEATH_CERTIFICATE";
-  const fallbackName = isBirth
-    ? "إصدار شهادة ميلاد برسوم"
-    : "إصدار شهادة وفاة برسوم";
+  // =========================
+  // 2) إذا لسا مش واضح النوع:
+  // لازم يكون دخل فعليًا في فلو "إصدار شهادة"
+  // =========================
+  if (!context.certificateStep) return { handled: false };
 
-  const response = await finalizeCertificateService(
-    senderId,
-    SERVICE_API_BASE_URL,
-    serviceId,
-    fallbackName
-  );
+  // هون النص مش واضح (ولا ميلاد ولا وفاة)
+  const message = "إصدار شهادة: بدك شهادة ميلاد ولا شهادة وفاة؟";
 
-  return { handled: true, response };
+  // ✅ لا تستخدم inquiryMode هون (عشان ما تتعارض مع سعر/مستندات)
+  updateContext(senderId, {
+    lastBotMessage: message,
+    certificateStep: "TYPE",
+  });
+
+  return { handled: true, response: { ok: true, stage: "SERVICE", message } };
 }
 
 

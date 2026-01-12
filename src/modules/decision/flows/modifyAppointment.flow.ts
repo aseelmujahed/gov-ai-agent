@@ -58,6 +58,8 @@ export async function handleModifyAppointmentFlow(
       },
       appointments: undefined,
       stage: "DATE",
+      // Ensure serviceName is set so the booking CONFIRM step shows the right service
+      serviceName: appointment.service.canonicalName,
     });
 
     const message = "تمام. احكيلي التاريخ الجديد.";
@@ -81,11 +83,17 @@ export async function handleModifyAppointmentFlow(
     const month = parseInt(match[2], 10) - 1;
 
     const now = new Date();
-    let year = now.getFullYear();
-    const candidate = new Date(year, month, day);
-    if (candidate < now) year++;
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const candidateThisYear = new Date(now.getFullYear(), month, day);
 
-    const dateOnly = new Date(year, month, day);
+    // If the candidate date is in the past (relative to today), reject and ask for a new date
+    if (candidateThisYear < today) {
+      const message = "التاريخ اللي عطيتَه قديم. احكيلي تاريخ جديد: اليوم والشهر، مثلاً: 28/12";
+      updateContext(senderId, { lastBotMessage: message });
+      return { handled: true, response: { ok: true, stage: "DATE", message } };
+    }
+
+    const dateOnly = candidateThisYear;
 
     updateContext(senderId, {
       modifyFlow: {
@@ -220,6 +228,8 @@ if (!data.upcoming?.length) {
         appointmentId: appointment.id,
       },
       stage: "DATE",
+      // Ensure serviceName is present for subsequent confirmation
+      serviceName: appointment.service.canonicalName,
     });
 
     const message = `تمام. موعدك لخدمة "${appointment.service.canonicalName}" بتاريخ ${new Date(
