@@ -1,3 +1,4 @@
+//date.parser.ts
 export type ParsedDateResult = {
   date: string; // ISO yyyy-mm-dd
 };
@@ -36,18 +37,32 @@ export function parseDateFromText(text: string): ParsedDateResult | null {
     .replace(/[^\p{L}\p{N}\s]/gu, " ")
     .trim();
 
- const tokens = normalized.split(/\s+/);
-const foundNumbers: number[] = [];
+  const tokens = normalized.split(/\s+/);
+  const foundNumbers: number[] = [];
 
-for (const token of tokens) {
-  if (ARABIC_NUMBER_WORDS[token] !== undefined) {
-    foundNumbers.push(ARABIC_NUMBER_WORDS[token]);
+  for (const token of tokens) {
+    if (ARABIC_NUMBER_WORDS[token] !== undefined) {
+      foundNumbers.push(ARABIC_NUMBER_WORDS[token]);
+    }
   }
-}
 
   if (foundNumbers.length >= 2) {
     const day = foundNumbers[0];
     const month = foundNumbers[1];
+
+    if (day >= 1 && day <= 31 && month >= 1 && month <= 12) {
+      return buildDate(day, month);
+    }
+  }
+
+  // --------------------------------------------------
+  // ⭐ Case: digits + arabic word (11 واحد)
+  // --------------------------------------------------
+  const digitMatch = normalized.match(/\b(\d{1,2})\b/);
+
+  if (digitMatch && foundNumbers.length === 1) {
+    const day = Number(digitMatch[1]);
+    const month = foundNumbers[0];
 
     if (day >= 1 && day <= 31 && month >= 1 && month <= 12) {
       return buildDate(day, month);

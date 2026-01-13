@@ -198,15 +198,18 @@ const upcoming = data.upcoming as UpcomingAppointment[];
         appointments: upcoming,
         stage: "SERVICE",
     });
+
     const message = `أي موعد بدك تلغيه؟
 احكيلي رقم الموعد من القائمة:
-
 ${upcoming
             .map(
                 (a, i) =>
                     `${i + 1}. ${a.service.canonicalName} بتاريخ ${new Date(
                         a.appointmentDate
-                    ).toLocaleDateString("ar-EG")}`
+                    ).toLocaleDateString("ar-EG", {
+                        day: "numeric",
+                        month: "numeric",
+                    })}`
             )
             .join("\n")}`;
 

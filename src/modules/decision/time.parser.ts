@@ -1,8 +1,8 @@
 // time.parser.ts
 export type ParsedTimeResult = {
   dbTime: string;        // HH:mm (UTC)
-  displayTime: string;  // h:mm (Local)
-  period: "AM" | "PM";  // لتجنّب اجتهاد TTS
+  displayTime: string;  // h:mm
+  period: "AM" | "PM";
 };
 
 const LOCAL_TO_UTC_OFFSET = -2;
@@ -14,7 +14,9 @@ const ARABIC_NUMBERS: Record<string, number> = {
   "اثنين": 2,
   "تنتين": 2,
   "ثلاثة": 3,
+  "تلاتة": 3,
   "أربعة": 4,
+  "اربعة": 4,
   "خمسة": 5,
   "ستة": 6,
   "سبعة": 7,
@@ -22,40 +24,23 @@ const ARABIC_NUMBERS: Record<string, number> = {
   "تسعة": 9,
   "عشرة": 10,
   "عشره": 10,
+  "حدعش": 11,
+  "احدعش": 11,
+  "اثناعش": 12,
 };
 
 export function parseTimeFromText(text: string): ParsedTimeResult | null {
 
   // --------------------------------------------------
-  // 1️⃣ HH:mm (مثل 2:30)
+  // 1️⃣ HH:mm (2:30)
   // --------------------------------------------------
   const hhmm = text.match(/(\d{1,2})\s*:\s*(\d{2})/);
   if (hhmm) {
-    let hour = Number(hhmm[1]);
-    const minute = Number(hhmm[2]);
-
-    if (hour < 1 || hour > 12 || minute < 0 || minute > 59) return null;
-
-    const originalHour = hour;
-
-    const period = decidePeriod(originalHour);
-    if (!period) return null;
-
-    let hour24 = to24Hour(originalHour, period);
-
-    let utcHour = hour24 + LOCAL_TO_UTC_OFFSET;
-    if (utcHour < 0) utcHour += 24;
-    if (utcHour > 23) utcHour -= 24;
-
-    return {
-      dbTime: `${String(utcHour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`,
-      displayTime: `${originalHour}:${String(minute).padStart(2, "0")}`,
-      period,
-    };
+    return buildTime(Number(hhmm[1]), Number(hhmm[2]));
   }
 
   // --------------------------------------------------
-  // 2️⃣ تنظيف النص (يدعم العربي)
+  // 2️⃣ تنظيف النص
   // --------------------------------------------------
   const clean = text
     .replace(/[^\p{L}\p{N}\s\/]/gu, "")
@@ -65,69 +50,70 @@ export function parseTimeFromText(text: string): ParsedTimeResult | null {
   let minute = 0;
 
   // --------------------------------------------------
-  // 3️⃣ رقم + 1/2
+  // 3️⃣ استخراج الساعة (كلمة أو رقم)
   // --------------------------------------------------
-  const halfMatch = clean.match(/(\d{1,2})\s*1\/2/);
-  if (halfMatch) {
-    hour = Number(halfMatch[1]);
-    minute = 30;
-  }
-
-  // --------------------------------------------------
-  // 4️⃣ رقم + ونص
-  // --------------------------------------------------
-  if (!hour) {
-    const withHalfWord = clean.match(/(\d{1,2}).*(ونص|نص)/);
-    if (withHalfWord) {
-      hour = Number(withHalfWord[1]);
-      minute = 30;
+  for (const word in ARABIC_NUMBERS) {
+    if (clean.includes(word)) {
+      hour = ARABIC_NUMBERS[word];
+      break;
     }
   }
 
-  // --------------------------------------------------
-  // 5️⃣ كلمة عربية
-  // --------------------------------------------------
   if (!hour) {
-    for (const word in ARABIC_NUMBERS) {
-      if (clean.includes(word)) {
-        hour = ARABIC_NUMBERS[word];
-        if (clean.includes("ونص") || clean.includes("نص")) minute = 30;
-        break;
-      }
-    }
-  }
-
-  // --------------------------------------------------
-  // 6️⃣ رقم فقط
-  // --------------------------------------------------
-  if (!hour) {
-    const numOnly = clean.match(/(\d{1,2})/);
-    if (numOnly) hour = Number(numOnly[1]);
+    const num = clean.match(/\b(\d{1,2})\b/);
+    if (num) hour = Number(num[1]);
   }
 
   if (!hour || hour < 1 || hour > 12) return null;
 
-  const originalHour = hour;
+  // --------------------------------------------------
+  // 4️⃣ دقائق: إلا (قبل)
+  // --------------------------------------------------
+  if (clean.includes("إلا") || clean.includes("الا")) {
+    if (clean.includes("ربع")) minute = 60 - 15;
+    else if (clean.includes("تلت")) minute = 60 - 20;
+    else return null;
 
-  const period = decidePeriod(originalHour);
-  if (!period) return null;
+    hour -= 1;
+    if (hour === 0) hour = 12;
+  }
 
-  let hour24 = to24Hour(originalHour, period);
-
-  let utcHour = hour24 + LOCAL_TO_UTC_OFFSET;
-  if (utcHour < 0) utcHour += 24;
-  if (utcHour > 23) utcHour -= 24;
-
-  return {
-    dbTime: `${String(utcHour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`,
-    displayTime: `${originalHour}:${String(minute).padStart(2, "0")}`,
-    period,
-  };
+  // --------------------------------------------------
+  // 5️⃣ دقائق: بعد
+  // --------------------------------------------------
+  else {
+    if (clean.includes("ونص") || clean.includes("نص")) minute = 30;
+    else if (clean.includes("ربع")) minute = 15;
+    else if (clean.includes("1/4")) minute = 15;
+    else if (clean.includes("تلت")) minute = 20;
+    else if (clean.includes("1/3")) minute = 20;
+    else if (clean.includes("1/2")) minute = 30;
+  }
+  return buildTime(hour, minute);
 }
 
 // --------------------------------------------------
 // Helpers
 // --------------------------------------------------
+
+function buildTime(hour: number, minute: number): ParsedTimeResult | null {
+  if (minute < 0 || minute > 59) return null;
+
+  const period = decidePeriod(hour);
+  if (!period) return null;
+
+  let hour24 = to24Hour(hour, period);
+  let utcHour = hour24 + LOCAL_TO_UTC_OFFSET;
+
+  if (utcHour < 0) utcHour += 24;
+  if (utcHour > 23) utcHour -= 24;
+
+  return {
+    dbTime: `${String(utcHour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`,
+    displayTime: `${hour}:${String(minute).padStart(2, "0")}`,
+    period,
+  };
+}
 
 function decidePeriod(hour: number): "AM" | "PM" | null {
   if (hour >= 8 && hour <= 11) return "AM";
