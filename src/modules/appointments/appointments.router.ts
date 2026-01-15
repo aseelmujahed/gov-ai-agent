@@ -99,13 +99,24 @@ appointmentsRouter.post(
         select: { id: true }
       });
 
+      // if (existing) {
+      //   return next(
+      //     new HttpError(409, 'لديك موعد قادم لهذه الخدمة بالفعل، لا يمكنك الحجز مرة أخرى.')
+      //   );
+      // }
       if (existing) {
-        return next(
-          new HttpError(409, 'لديك موعد قادم لهذه الخدمة بالفعل، لا يمكنك الحجز مرة أخرى.')
-        );
-      }
+  return next(
+    new HttpError(
+      409,
+      'لديك موعد قادم لهذه الخدمة بالفعل، لا يمكنك الحجز مرة أخرى.',
+      { appointmentId: existing.id },
+      'DUPLICATE_APPOINTMENT',
+      'serviceId'
+    )
+  );
+}
 
-      try {
+try {
         const appointment = await prisma.appointment.create({
           data: {
             id: crypto.randomUUID(),

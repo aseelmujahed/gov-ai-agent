@@ -168,7 +168,7 @@ if (!data.upcoming?.length) {
   return { ok: true, stage: "SERVICE", message };
 }
 
-const upcoming = data.upcoming as UpcomingAppointment[];
+ const upcoming = data.upcoming as UpcomingAppointment[];
     // موعد واحد
     if (upcoming.length === 1) {
         const appointment = upcoming[0];

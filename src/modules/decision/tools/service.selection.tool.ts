@@ -3,9 +3,13 @@ import { semanticSearchServices } from "../../semantic/semanticSearch";
 import { AzureEmbeddingProvider } from "../../semantic/azureEmbeddingProvider";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { BookingTool, type ToolResult } from "../agent/booking.agent";
+import { hasUpcomingAppointmentForService } from "../appointments.client";
+const SERVICE_API_BASE_URL = "http://localhost:4000";
+
 
 export class ServiceSelectionTool extends BookingTool {
   name = "ServiceSelectionTool";
+  
 
   canHandle(context: ConversationContext, _text: string): boolean {
     return (
@@ -81,18 +85,60 @@ export class ServiceSelectionTool extends BookingTool {
       };
     }
 
+    // // High confidence result
+    // if (top.score >= 0.45) {
+    //   const message =
+    //     `تمام، رح نحجز موعد لخدمة ${top.canonicalName}. ` +
+    //     `احكيلي التاريخ اللي بناسبك، اليوم والشهر.`;
+
+    //   updateContext(sessionId, {
+    //     serviceId: top.serviceId,
+    //     serviceName: top.canonicalName,
+    //     serviceAlternatives: undefined,
+    //     lastBotMessage: message,
+    //     stage: "DATE",
+    //   });
+
+    //   const audio = await textToSpeech(message);
+    //   return {
+    //     success: true,
+    //     response: {
+    //       message,
+    //       stage: "DATE",
+    //       audioBase64: audio.toString("base64"),
+    //     },
+    //   };
+    // }
+
     // High confidence result
-    if (top.score >= 0.45) {
+if (top.score >= 0.45) {
+  // ✅ إذا اليوزر authenticated اعمل preCheck قبل ما تكمل
+  if (context.authToken) {
+    const preCheck = await hasUpcomingAppointmentForService(
+      SERVICE_API_BASE_URL,
+      top.serviceId,
+      context.authToken
+    );
+
+    if (preCheck.exists) {
+      const serviceName = preCheck.serviceName || top.canonicalName;
+
       const message =
-        `تمام، رح نحجز موعد لخدمة ${top.canonicalName}. ` +
-        `احكيلي التاريخ اللي بناسبك، اليوم والشهر.`;
+        `تمام، إنت حاجز موعد لهاي الخدمة بالفعل ` +
+        `وما بزبط تحجز مرة ثانية.\n` +
+        `إذا بدك أساعدك بإشي تاني احكيلي.`;
 
       updateContext(sessionId, {
-        serviceId: top.serviceId,
-        serviceName: top.canonicalName,
+        // ✅ ارجعه ل SERVICE وما تكمل
+        stage: "SERVICE",
+        serviceId: undefined,
+        serviceName: undefined,
         serviceAlternatives: undefined,
+        date: undefined,
+        time: undefined,
+        bookingPrompt: undefined,
+        afterIdentity: undefined,
         lastBotMessage: message,
-        stage: "DATE",
       });
 
       const audio = await textToSpeech(message);
@@ -100,11 +146,37 @@ export class ServiceSelectionTool extends BookingTool {
         success: true,
         response: {
           message,
-          stage: "DATE",
+          stage: "SERVICE",
           audioBase64: audio.toString("base64"),
+          completed: true,
         },
       };
     }
+  }
+
+  // ✅ ما في موعد سابق -> كمل طبيعي
+  const message =
+    `تمام، رح نحجز موعد لخدمة ${top.canonicalName}. ` +
+    `احكيلي التاريخ اللي بناسبك، اليوم والشهر.`;
+
+  updateContext(sessionId, {
+    serviceId: top.serviceId,
+    serviceName: top.canonicalName,
+    serviceAlternatives: undefined,
+    lastBotMessage: message,
+    stage: "DATE",
+  });
+
+  const audio = await textToSpeech(message);
+  return {
+    success: true,
+    response: {
+      message,
+      stage: "DATE",
+      audioBase64: audio.toString("base64"),
+    },
+  };
+}
 
     // Low confidence
     const message = "عذراً، ما فهمت الخدمة المطلوبة. ممكن توضح أكثر؟";
@@ -129,30 +201,74 @@ export class ServiceSelectionTool extends BookingTool {
     const alternatives = context.serviceAlternatives ?? [];
     const normalizedText = text.trim().toLowerCase();
 
+    
     for (const alt of alternatives) {
-      if (normalizedText.includes(alt.canonicalName.toLowerCase())) {
-        const message =
-          `تمام، رح نحجز موعد لخدمة ${alt.canonicalName}. ` +
-          `احكيلي التاريخ اللي بناسبك، اليوم والشهر.`;
+     if (normalizedText.includes(alt.canonicalName.toLowerCase())) {
 
-        updateContext(sessionId, {
-          serviceId: alt.serviceId,
-          serviceName: alt.canonicalName,
-          serviceAlternatives: undefined,
-          lastBotMessage: message,
-          stage: "DATE",
-        });
+  // ✅ 1) preCheck أولاً
+  if (context.authToken) {
+    const preCheck = await hasUpcomingAppointmentForService(
+      SERVICE_API_BASE_URL,
+      alt.serviceId,
+      context.authToken
+    );
 
-        const audio = await textToSpeech(message);
-        return {
-          success: true,
-          response: {
-            message,
-            stage: "DATE",
-            audioBase64: audio.toString("base64"),
-          },
-        };
-      }
+    if (preCheck.exists) {
+      const serviceName = preCheck.serviceName || alt.canonicalName;
+
+      const message =
+        `تمام، إنت حاجز موعد لهاي الخدمة بالفعل (${serviceName})، ` +
+        `وما بزبط تحجز مرة ثانية.\n` +
+        `إذا بدك أساعدك بإشي تاني احكيلي.`;
+
+      updateContext(sessionId, {
+        stage: "SERVICE",
+        serviceId: undefined,
+        serviceName: undefined,
+        serviceAlternatives: undefined,
+        date: undefined,
+        time: undefined,
+        bookingPrompt: undefined,
+        afterIdentity: undefined,
+        lastBotMessage: message,
+      });
+
+      const audio = await textToSpeech(message);
+      return {
+        success: true,
+        response: {
+          message,
+          stage: "SERVICE",
+          audioBase64: audio.toString("base64"),
+          completed: true,
+        },
+      };
+    }
+  }
+
+  // ✅ 2) ما في موعد سابق -> كمل طبيعي
+  const message =
+    `تمام، رح نحجز موعد لخدمة ${alt.canonicalName}. ` +
+    `احكيلي التاريخ اللي بناسبك، اليوم والشهر.`;
+
+  updateContext(sessionId, {
+    serviceId: alt.serviceId,
+    serviceName: alt.canonicalName,
+    serviceAlternatives: undefined,
+    lastBotMessage: message,
+    stage: "DATE",
+  });
+
+  const audio = await textToSpeech(message);
+  return {
+    success: true,
+    response: {
+      message,
+      stage: "DATE",
+      audioBase64: audio.toString("base64"),
+    },
+  };
+}
     }
 
     const message =

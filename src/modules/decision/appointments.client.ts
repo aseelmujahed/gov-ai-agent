@@ -21,55 +21,50 @@ export async function hasUpcomingAppointmentForService(
 ): Promise<{ exists: boolean; serviceName?: string }> {
   const res = await fetch(`${baseUrl}/appointments/upcoming`, {
     method: "GET",
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
+    headers: { Authorization: `Bearer ${token}` },
   });
 
+  const text = await res.text();
+  let data: any = null;
+  try { data = text ? JSON.parse(text) : null; } catch {}
+
   if (!res.ok) {
-    const err = await res.text();
-    throw new Error(`Fetch upcoming appointments failed: ${res.status} ${err}`);
+    const err: any = new Error(data?.message || `HTTP ${res.status}`);
+    err.status = res.status;
+    err.data = data;
+    throw err;
   }
 
-  const data = await res.json();
+const upcoming: UpcomingAppointment[] = Array.isArray(data?.upcoming) ? data.upcoming : [];
 
-  const match = (data.upcoming as UpcomingAppointment[]).find(
-    (appt) =>
-      appt.serviceId === serviceId &&
-      appt.status === "UPCOMING"
-  );
+  const match = upcoming.find((appt: any) => appt?.serviceId === serviceId);
 
-  if (match) {
-    return {
-      exists: true,
-      serviceName: match.service?.canonicalName,
-    };
-  }
-
-  return { exists: false };
+  return match
+    ? { exists: true, serviceName: match?.service?.canonicalName }
+    : { exists: false };
 }
 
-/**
- * Create appointment (POST)
- */
-export async function createAppointment(
-  baseUrl: string,
-  payload: CreateAppointmentInput,
-  token: string
-) {
+
+export async function createAppointment(baseUrl: string, body: any, token: string) {
   const res = await fetch(`${baseUrl}/appointments`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
+      Authorization: `Bearer ${token}`
     },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(body),
   });
 
+  const text = await res.text();
+  let data: any = null;
+  try { data = text ? JSON.parse(text) : null; } catch {}
+
   if (!res.ok) {
-    const err = await res.text();
-    throw new Error(`Create appointment failed: ${res.status} ${err}`);
+    const err: any = new Error(data?.message || `HTTP ${res.status}`);
+    err.status = res.status;
+    err.data = data;
+    throw err;
   }
 
-  return res.json();
+  return data;
 }
