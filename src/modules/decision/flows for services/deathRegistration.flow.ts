@@ -1,7 +1,7 @@
 import { getContext, updateContext } from "../conversation.state";
 import { fetchServiceById } from "../service.api";
 import { parseInquiryType } from "../inquiry.parser";
-import { handleServiceInquiry } from "../serviceInquiry.handler";
+import { handleServiceInquiry } from "../flows/serviceInquiry.handler";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
 
 type InquiryType = "PRICE" | "DOCUMENTS";

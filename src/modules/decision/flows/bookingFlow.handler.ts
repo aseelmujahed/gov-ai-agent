@@ -1,17 +1,13 @@
-import { getContext, updateContext } from "./conversation.state";
-import { parseDateFromText } from "./date.parser";
-import { parseTimeFromText } from "./time.parser";
-import { parseConfirmation } from "./confirm.parser";
-import { detectInterrupt } from "./interrupt.detector";
-import {
-  createAppointment,
-  hasUpcomingAppointmentForService,
-} from "./appointments.client";
-import { semanticSearchServices } from "../semantic/semanticSearch";
-import { AzureEmbeddingProvider } from "../semantic/azureEmbeddingProvider";
-import { parseInquiryType } from "./inquiry.parser";
-import { handleDrivingLicenseReplacementFlow } from "./flows/drivingLicenseReplacement.flow";
-
+import { AzureEmbeddingProvider } from "../../semantic/azureEmbeddingProvider";
+import { semanticSearchServices } from "../../semantic/semanticSearch";
+import { createAppointment, hasUpcomingAppointmentForService } from "../appointments.client";
+import { parseConfirmation } from "../confirm.parser";
+import { getContext, updateContext } from "../conversation.state";
+import { parseDateFromText } from "../date.parser";
+import { handleDrivingLicenseReplacementFlow } from "../flows for services/drivingLicenseReplacement.flow";
+import { parseInquiryType } from "../inquiry.parser";
+import { detectInterrupt } from "../interrupt.detector";
+import { parseTimeFromText } from "../time.parser";
 const embeddingProvider = new AzureEmbeddingProvider();
 
 export async function handleBookingFlow(

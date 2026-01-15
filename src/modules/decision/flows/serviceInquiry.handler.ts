@@ -1,7 +1,7 @@
-import { parseInquiryType } from "./inquiry.parser";
-import { parseConfirmation } from "./confirm.parser";
-import { getContext, updateContext } from "./conversation.state";
-import { fetchServiceById } from "./service.api";
+import { parseInquiryType } from "../inquiry.parser";
+import { parseConfirmation } from "../confirm.parser";
+import { getContext, updateContext } from "../conversation.state";
+import { fetchServiceById } from "../service.api";
 
 const SERVICE_API_BASE_URL = "http://localhost:4000";
 

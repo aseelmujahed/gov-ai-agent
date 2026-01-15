@@ -1,38 +1,19 @@
 import { getContext, updateContext } from "../conversation.state";
 import { fetchServiceById } from "../service.api";
 import { parseInquiryType } from "../inquiry.parser";
-import { handleServiceInquiry } from "../serviceInquiry.handler";
+import { handleServiceInquiry } from "../flows/serviceInquiry.handler";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
 
 function inquiryKeyword(type: "PRICE" | "DOCUMENTS") {
   return type === "DOCUMENTS" ? "المستندات" : "السعر";
 }
-
-// =========================
-// Arabic normalize helpers
-// =========================
-function normalizeArabic(text: string) {
-  return text
-    .trim()
-    .toLowerCase()
-    .replace(/[أإآ]/g, "ا")
-    .replace(/ة/g, "ه")
-    .replace(/ى/g, "ي")
-    .replace(/[٠-٩]/g, (d) => "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)])
-    .replace(/[؟?!.،,]/g, "")
-    .replace(/\s+/g, " ");
-}
-
-const hasNormalized = (rawText: string, keywords: string[]) => {
-  const t = normalizeArabic(rawText);
-  return keywords.some((w) => t.includes(normalizeArabic(w)));
-};
+const has = (t: string, arr: string[]) => arr.some((w) => t.includes(w));
 
 function isBookingRequested(ctx: any) {
   return !!ctx.authToken || ctx.afterIdentity === "BOOK_APPOINTMENT";
 }
 
-async function finalizeCertificateService(
+async function finalizeRestoreService(
   senderId: string,
   SERVICE_API_BASE_URL: string,
   serviceId: string,
@@ -44,37 +25,23 @@ async function finalizeCertificateService(
   const serviceRes = await fetchServiceById(SERVICE_API_BASE_URL, serviceId);
   const serviceName = serviceRes?.service?.canonicalName ?? fallbackName;
 
-  // ثبّت الخدمة + نظف ستِب الشهادة
+  // ✅ ثبت الخدمة + نظف الستبس
   updateContext(senderId, {
-    certificateStep: undefined,
+    restoreCitizenshipStep: undefined,
     serviceId,
     serviceName,
     stage: "SERVICE",
   });
 
-  // إذا كان اليوزر سأل (سعر/مستندات) جاوب أولاً
+  // If the user asked about price/documents earlier, answer it first
   if (before.inquiryType) {
-    console.log("Certificates: user had inquiryType, delegating to service inquiry", {
-      senderId,
-      serviceId,
-      serviceName,
-      inquiryType: before.inquiryType,
-    });
-
-    const inquiry = await handleServiceInquiry(
-      senderId,
-      inquiryKeyword(before.inquiryType)
-    );
-
-    console.log("Certificates: inquiry handler returned", {
-      handled: inquiry.handled,
-      response: inquiry.response,
-    });
-
+    console.log("Restore: user had inquiryType, delegating to service inquiry", { senderId, serviceId, serviceName, inquiryType: before.inquiryType });
+    const inquiry = await handleServiceInquiry(senderId, inquiryKeyword(before.inquiryType));
+    console.log("Restore: inquiry handler returned", { handled: inquiry.handled, response: inquiry.response });
     if (inquiry.handled) return inquiry.response;
   }
 
-  // ✅ Booking requested but not authenticated -> IDENTITY
+  // ✅ booking requested but not authenticated -> IDENTITY
   if (bookingRequested && !before.authToken) {
     const message = "لحجز موعد بدنا نتحقق من هويتك. إحكيلي رقم هويتك.";
     updateContext(senderId, {
@@ -88,7 +55,7 @@ async function finalizeCertificateService(
     return { ok: true, stage: "IDENTITY", message };
   }
 
-  // ✅ Booking authenticated -> DATE مباشرة
+  // ✅ booking authenticated -> DATE مباشرة
   if (bookingRequested && before.authToken) {
     const preCheck = await hasUpcomingAppointmentForService(
       SERVICE_API_BASE_URL,
@@ -124,7 +91,7 @@ async function finalizeCertificateService(
   // ✅ Inquiry mode (مش حجز)
   const afterSet = getContext(senderId);
 
-  // إذا كان سأل من البداية (سعر/مستندات) جاوب فورًا
+  // إذا كان سأل من البداية -> جاوب فورًا
   if (afterSet.inquiryType) {
     const inquiry = await handleServiceInquiry(
       senderId,
@@ -133,26 +100,23 @@ async function finalizeCertificateService(
     if (inquiry.handled) return inquiry.response;
   }
 
-  // غير هيك اسأله نوع الاستفسار (سعر/مستندات)
+  // غير هيك -> اسأل "سعر ولا مستندات"
   updateContext(senderId, {
     inquiryMode: afterSet.inquiryType ? "NONE" : "WAITING_FOR_TYPE",
   });
 
   const message = `تمام. خدمة ${serviceName}.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
-  updateContext(senderId, {
-    lastBotMessage: message,
-    inquiryMode: "WAITING_FOR_TYPE",
-  });
+  updateContext(senderId, { lastBotMessage: message, inquiryMode: "WAITING_FOR_TYPE" });
   return { ok: true, stage: "SERVICE", message };
 }
 
-export async function handleCertificatesFlow(
+export async function handleRestoreCitizenshipFlow(
   senderId: string,
   text: string,
   context: any,
   SERVICE_API_BASE_URL: string
 ): Promise<{ handled: boolean; response?: any }> {
-  // خزّن inquiryType مرة واحدة (لو السؤال من البداية)
+  // ✅ خزّن inquiryType مرة واحدة (لو السؤال من البداية)
   if (!context.inquiryType) {
     const inferred = parseInquiryType(text);
     if (inferred) {
@@ -161,53 +125,31 @@ export async function handleCertificatesFlow(
     }
   }
 
-  // =========================
-  // 1) إذا النص من أولها واضح ميلاد/وفاة:
-  // اشتغل حتى لو certificateStep مش موجود
-  // =========================
-  const isBirthDirect = hasNormalized(text, [
-    "شهادة ميلاد",
-    "ميلاد",
-    "ولاده",
-    "ولادة",
-    "مواليد",
-    "قيد",
-  ]);
+  if (!context.restoreCitizenshipStep) return { handled: false };
 
-  const isDeathDirect = hasNormalized(text, ["شهادة وفاة", "وفاه", "وفاة", "وفيات"]);
+  const n = text.trim();
+  const isMinor = has(n, ["أقل من 16", "اقل من 16", "تحت 16", "مولود", "طفل", "قاصر"]);
+  const isAdult = has(n, ["يحمل بطاقة", "بطاقة هوية", "هوية", "مواطن", "بالغ", "فوق 16"]);
 
-  if (isBirthDirect || isDeathDirect) {
-    const serviceId = isBirthDirect ? "BIRTH_CERTIFICATE" : "DEATH_CERTIFICATE";
-    const fallbackName = isBirthDirect
-      ? "إصدار شهادة ميلاد برسوم"
-      : "إصدار شهادة وفاة برسوم";
-
-    const response = await finalizeCertificateService(
-      senderId,
-      SERVICE_API_BASE_URL,
-      serviceId,
-      fallbackName
-    );
-
-    return { handled: true, response };
+  if (!isMinor && !isAdult) {
+    const message =
+      "إعادة المواطنة: لمولود أقل من 16 سنة ولا لمواطن يحمل بطاقة هوية؟";
+    updateContext(senderId, { lastBotMessage: message });
+    return { handled: true, response: { ok: true, stage: "SERVICE", message } };
   }
 
-  // =========================
-  // 2) إذا لسا مش واضح النوع:
-  // لازم يكون دخل فعليًا في فلو "إصدار شهادة"
-  // =========================
-  if (!context.certificateStep) return { handled: false };
+  const serviceId = isMinor ? "RESTORE_CITIZENSHIP_MINOR" : "RESTORE_CITIZENSHIP_ADULT";
+  const fallbackName = isMinor
+    ? "إعادة المواطنة لمولود أقل من 16 سنة"
+    : "إعادة المواطنة لمواطن يحمل بطاقة هوية";
 
-  // هون النص مش واضح (ولا ميلاد ولا وفاة)
-  const message = "إصدار شهادة: بدك شهادة ميلاد ولا شهادة وفاة؟";
+  const response = await finalizeRestoreService(
+    senderId,
+    SERVICE_API_BASE_URL,
+    serviceId,
+    fallbackName
+  );
 
-  // ✅ لا تستخدم inquiryMode هون (عشان ما تتعارض مع سعر/مستندات)
-  updateContext(senderId, {
-    lastBotMessage: message,
-    certificateStep: "TYPE",
-  });
-
-  return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+  return { handled: true, response };
 }
-
 

@@ -12,6 +12,13 @@ export type InquiryMode = "NONE" | "WAITING_FOR_TYPE";
 export type InquiryType = "PRICE" | "DOCUMENTS";
 export type BookingPrompt = "NONE" | "WAITING_CONFIRM";
 
+export type UserIntent =
+  | "INQUIRY"
+  | "BOOK_APPOINTMENT"
+  | "MODIFY_APPOINTMENT"
+  | "CANCEL_APPOINTMENT"
+  | "UNKNOWN";
+
 export type ConversationContext = {
   // ===== Core stage =====
   stage: ConversationStage;
@@ -86,12 +93,13 @@ export type ConversationContext = {
     step: "ASK_WHICH_APPOINTMENT" | "CONFIRM_CANCEL";
     appointmentId?: string;
   };
+
+  intent?: UserIntent;
+  intentConfidence?: number;
+
 };
 
-// ============================
 // In-memory conversation store
-// ============================
-
 const store = new Map<string, ConversationContext>();
 
 export function getContext(senderId: string): ConversationContext {

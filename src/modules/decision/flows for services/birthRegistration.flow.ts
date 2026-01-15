@@ -1,14 +1,12 @@
 import { getContext, updateContext } from "../conversation.state";
 import { fetchServiceById } from "../service.api";
 import { parseInquiryType } from "../inquiry.parser";
-import { handleServiceInquiry } from "../serviceInquiry.handler";
+import { handleServiceInquiry } from "../flows/serviceInquiry.handler";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
 
 type InquiryType = "PRICE" | "DOCUMENTS";
 
-// =========================
 // Arabic normalize helpers
-// =========================
 function normalizeArabic(text: string) {
   return (text ?? "")
     .trim()
@@ -78,9 +76,7 @@ const bookingRequested = isBookingRequested(ctxBefore);
     if (inquiry.handled) return inquiry.response;
   }
 
-  // =========================
   // ✅ BOOKING MODE
-  // =========================
   if (bookingRequested) {
     const preCheck = await hasUpcomingAppointmentForService(
       SERVICE_API_BASE_URL,
@@ -100,9 +96,7 @@ const bookingRequested = isBookingRequested(ctxBefore);
     return { ok: true, stage: "DATE", message };
   }
 
-  // =========================
   // ✅ INQUIRY MODE
-  // =========================
   const message = `تمام. خدمة ${serviceName}.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
   updateContext(senderId, {
     lastBotMessage: message,

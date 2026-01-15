@@ -1,7 +1,7 @@
 import { getContext, updateContext } from "../conversation.state";
 import { fetchServiceById } from "../service.api";
 import { parseInquiryType } from "../inquiry.parser";
-import { handleServiceInquiry } from "../serviceInquiry.handler";
+import { handleServiceInquiry } from "../flows/serviceInquiry.handler";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
 
 function inquiryKeyword(type: "PRICE" | "DOCUMENTS") {
@@ -13,7 +13,7 @@ function isBookingRequested(ctx: any) {
   return !!ctx.authToken || ctx.afterIdentity === "BOOK_APPOINTMENT";
 }
 
-async function finalizeRestoreService(
+async function finalizeMaritalService(
   senderId: string,
   SERVICE_API_BASE_URL: string,
   serviceId: string,
@@ -27,17 +27,17 @@ async function finalizeRestoreService(
 
   // ✅ ثبت الخدمة + نظف الستبس
   updateContext(senderId, {
-    restoreCitizenshipStep: undefined,
+    maritalStep: undefined,
     serviceId,
     serviceName,
     stage: "SERVICE",
   });
 
-  // If the user asked about price/documents earlier, answer it first
+  // If the user had an inquiryType (price/documents), answer it first
   if (before.inquiryType) {
-    console.log("Restore: user had inquiryType, delegating to service inquiry", { senderId, serviceId, serviceName, inquiryType: before.inquiryType });
+    console.log("Marital: user had inquiryType, delegating to service inquiry", { senderId, serviceId, serviceName, inquiryType: before.inquiryType });
     const inquiry = await handleServiceInquiry(senderId, inquiryKeyword(before.inquiryType));
-    console.log("Restore: inquiry handler returned", { handled: inquiry.handled, response: inquiry.response });
+    console.log("Marital: inquiry handler returned", { handled: inquiry.handled, response: inquiry.response });
     if (inquiry.handled) return inquiry.response;
   }
 
@@ -110,7 +110,7 @@ async function finalizeRestoreService(
   return { ok: true, stage: "SERVICE", message };
 }
 
-export async function handleRestoreCitizenshipFlow(
+export async function handleMaritalStatusFlow(
   senderId: string,
   text: string,
   context: any,
@@ -125,31 +125,68 @@ export async function handleRestoreCitizenshipFlow(
     }
   }
 
-  if (!context.restoreCitizenshipStep) return { handled: false };
+  if (!context.maritalStep) return { handled: false };
 
   const n = text.trim();
-  const isMinor = has(n, ["أقل من 16", "اقل من 16", "تحت 16", "مولود", "طفل", "قاصر"]);
-  const isAdult = has(n, ["يحمل بطاقة", "بطاقة هوية", "هوية", "مواطن", "بالغ", "فوق 16"]);
 
-  if (!isMinor && !isAdult) {
-    const message =
-      "إعادة المواطنة: لمولود أقل من 16 سنة ولا لمواطن يحمل بطاقة هوية؟";
+  // =========================
+  // TYPE: زواج/أرمل
+  // =========================
+  if (context.maritalStep === "TYPE") {
+    const isWidow = has(n, ["أرمل", "ارمل", "أرملة", "ارملة", "ترمل", "ترمّل"]);
+    const isMarriage = has(n, ["زواج", "متزوج", "عقد", "تزويج"]);
+
+    if (!isWidow && !isMarriage) {
+      const message = "تغيير حالة اجتماعية: بدك (زواج) ولا (أرمل)؟";
+      updateContext(senderId, { lastBotMessage: message });
+      return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+    }
+
+    // أرمل -> finalize مباشرة
+    if (isWidow) {
+      const response = await finalizeMaritalService(
+        senderId,
+        SERVICE_API_BASE_URL,
+        "MARITAL_STATUS_WIDOW",
+        "تغيير حالة اجتماعية (أرمل)"
+      );
+      return { handled: true, response };
+    }
+
+    // زواج -> اسأل نوع الزواج
+    updateContext(senderId, { maritalStep: "MARRIAGE_KIND" });
+    const message = "تمام. للزواج: الطرفين مواطنين ولا أحدهما مواطن؟";
     updateContext(senderId, { lastBotMessage: message });
     return { handled: true, response: { ok: true, stage: "SERVICE", message } };
   }
 
-  const serviceId = isMinor ? "RESTORE_CITIZENSHIP_MINOR" : "RESTORE_CITIZENSHIP_ADULT";
-  const fallbackName = isMinor
-    ? "إعادة المواطنة لمولود أقل من 16 سنة"
-    : "إعادة المواطنة لمواطن يحمل بطاقة هوية";
+  // =========================
+  // MARRIAGE_KIND
+  // =========================
+  if (context.maritalStep === "MARRIAGE_KIND") {
+    const citizens = has(n, ["مواطنين", "طرفين مواطنين", "كلاهما مواطن", "اثنينهم مواطنين"]);
+    const mixed = has(n, ["أحدهما مواطن", "احدهما مواطن", "واحد مواطن", "مختلط", "غير مواطن"]);
 
-  const response = await finalizeRestoreService(
-    senderId,
-    SERVICE_API_BASE_URL,
-    serviceId,
-    fallbackName
-  );
+    if (!citizens && !mixed) {
+      const message = "للتأكيد: الطرفين مواطنين ولا أحدهما مواطن؟";
+      updateContext(senderId, { lastBotMessage: message });
+      return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+    }
 
-  return { handled: true, response };
+    const serviceId = citizens ? "MARITAL_STATUS_CITIZENS" : "MARITAL_STATUS_MIXED";
+    const fallbackName = citizens
+      ? "تغيير حالة اجتماعية (زواج) لمواطنين"
+      : "تغيير حالة اجتماعية (زواج) أحدهما مواطن";
+
+    const response = await finalizeMaritalService(
+      senderId,
+      SERVICE_API_BASE_URL,
+      serviceId,
+      fallbackName
+    );
+
+    return { handled: true, response };
+  }
+
+  return { handled: false };
 }
-

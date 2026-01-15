@@ -2,22 +2,14 @@ import { updateContext } from "../conversation.state";
 import { detectIdentityIssuanceReason } from "../identityIssuance.matcher";
 import { fetchServiceById } from "../service.api";
 
-
 export async function handleIdentityIssuanceFlow(senderId: string, text: string, context: any, SERVICE_API_BASE_URL: string) {
   // Skip if in IDENTITY stage (user is verifying identity, not inquiring about identity issuance)
   if (context.stage === "IDENTITY") return { handled: false as const };
-  
-  // Skip if in booking flow after authentication (user is selecting service to book, not inquiring)
-  // if (context.afterIdentity === "BOOK_APPOINTMENT" && context.authToken) {
-  //   return { handled: false as const };
-  // }
-  // ✅ لا تمنع فلو الهوية بمجرد وجود authToken
-// امنعه فقط إذا المستخدم دخل مراحل حجز منظمة
-if (["DATE", "TIME", "CONFIRM"].includes(context.stage)) {
-  return { handled: false as const };
-}
 
-  
+  if (["DATE", "TIME", "CONFIRM"].includes(context.stage)) {
+    return { handled: false as const };
+  }
+
   // Step: HAS_PREVIOUS_ID
   if (context.identityIssuanceStep === "HAS_PREVIOUS_ID") {
     const normalized = text.trim();
