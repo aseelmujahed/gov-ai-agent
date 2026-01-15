@@ -313,15 +313,12 @@ router.post("/next", async (req, res) => {
         inputText: text
       });
 
-      const identity = await handleIdentityFlow(senderId, text, context, SERVICE_API_BASE_URL);
-      if (identity.handled) {
-        console.log("🔐 [IDENTITY PRIORITY] Identity flow handled", {
-          sessionId,
-          responseStage: identity.response.stage,
-          responseMessage: identity.response.message
-        });
-        return res.json(identity.response);
-      }
+      const identity = await handleIdentityFlow(senderId, text, context, SERVICE_API_BASE_URL);  
+          if (identity.handled) {
+  const audio = await textToSpeech(identity.response.message);
+  return res.json({ ...identity.response, sessionId, audioBase64: audio.toString("base64") });
+}
+
 
       console.log("🔐 [IDENTITY PRIORITY] Identity flow not handled, continuing to agents", {
         sessionId

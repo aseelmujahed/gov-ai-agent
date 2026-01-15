@@ -3,7 +3,64 @@ import { startCancelAppointment } from "./cancelAppointment.flow";
 import { startModifyAppointment } from "./modifyAppointment.flow";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
 
+async function readApiError(res: Response): Promise<{ message?: string; code?: string; field?: string }> {
+  // جرّب JSON
+  try {
+    const data: any = await res.clone().json();
+    return {
+      message: typeof data?.message === "string" ? data.message : undefined,
+      code: typeof data?.code === "string" ? data.code : undefined,
+      field: typeof data?.field === "string" ? data.field : undefined,
+    };
+  } catch {}
 
+  // fallback نص
+  try {
+    const t = await res.clone().text();
+    return { message: t?.slice(0, 200) };
+  } catch {}
+
+  return {};
+}
+
+function mapAuthErrorToArabic(
+  status: number,
+  apiMsg?: string,
+  apiCode?: string
+): string {
+  // ✅ إذا صار عندك codes لاحقًا من الـ backend استخدمها فورًا
+  if (apiCode) {
+    const map: Record<string, string> = {
+      FULLNAME_EMPTY: "الاسم الكامل مطلوب.",
+      FULLNAME_WORDS_TOO_FEW: "الاسم الكامل لازم يكون 4 كلمات على الأقل.",
+      FULLNAME_WORDS_TOO_MANY: "الاسم الكامل لازم لا يتجاوز 5 كلمات.",
+      FULLNAME_HAS_NUMBERS: "الاسم لا يجب أن يحتوي على أرقام.",
+      FULLNAME_HAS_SYMBOLS: "الاسم لا يجب أن يحتوي على رموز.",
+      FULLNAME_BAD_SEPARATOR: "لا يجوز تكرار الفاصل أو وضعه في بداية/نهاية الكلمة.",
+      USER_EXISTS: "هذا الحساب موجود مسبقًا. استخدم تسجيل الدخول بدل التسجيل.",
+      USER_NOT_FOUND: "الحساب غير موجود. استخدم التسجيل أولاً.",
+      OTP_EXPIRED: "رمز التحقق منتهي أو غير موجود. اطلب رمز جديد.",
+      OTP_INVALID: "رمز التحقق غير صحيح.",
+      VALIDATION_FAILED: "في بيانات غير صحيحة. تأكد من المدخلات.",
+    };
+    if (map[apiCode]) return map[apiCode];
+  }
+
+  // ✅ Mapping حسب رسائل backend الحالية (بالإنجليزي) قبل ما تعمل codes
+  const m = (apiMsg || "").toLowerCase();
+
+  if (status === 409) return "هذا الحساب موجود مسبقًا. استخدم تسجيل الدخول بدل التسجيل.";
+  if (m.includes("full name must be exactly 4 words")) return "الاسم الكامل لازم يكون 4 كلمات.";
+  if (m.includes("name must contain only")) return "الاسم لازم يكون حروف عربي/إنجليزي فقط بدون أرقام أو رموز.";
+  if (m.includes("validation failed")) return "في حقول ناقصة أو بيانات غير صحيحة. تأكد من المدخلات.";
+  if (m.includes("user not found")) return "الحساب غير موجود. استخدم التسجيل أولاً.";
+  if (m.includes("otp expired")) return "رمز التحقق منتهي أو غير موجود. اطلب رمز جديد.";
+  if (m.includes("otp invalid")) return "رمز التحقق غير صحيح.";
+
+  // fallback عام
+  if (status >= 500) return "صار خطأ بالسيرفر. جرّب مرة ثانية.";
+  return "في مشكلة بالطلب. تأكد من المعلومات وجرب مرة ثانية.";
+}
 export async function handleIdentityFlow(senderId: string, text: string, context: any, SERVICE_API_BASE_URL: string) {
   // Check if we're in IDENTITY stage OR if input looks like ID and we're expecting it
   const isIdentityStage = context.stage === "IDENTITY";
@@ -64,11 +121,13 @@ export async function handleIdentityFlow(senderId: string, text: string, context
       const message = "إحكيلي اسمك الكامل.";
       updateContext(senderId, { lastBotMessage: message });
       return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
-    } else if (!loginResponse.ok) {
-      const message = "خطأ في الطلب. جرب مرة ثانية.";
-      updateContext(senderId, { lastBotMessage: message });
-      return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
-    } else {
+   } else if (!loginResponse.ok) {
+  const { message: apiMsg, code: apiCode } = await readApiError(loginResponse);
+  const message = mapAuthErrorToArabic(loginResponse.status, apiMsg, apiCode);
+
+  updateContext(senderId, { lastBotMessage: message });
+  return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
+} else {
       // Login successful, proceed to OTP
       updateContext(senderId, { isSignup: false });
       const message = "بعتلك رمز تحقق برساله،إحكيلي الرمز";
@@ -93,11 +152,14 @@ export async function handleIdentityFlow(senderId: string, text: string, context
       body: JSON.stringify({ nationalId: context.nationalId, phoneNumber: context.phoneNumber, fullName }),
     });
 
-    if (!signupResponse.ok) {
-      const message = "خطأ في التسجيل. جرب مرة ثانية.";
-      updateContext(senderId, { lastBotMessage: message });
-      return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
-    }
+     if (!signupResponse.ok) {
+  const { message: apiMsg, code: apiCode } = await readApiError(signupResponse);
+  const message = mapAuthErrorToArabic(signupResponse.status, apiMsg, apiCode);
+
+  updateContext(senderId, { lastBotMessage: message });
+  return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
+}
+
 
     updateContext(senderId, { fullName });
     const message = "بعتلك رمز تحقق برساله،إحكيلي الرمز";
@@ -114,12 +176,13 @@ export async function handleIdentityFlow(senderId: string, text: string, context
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ phoneNumber: context.phoneNumber, otp }),
     });
-
+   
     if (!resOtp.ok) {
-      const message = "رمز غير صحيح. جرب مرة ثانية.";
-      updateContext(senderId, { lastBotMessage: message });
-      return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
-    }
+  const { message: apiMsg, code: apiCode } = await readApiError(resOtp);
+  const message = mapAuthErrorToArabic(resOtp.status, apiMsg, apiCode);
+  updateContext(senderId, { lastBotMessage: message });
+  return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
+}
 
     const data = await resOtp.json();
 
