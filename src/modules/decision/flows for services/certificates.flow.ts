@@ -8,9 +8,6 @@ function inquiryKeyword(type: "PRICE" | "DOCUMENTS") {
   return type === "DOCUMENTS" ? "المستندات" : "السعر";
 }
 
-// =========================
-// Arabic normalize helpers
-// =========================
 function normalizeArabic(text: string) {
   return text
     .trim()
@@ -44,7 +41,6 @@ async function finalizeCertificateService(
   const serviceRes = await fetchServiceById(SERVICE_API_BASE_URL, serviceId);
   const serviceName = serviceRes?.service?.canonicalName ?? fallbackName;
 
-  // ثبّت الخدمة + نظف ستِب الشهادة
   updateContext(senderId, {
     certificateStep: undefined,
     serviceId,
@@ -121,7 +117,7 @@ async function finalizeCertificateService(
     return { ok: true, stage: "DATE", message };
   }
 
-  // ✅ Inquiry mode (مش حجز)
+  // ✅ Inquiry mode 
   const afterSet = getContext(senderId);
 
   // إذا كان سأل من البداية (سعر/مستندات) جاوب فورًا
@@ -152,7 +148,6 @@ export async function handleCertificatesFlow(
   context: any,
   SERVICE_API_BASE_URL: string
 ): Promise<{ handled: boolean; response?: any }> {
-  // خزّن inquiryType مرة واحدة (لو السؤال من البداية)
   if (!context.inquiryType) {
     const inferred = parseInquiryType(text);
     if (inferred) {
@@ -198,7 +193,6 @@ export async function handleCertificatesFlow(
   // =========================
   if (!context.certificateStep) return { handled: false };
 
-  // هون النص مش واضح (ولا ميلاد ولا وفاة)
   const message = "إصدار شهادة: بدك شهادة ميلاد ولا شهادة وفاة؟";
 
   // ✅ لا تستخدم inquiryMode هون (عشان ما تتعارض مع سعر/مستندات)
@@ -209,5 +203,3 @@ export async function handleCertificatesFlow(
 
   return { handled: true, response: { ok: true, stage: "SERVICE", message } };
 }
-
-

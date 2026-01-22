@@ -57,7 +57,6 @@ export class InquiryServiceSelectionTool extends InquiryTool {
             };
         }
 
-        
         const provider = new AzureEmbeddingProvider();
 
         const results = await semanticSearchServices({

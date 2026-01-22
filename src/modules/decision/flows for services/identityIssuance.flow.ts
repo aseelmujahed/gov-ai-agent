@@ -9,6 +9,12 @@ export async function handleIdentityIssuanceFlow(senderId: string, text: string,
   if (["DATE", "TIME", "CONFIRM"].includes(context.stage)) {
     return { handled: false as const };
   }
+  function isBookingFlow(ctx: any) {
+    return (
+      ctx.intent === "BOOK_APPOINTMENT" ||
+      ctx.afterIdentity === "BOOK_APPOINTMENT"
+    );
+  }
 
   // Step: HAS_PREVIOUS_ID
   if (context.identityIssuanceStep === "HAS_PREVIOUS_ID") {
@@ -26,17 +32,23 @@ export async function handleIdentityIssuanceFlow(senderId: string, text: string,
     }
 
     if (isNo) {
+      const booking = isBookingFlow(context);
+
       updateContext(senderId, {
         identityIssuanceStep: undefined,
         serviceName: "إصدار هوية لأول مرة",
         serviceId: "ISSUE_ID_FIRST_TIME",
-        stage: "SERVICE",
-        inquiryMode: "WAITING_FOR_TYPE",
+        stage: booking ? "DATE" : "SERVICE",
+        inquiryMode: booking ? "NONE" : "WAITING_FOR_TYPE",
       });
 
-      const message = `تمام. خدمة إصدار هوية لأول مرة.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
+      const message = booking
+        ? `تمام، بدنا نحجز موعد لخدمة "إصدار هوية لأول مرة".\nاحكيلي تاريخ الموعد: اليوم والشهر.`
+        : `تمام. خدمة إصدار هوية لأول مرة.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
+
       updateContext(senderId, { lastBotMessage: message });
-      return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+      return { handled: true, response: { ok: true, stage: booking ? "DATE" : "SERVICE", message } };
+
     }
 
     // isYes
@@ -67,17 +79,23 @@ export async function handleIdentityIssuanceFlow(senderId: string, text: string,
       return { handled: true, response: { ok: true, stage: "SERVICE", message } };
     }
 
+    const booking = isBookingFlow(context);
+
     updateContext(senderId, {
       identityIssuanceStep: undefined,
       serviceId,
       serviceName: serviceRes.service.canonicalName,
-      inquiryMode: "WAITING_FOR_TYPE",
-      stage: "SERVICE",
+      stage: booking ? "DATE" : "SERVICE",
+      inquiryMode: booking ? "NONE" : "WAITING_FOR_TYPE",
     });
 
-    const message = `تمام. خدمة ${serviceRes.service.canonicalName}.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
+    const message = booking
+      ? `تمام، بدنا نحجز موعد لخدمة "${serviceRes.service.canonicalName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`
+      : `تمام. خدمة ${serviceRes.service.canonicalName}.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
+
     updateContext(senderId, { lastBotMessage: message });
-    return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+    return { handled: true, response: { ok: true, stage: booking ? "DATE" : "SERVICE", message } };
+
   }
 
   return { handled: false as const };

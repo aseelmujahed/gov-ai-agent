@@ -4,12 +4,10 @@ import { parseInquiryType } from "../inquiry.parser";
 import { handleServiceInquiry } from "../flows/serviceInquiry.handler";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
 
+//deathRegistration.flow.ts
 type InquiryType = "PRICE" | "DOCUMENTS";
 type DeathWhere = "LOCAL" | "ABROAD";
 
-// =========================
-// Text helpers
-// =========================
 function normalizeArabic(t: string) {
   return (t ?? "")
     .trim()
@@ -26,9 +24,7 @@ function includesAny(text: string, words: string[]) {
   return words.some((w) => text.includes(w));
 }
 
-// =========================
 // Trigger: distinguish registration vs certificate
-// =========================
 function isDeathRegistrationTrigger(raw: string) {
   const t = normalizeArabic(raw);
 
@@ -45,9 +41,7 @@ function isDeathRegistrationTrigger(raw: string) {
   return false;
 }
 
-// =========================
 // Booking/inquiry helpers
-// =========================
 function inquiryKeyword(type: InquiryType) {
   return type === "DOCUMENTS" ? "المستندات" : "السعر";
 }
@@ -165,10 +159,7 @@ async function finalizeDeathService(
   return { ok: true, stage: "SERVICE", message };
 }
 
-
-// =========================
 // Main flow
-// =========================
 export async function handleDeathRegistrationFlow(
   senderId: string,
   text: string,
@@ -201,9 +192,7 @@ export async function handleDeathRegistrationFlow(
 
   const n = normalizeArabic(text);
 
-  // =========================
   // Step: WHERE (داخل/خارج)
-  // =========================
   if (context.deathStep === "WHERE") {
     const isAbroad = includesAny(n, ["خارج", "برا", "بره", "خارج البلاد", "خارج البلد"]);
     const isLocal = includesAny(n, ["داخل", "جوا", "هون", "داخل البلاد", "داخل البلد", "محلي"]);
@@ -234,9 +223,7 @@ export async function handleDeathRegistrationFlow(
     return { handled: true, response: { ok: true, stage: "SERVICE", message } };
   }
 
-  // =========================
   // Step: TYPE_LOCAL (مواطن/زائر)
-  // =========================
   if (context.deathStep === "TYPE_LOCAL") {
     const isVisitor = includesAny(n, ["زائر", "زوار", "زائرين", "غير مواطن", "visitor"]);
     const isCitizen = includesAny(n, ["مواطن", "مواطنين", "محلي", "citizen"]);

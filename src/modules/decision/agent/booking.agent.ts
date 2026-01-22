@@ -28,6 +28,7 @@ export type ToolResult = {
 
 export abstract class BookingTool {
   abstract name: string;
+  abstract isSpecialFlow?: boolean;
   abstract canHandle(context: ConversationContext, text: string): boolean;
   abstract execute(context: ConversationContext, text: string, sessionId: string): Promise<ToolResult>;
 }
@@ -52,6 +53,7 @@ export class BookingAgent {
     if (!result.success) {
       // Fallback response
       const message = "عذراً، حدث خطأ. يرجى المحاولة مرة أخرى.";
+      console.error("[BookingAgent] Fallback triggered:", result.response?.message || result.error);
       updateContext(sessionId, { lastBotMessage: message });
       const audio = await textToSpeech(message);
       return {
@@ -64,18 +66,27 @@ export class BookingAgent {
   }
 
   private async decideNextAction(context: ConversationContext, text: string): Promise<AgentAction> {
-    // Stage-based decision making for booking flow
+    // 🔴 CONTINUE SPECIAL FLOW IF STEP EXISTS
+    if (
+      context.deathStep ||
+      context.birthStep ||
+      context.identityIssuanceStep ||
+      context.maritalStep ||
+      context.restoreCitizenshipStep ||
+      context.drivingLicenseStep
+    ) {
+      return "HANDLE_SPECIAL_SERVICE";
+    }
+
+    if (context.stage === "SERVICE" && !context.serviceId) {
+      return "HANDLE_SPECIAL_SERVICE";
+    }
     switch (context.stage) {
       case "SERVICE":
         if (!context.serviceId) {
-          // Check if it's a special service shortcut
-          if (this.isSpecialServiceShortcut(text)) {
-            return "HANDLE_SPECIAL_SERVICE";
-          }
           return "SELECT_SERVICE";
         }
         return "PARSE_DATE";
-
       case "DATE":
         return "PARSE_DATE";
 
@@ -104,9 +115,21 @@ export class BookingAgent {
       PARSE_TIME: "TimeParsingTool",
       CONFIRM_BOOKING: "ConfirmationTool",
       CREATE_APPOINTMENT: null,
-      HANDLE_SPECIAL_SERVICE: "SpecialServiceTool",
+      HANDLE_SPECIAL_SERVICE: null,
       RESPOND_MESSAGE: null,
     };
+
+    if (action === "HANDLE_SPECIAL_SERVICE") {
+      for (const tool of this.tools) {
+        if (tool.isSpecialFlow && tool.canHandle(context, text)) {
+          console.log("[SPECIAL FLOW MATCHED]", tool.name);
+          return await tool.execute(context, text, sessionId);
+        }
+      }
+
+      // fallback → SELECT_SERVICE
+      return this.executeAction("SELECT_SERVICE", context, text, sessionId);
+    }
 
     const toolName = actionToToolMap[action];
     const tool = this.tools.find(t => t.name === toolName);
@@ -171,16 +194,4 @@ export class BookingAgent {
     }
   }
 
-  private isSpecialServiceShortcut(text: string): boolean {
-    const shortcuts = [
-      "تسجيل مولود", "مولود",
-      "هوية", "اصدار هوية", "إصدار هوية",
-      "تسجيل وفاة", "وفاة",
-      "حالة اجتماعية", "زواج", "أرمل", "ارمل",
-      "شهادة", "ميلاد", "وفاة",
-      "إعادة المواطنة", "اعادة المواطنة", "استعادة المواطنة",
-      "رخصة", "رخصة سائق", "رخصة قيادة", "بدل فاقد", "بدل تالف"
-    ];
-    return shortcuts.some(shortcut => text.includes(shortcut));
-  }
 }

@@ -5,7 +5,13 @@ import { ServiceSelectionTool } from "./tools/service.selection.tool";
 import { DateParsingTool } from "./tools/date.parsing.tool";
 import { TimeParsingTool } from "./tools/time.parsing.tool";
 import { ConfirmationTool } from "./tools/confirmation.tool";
-import { SpecialServiceTool } from "./tools/special.service.tool";
+import { BirthRegistrationTool } from "./tools/birth.registration.tool";
+import { DeathRegistrationTool } from "./tools/death.registration.tool";
+import { IdentityIssuanceTool } from "./tools/identity.issuance.tool";
+import { MaritalStatusTool } from "./tools/marital.status.tool";
+import { CertificatesTool } from "./tools/certificates.tool";
+import { DrivingLicenseReplacementTool } from "./tools/driving.license.replacement.tool";
+import { RestoreCitizenshipTool } from "./tools/restore.citizenship.tool";
 import { ModifyAppointmentAgent } from "./agent/modify.agent";
 import { FetchAppointmentsTool } from "./tools/fetch.appointments.tool";
 import { SelectAppointmentTool } from "./tools/select.appointment.tool";
@@ -31,11 +37,19 @@ const SERVICE_API_BASE_URL = "http://localhost:4000";
 const router = Router();
 
 const bookingAgent = new BookingAgent();
+const birthTool = new BirthRegistrationTool();
+bookingAgent.registerTool(birthTool);
+
+bookingAgent.registerTool(new DeathRegistrationTool());
+bookingAgent.registerTool(new IdentityIssuanceTool());
+bookingAgent.registerTool(new MaritalStatusTool());
+bookingAgent.registerTool(new CertificatesTool());
+bookingAgent.registerTool(new DrivingLicenseReplacementTool());
+bookingAgent.registerTool(new RestoreCitizenshipTool());
 bookingAgent.registerTool(new ServiceSelectionTool());
 bookingAgent.registerTool(new DateParsingTool());
 bookingAgent.registerTool(new TimeParsingTool());
 bookingAgent.registerTool(new ConfirmationTool());
-bookingAgent.registerTool(new SpecialServiceTool());
 
 const modifyAgent = new ModifyAppointmentAgent();
 modifyAgent.registerTool(new FetchAppointmentsTool());
@@ -163,7 +177,6 @@ router.post("/auth/sync", async (req, res) => {
   }
 
   if (context.afterIdentity === "MODIFY_APPOINTMENT") {
-    // ✅ بعد تثبيت التوكن، نفّذ modify agent
     try {
       const modifyResponse = await modifyAgent.processMessage(sessionId, "");
       const audio = await textToSpeech(modifyResponse.message);
@@ -191,7 +204,6 @@ router.post("/auth/sync", async (req, res) => {
   }
 
   if (context.afterIdentity === "CANCEL_APPOINTMENT") {
-    // ✅ بعد تثبيت التوكن، نفّذ cancel agent
     try {
       const cancelResponse = await cancelAgent.processMessage(sessionId, "");
       const audio = await textToSpeech(cancelResponse.message);
@@ -234,7 +246,6 @@ router.post("/auth/sync", async (req, res) => {
     });
   }
 
-  // 🟡 fallback (لازم نعرف ليش وصلنا له)
   console.warn("⚠️ [AUTH SYNC] FALLBACK TRIGGERED", {
     sessionId,
     context,
@@ -313,12 +324,11 @@ router.post("/next", async (req, res) => {
         inputText: text
       });
 
-      const identity = await handleIdentityFlow(senderId, text, context, SERVICE_API_BASE_URL);  
-          if (identity.handled) {
-  const audio = await textToSpeech(identity.response.message);
-  return res.json({ ...identity.response, sessionId, audioBase64: audio.toString("base64") });
-}
-
+      const identity = await handleIdentityFlow(senderId, text, context, SERVICE_API_BASE_URL);
+      if (identity.handled) {
+        const audio = await textToSpeech(identity.response.message);
+        return res.json({ ...identity.response, sessionId, audioBase64: audio.toString("base64") });
+      }
 
       console.log("🔐 [IDENTITY PRIORITY] Identity flow not handled, continuing to agents", {
         sessionId
@@ -328,19 +338,11 @@ router.post("/next", async (req, res) => {
     let intentResult;
     try {
       function shouldParseIntent(ctx: ConversationContext) {
-        // أثناء IDENTITY ممنوع
         if (ctx.stage === "IDENTITY") return false;
-
-        // أثناء booking flow (اختيار خدمة/تاريخ/وقت/تأكيد) ممنوع
         if (ctx.afterIdentity === "BOOK_APPOINTMENT") return false;
-
-        // أثناء modify/cancel flow ممنوع
         if (ctx.modifyFlow?.step) return false;
         if (ctx.cancelFlow?.step) return false;
-
-        // أثناء inquiry follow-up ممنوع
         if (ctx.inquiryMode === "WAITING_FOR_TYPE") return false;
-
         return true;
       }
 
@@ -533,7 +535,7 @@ router.post("/next", async (req, res) => {
         });
       }
     }
-    
+
     // Final fallback
     const message = "عذراً، ما فهمت الطلب. ممكن تحكي معي بطريقة ثانية؟";
     updateContext(senderId, { lastBotMessage: message });

@@ -9,12 +9,35 @@ const SERVICE_API_BASE_URL = "http://localhost:4000";
 
 export class ServiceSelectionTool extends BookingTool {
   name = "ServiceSelectionTool";
-  
 
-  canHandle(context: ConversationContext, _text: string): boolean {
+  canHandle(context: ConversationContext, text: string): boolean {
+    // ❌ Do NOT handle services that have dedicated flows
+    if (this.isDedicatedFlowService(text)) {
+      return false;
+    }
+
     return (
       (context.stage === "SERVICE" && !context.serviceId) ||
       context.stage === "SERVICE_CLARIFICATION"
+    );
+  }
+
+  private isDedicatedFlowService(text: string): boolean {
+    const t = text
+      .trim()
+      .toLowerCase()
+      .replace(/[أإآ]/g, "ا")
+      .replace(/ة/g, "ه");
+
+    return (
+      t.includes("تسجيل وفاة") ||
+      t.includes("وفاة") ||
+      t.includes("تسجيل مولود") ||
+      t.includes("مولود") ||
+      t.includes("حالة اجتماعيه") ||
+      t.includes("زواج") ||
+      t.includes("هوية") ||
+      t.includes("اصدار هوية")
     );
   }
 
@@ -85,35 +108,9 @@ export class ServiceSelectionTool extends BookingTool {
       };
     }
 
-    // // High confidence result
-    // if (top.score >= 0.45) {
-    //   const message =
-    //     `تمام، رح نحجز موعد لخدمة ${top.canonicalName}. ` +
-    //     `احكيلي التاريخ اللي بناسبك، اليوم والشهر.`;
-
-    //   updateContext(sessionId, {
-    //     serviceId: top.serviceId,
-    //     serviceName: top.canonicalName,
-    //     serviceAlternatives: undefined,
-    //     lastBotMessage: message,
-    //     stage: "DATE",
-    //   });
-
-    //   const audio = await textToSpeech(message);
-    //   return {
-    //     success: true,
-    //     response: {
-    //       message,
-    //       stage: "DATE",
-    //       audioBase64: audio.toString("base64"),
-    //     },
-    //   };
-    // }
-
     // High confidence result
-if (top.score >= 0.45) {
-  // ✅ إذا اليوزر authenticated اعمل preCheck قبل ما تكمل
-  if (context.authToken) {
+    if (top.score >= 0.45) {
+      if (context.authToken) {
     const preCheck = await hasUpcomingAppointmentForService(
       SERVICE_API_BASE_URL,
       top.serviceId,
@@ -153,30 +150,28 @@ if (top.score >= 0.45) {
       };
     }
   }
+      const message =
+        `تمام، رح نحجز موعد لخدمة ${top.canonicalName}. ` +
+        `احكيلي التاريخ اللي بناسبك، اليوم والشهر.`;
 
-  // ✅ ما في موعد سابق -> كمل طبيعي
-  const message =
-    `تمام، رح نحجز موعد لخدمة ${top.canonicalName}. ` +
-    `احكيلي التاريخ اللي بناسبك، اليوم والشهر.`;
+      updateContext(sessionId, {
+        serviceId: top.serviceId,
+        serviceName: top.canonicalName,
+        serviceAlternatives: undefined,
+        lastBotMessage: message,
+        stage: "DATE",
+      });
 
-  updateContext(sessionId, {
-    serviceId: top.serviceId,
-    serviceName: top.canonicalName,
-    serviceAlternatives: undefined,
-    lastBotMessage: message,
-    stage: "DATE",
-  });
-
-  const audio = await textToSpeech(message);
-  return {
-    success: true,
-    response: {
-      message,
-      stage: "DATE",
-      audioBase64: audio.toString("base64"),
-    },
-  };
-}
+      const audio = await textToSpeech(message);
+      return {
+        success: true,
+        response: {
+          message,
+          stage: "DATE",
+          audioBase64: audio.toString("base64"),
+        },
+      };
+    }
 
     // Low confidence
     const message = "عذراً، ما فهمت الخدمة المطلوبة. ممكن توضح أكثر؟";
@@ -201,11 +196,10 @@ if (top.score >= 0.45) {
     const alternatives = context.serviceAlternatives ?? [];
     const normalizedText = text.trim().toLowerCase();
 
-    
     for (const alt of alternatives) {
-     if (normalizedText.includes(alt.canonicalName.toLowerCase())) {
-
-  // ✅ 1) preCheck أولاً
+      if (normalizedText.includes(alt.canonicalName.toLowerCase())) {
+     
+        // ✅ 1) preCheck أولاً
   if (context.authToken) {
     const preCheck = await hasUpcomingAppointmentForService(
       SERVICE_API_BASE_URL,
@@ -246,29 +240,28 @@ if (top.score >= 0.45) {
     }
   }
 
-  // ✅ 2) ما في موعد سابق -> كمل طبيعي
-  const message =
-    `تمام، رح نحجز موعد لخدمة ${alt.canonicalName}. ` +
-    `احكيلي التاريخ اللي بناسبك، اليوم والشهر.`;
+        const message =
+          `تمام، رح نحجز موعد لخدمة ${alt.canonicalName}. ` +
+          `احكيلي التاريخ اللي بناسبك، اليوم والشهر.`;
 
-  updateContext(sessionId, {
-    serviceId: alt.serviceId,
-    serviceName: alt.canonicalName,
-    serviceAlternatives: undefined,
-    lastBotMessage: message,
-    stage: "DATE",
-  });
+        updateContext(sessionId, {
+          serviceId: alt.serviceId,
+          serviceName: alt.canonicalName,
+          serviceAlternatives: undefined,
+          lastBotMessage: message,
+          stage: "DATE",
+        });
 
-  const audio = await textToSpeech(message);
-  return {
-    success: true,
-    response: {
-      message,
-      stage: "DATE",
-      audioBase64: audio.toString("base64"),
-    },
-  };
-}
+        const audio = await textToSpeech(message);
+        return {
+          success: true,
+          response: {
+            message,
+            stage: "DATE",
+            audioBase64: audio.toString("base64"),
+          },
+        };
+      }
     }
 
     const message =

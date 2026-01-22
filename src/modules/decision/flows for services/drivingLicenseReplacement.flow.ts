@@ -27,7 +27,6 @@ async function finalizeDrivingLicenseService(
     serviceRes?.service?.canonicalName ?? "إصدار رخصة سائق بدل فاقد / تالف";
   const serviceName = `${baseName} (${reasonLabel})`;
 
-  // ثبّت الخدمة + نظّف الستيب
   updateContext(senderId, {
     drivingLicenseStep: undefined,
     serviceId,
@@ -90,7 +89,7 @@ async function finalizeDrivingLicenseService(
     return { ok: true, stage: "DATE", message };
   }
 
-  // ✅ Inquiry mode (مش حجز)
+  // ✅ Inquiry mode 
   const afterSet = getContext(senderId);
 
   // إذا كان سأل من البداية (سعر/مستندات) جاوب فورًا

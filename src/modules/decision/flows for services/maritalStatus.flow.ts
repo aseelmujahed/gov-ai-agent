@@ -25,7 +25,6 @@ async function finalizeMaritalService(
   const serviceRes = await fetchServiceById(SERVICE_API_BASE_URL, serviceId);
   const serviceName = serviceRes?.service?.canonicalName ?? fallbackName;
 
-  // ✅ ثبت الخدمة + نظف الستبس
   updateContext(senderId, {
     maritalStep: undefined,
     serviceId,
@@ -116,7 +115,6 @@ export async function handleMaritalStatusFlow(
   context: any,
   SERVICE_API_BASE_URL: string
 ): Promise<{ handled: boolean; response?: any }> {
-  // ✅ خزّن inquiryType مرة واحدة (لو السؤال من البداية)
   if (!context.inquiryType) {
     const inferred = parseInquiryType(text);
     if (inferred) {
@@ -129,9 +127,7 @@ export async function handleMaritalStatusFlow(
 
   const n = text.trim();
 
-  // =========================
   // TYPE: زواج/أرمل
-  // =========================
   if (context.maritalStep === "TYPE") {
     const isWidow = has(n, ["أرمل", "ارمل", "أرملة", "ارملة", "ترمل", "ترمّل"]);
     const isMarriage = has(n, ["زواج", "متزوج", "عقد", "تزويج"]);
@@ -142,7 +138,6 @@ export async function handleMaritalStatusFlow(
       return { handled: true, response: { ok: true, stage: "SERVICE", message } };
     }
 
-    // أرمل -> finalize مباشرة
     if (isWidow) {
       const response = await finalizeMaritalService(
         senderId,
@@ -160,9 +155,7 @@ export async function handleMaritalStatusFlow(
     return { handled: true, response: { ok: true, stage: "SERVICE", message } };
   }
 
-  // =========================
   // MARRIAGE_KIND
-  // =========================
   if (context.maritalStep === "MARRIAGE_KIND") {
     const citizens = has(n, ["مواطنين", "طرفين مواطنين", "كلاهما مواطن", "اثنينهم مواطنين"]);
     const mixed = has(n, ["أحدهما مواطن", "احدهما مواطن", "واحد مواطن", "مختلط", "غير مواطن"]);
