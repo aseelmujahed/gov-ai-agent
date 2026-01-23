@@ -50,7 +50,6 @@
       "currency": "JOD",
       "is_active": true
     },
-
     {
       "id": "REGISTER_BIRTH",
       "canonical_name": "تسجيل مولود",
@@ -81,7 +80,6 @@
       "currency": "JOD",
       "is_active": true
     },
-
     {
       "id": "REGISTER_DEATH_LOCAL",
       "canonical_name": "تسجيل وفاة داخل البلاد ( مواطنين)",
@@ -112,7 +110,6 @@
       "currency": "JOD",
       "is_active": true
     },
-
     {
       "id": "MARITAL_STATUS_CITIZENS",
       "canonical_name": "تغيير حالة اجتماعية ( زواج ) لمواطنين",
@@ -143,7 +140,6 @@
       "currency": "JOD",
       "is_active": true
     },
-
     {
       "id": "CHANGE_ADDRESS",
       "canonical_name": "تغيير مكان الاقامة ( عنوان )",
@@ -154,7 +150,6 @@
       "currency": "JOD",
       "is_active": true
     },
-
     {
       "id": "ID_APPENDIX",
       "canonical_name": "اصدار ملحق هوية برسوم",
@@ -165,7 +160,6 @@
       "currency": "JOD",
       "is_active": true
     },
-
     {
       "id": "BIRTH_CERTIFICATE",
       "canonical_name": "إصدار شهادة ميلاد برسوم",
@@ -186,7 +180,6 @@
       "currency": "JOD",
       "is_active": true
     },
-
     {
       "id": "FAMILY_REUNIFICATION",
       "canonical_name": "تقديم طلب جمع شمل",
@@ -197,7 +190,6 @@
       "currency": "JOD",
       "is_active": true
     },
-
     {
       "id": "RESTORE_CITIZENSHIP_MINOR",
       "canonical_name": "إعادة المواطنة لمولود أقل من 16 سنة",
@@ -218,7 +210,6 @@
       "currency": "JOD",
       "is_active": true
     },
-
     {
       "id": "MARRIAGE_DIVORCE_ATTESTATION",
       "canonical_name": "توثيق عقود الزواج والطلاق",
@@ -229,273 +220,474 @@
       "currency": "JOD",
       "is_active": true
     },
-
     {
-      "id": "DRIVING_LICENSE_REPLACEMENT",
-      "canonical_name": "إصدار رخصة سائق بدل فاقد / تالف",
-      "description": "إصدار رخصة قيادة بديلة في حال الفقدان أو التلف.",
-      "search_text": "إصدار رخصة سائق بدل فاقد أو تالف.",
-      "voice_text": "خدمة إصدار رخصة سائق بدل فاقد أو تالف.",
+      "id": "DRIVING_LICENSE_LOST",
+      "canonical_name": "إصدار رخصة سائق بدل فاقد",
+      "description": "إصدار رخصة قيادة بديلة في حال فقدان الرخصة.",
+      "search_text": "إصدار رخصة سائق بدل فاقد.",
+      "voice_text": "خدمة إصدار رخصة سائق بدل فاقد.",
       "price": null,
+      "currency": "JOD",
+      "is_active": true
+    },
+    {
+      "id": "DRIVING_LICENSE_DAMAGED",
+      "canonical_name": "إصدار رخصة سائق بدل تالف",
+      "description": "إصدار رخصة قيادة بديلة في حال تلف الرخصة.",
+      "search_text": "إصدار رخصة سائق بدل تالف.",
+      "voice_text": "خدمة إصدار رخصة سائق بدل تالف.",
+      "price": null,
+      "currency": "JOD",
+      "is_active": true
+    },
+    {
+      "id": "ISSUE_ID_FIRST_TIME",
+      "canonical_name": "اصدار هوية لأول مرة",
+      "description": "إصدار بطاقة هوية فلسطينية لأول مرة للمواطنين الذين أتموا السن القانوني.",
+      "search_text": "اصدار هوية لأول مرة إصدار بطاقة هوية فلسطينية لأول مرة.",
+      "voice_text": "خدمة إصدار هوية لأول مرة.",
+      "price": 2.00,
+      "currency": "JOD",
+      "is_active": true
+    },
+    {
+      "id": "ISSUE_ID_DAMAGED",
+      "canonical_name": "اصدار هوية بدل هوية تالفة",
+      "description": "إصدار بطاقة هوية بديلة في حال تلف الهوية.",
+      "search_text": "اصدار هوية بدل تالف.",
+      "voice_text": "خدمة إصدار هوية بدل تالف.",
+      "price": 7.00,
+      "currency": "JOD",
+      "is_active": true
+    },
+    {
+      "id": "ISSUE_PASSPORT_FIRST_TIME_UNDER_18",
+      "canonical_name": "اصدار جواز سفر لأول مرة تحت 18 سنة",
+      "description": "إصدار جواز سفر لأول مرة لمن هم تحت 18 سنة.",
+      "search_text": "اصدار جواز سفر لأول مرة تحت 18 سنة.",
+      "voice_text": "خدمة إصدار جواز سفر لأول مرة للقاصرين.",
+      "price": 35.00,
+      "currency": "JOD",
+      "is_active": true
+    },
+    {
+      "id": "RENEW_PASSPORT_UNDER_18",
+      "canonical_name": "تجديد جواز سفر ساري المفعول تحت 18 سنة",
+      "description": "تجديد جواز سفر ساري المفعول للقاصرين.",
+      "search_text": "تجديد جواز سفر تحت 18 سنة.",
+      "voice_text": "خدمة تجديد جواز سفر للقاصرين.",
+      "price": 35.00,
+      "currency": "JOD",
+      "is_active": true
+    },
+    {
+      "id": "RENEW_PASSPORT_VALID_MORE_THAN_6_MONTHS",
+      "canonical_name": "تجديد جواز سفر ساري المفعول أكثر من ستة أشهر",
+      "description": "تجديد جواز سفر ساري المفعول لأكثر من ستة أشهر.",
+      "search_text": "تجديد جواز سفر أكثر من ستة أشهر.",
+      "voice_text": "خدمة تجديد جواز سفر ساري.",
+      "price": 35.00,
+      "currency": "JOD",
+      "is_active": true
+    },
+    {
+      "id": "PASSPORT_REPLACE_EXPIRED",
+      "canonical_name": "اصدار جواز سفر بدل منتهي",
+      "description": "إصدار جواز سفر بدل جواز منتهي الصلاحية.",
+      "search_text": "اصدار جواز سفر بدل منتهي.",
+      "voice_text": "خدمة إصدار جواز سفر بدل منتهي.",
+      "price": 35.00,
+      "currency": "JOD",
+      "is_active": true
+    },
+    {
+      "id": "PASSPORT_REPLACE_DAMAGED",
+      "canonical_name": "اصدار جواز سفر بدل تالف",
+      "description": "إصدار جواز سفر بدل جواز تالف.",
+      "search_text": "اصدار جواز سفر بدل تالف.",
+      "voice_text": "خدمة إصدار جواز سفر بدل تالف.",
+      "price": 210.00,
+      "currency": "ILS",
+      "is_active": true
+    },
+    {
+      "id": "PASSPORT_REPLACE_LOST",
+      "canonical_name": "اصدار جواز سفر بدل فاقد",
+      "description": "إصدار جواز سفر بدل الجواز المفقود.",
+      "search_text": "اصدار جواز سفر بدل فاقد.",
+      "voice_text": "خدمة إصدار جواز سفر بدل فاقد.",
+      "price": 35.00,
+      "currency": "JOD",
+      "is_active": true
+    },
+    {
+      "id": "RESIDENCE_EXTENSION_NORMAL",
+      "canonical_name": "تمديد إقامة",
+      "description": "تمديد إقامة للأجانب والزائرين الذين لا يملكون أرقام هويات.",
+      "search_text": "تمديد إقامة للأجانب والزائرين.",
+      "voice_text": "خدمة تمديد إقامة.",
+      "fees": [
+        {
+          "stage": "application",
+          "description": "طوابع عند تقديم الطلب",
+          "amount": 20,
+          "currency": "JOD"
+        },
+        {
+          "stage": "bank",
+          "description": "رسوم عبر بنك القاهرة عمان",
+          "amount": 175,
+          "currency": "ILS"
+        },
+        {
+          "stage": "approval",
+          "description": "طوابع عند الموافقة واستلام الجواز",
+          "amount": 20,
+          "currency": "JOD"
+        }
+      ],
+      "is_active": true
+    },
+    {
+      "id": "RESIDENCE_EXTENSION_MULTIPLE_VISA",
+      "canonical_name": "تمديد إقامة لحاملي تأشيرة متعددة",
+      "description": "تمديد إقامة للأجانب والزائرين حاملي التأشيرة المتعددة.",
+      "search_text": "تمديد إقامة لحاملي تأشيرة متعددة.",
+      "voice_text": "خدمة تمديد إقامة لتأشيرة متعددة.",
+      "fees": [
+        {
+          "stage": "application",
+          "description": "طوابع عند تقديم الطلب",
+          "amount": 40,
+          "currency": "JOD"
+        },
+        {
+          "stage": "bank",
+          "description": "رسوم عبر بنك القاهرة عمان",
+          "amount": 265,
+          "currency": "ILS"
+        },
+        {
+          "stage": "approval",
+          "description": "طوابع عند الموافقة واستلام الجواز",
+          "amount": 20,
+          "currency": "JOD"
+        }
+      ],
+      "is_active": true
+    },
+    {
+      "id": "CHANGE_MARITAL_STATUS_DIVORCE_CITIZENS",
+      "canonical_name": "تغيير حالة اجتماعية طلاق لمواطنين",
+      "description": "خدمة لتغيير الحالة الاجتماعية إلى طلاق للمواطنين.",
+      "search_text": "تغيير حالة اجتماعية طلاق للمواطنين",
+      "voice_text": "خدمة تغيير الحالة الاجتماعية للمواطنين إلى طلاق",
+      "price": 5,
+      "currency": "JOD",
+      "is_active": true
+    },
+    {
+      "id": "CHANGE_MARITAL_STATUS_DIVORCE_ONE_CITIZEN",
+      "canonical_name": "تغيير حالة اجتماعية طلاق أحدهما مواطن",
+      "description": "تغيير حالة اجتماعية من متزوج لمطلق يكون أحدهما مواطن",
+      "search_text": "تغيير حالة اجتماعية طلاق أحدهما مواطن",
+      "voice_text": "خدمة تغيير الحالة الاجتماعية إلى طلاق عندما يكون أحد الطرفين مواطن",
+      "price": 5,
+      "currency": "JOD",
+      "is_active": true
+    },
+    {
+      "id": "ISSUE_PASSPORT_FIRST_TIME_OVER_18",
+      "canonical_name": "إصدار جواز سفر لأول مرة (فوق 18 سنة)",
+      "description": "إصدار جواز سفر لمواطن فلسطيني لأول مرة (فوق 18 سنة).",
+      "search_text": "إصدار جواز سفر لأول مرة فوق 18 سنة",
+      "voice_text": "خدمة إصدار جواز سفر للمواطن الفلسطيني لأول مرة لمن هم فوق 18 سنة",
+      "price": 35,
+      "currency": "JOD",
+      "is_active": true
+    },
+    {
+      "id": "ISSUE_DIPLOMATIC_PASSPORT",
+      "canonical_name": "إصدار جواز سفر دبلوماسي",
+      "description": "إصدار جواز سفر دبلوماسي لموظفي السلك الدبلوماسي ومن ورد اسمهم بالقانون.",
+      "search_text": "إصدار جواز سفر دبلوماسي لموظفي السلك الدبلوماسي",
+      "voice_text": "خدمة إصدار جواز سفر دبلوماسي لموظفي السلك الدبلوماسي ومن تنطبق عليهم الشروط القانونية",
+      "price": 70,
       "currency": "JOD",
       "is_active": true
     }
   ],
-
   "service_documents": [
-
-  {
-    "id": "DOC_ISSUE_ID_DAMAGED_01",
-    "service_id": "ISSUE_ID_DAMAGED",
-    "document_name": "نموذج طلب إصدار هوية تالفة",
-    "document_type": "FORM",
-    "description": "نموذج طلب من مكتب الخدمات.",
-    "voice_text": "يجب تعبئة نموذج طلب إصدار هوية بدل تالف من مكتب الخدمات.",
-    "is_required": true,
-    "sort_order": 1
-  },
-  {
-    "id": "DOC_ISSUE_ID_DAMAGED_02",
-    "service_id": "ISSUE_ID_DAMAGED",
-    "document_name": "صور شخصية",
-    "document_type": "PHOTO",
-    "description": "أربع صور شخصية حديثة بخلفية زرقاء وتنطبق شروط الصور المعتمدة.",
-    "voice_text": "يجب إحضار أربع صور شخصية حديثة بخلفية زرقاء.",
-    "is_required": true,
-    "sort_order": 2
-  },
-  {
-    "id": "DOC_ISSUE_ID_DAMAGED_03",
-    "service_id": "ISSUE_ID_DAMAGED",
-    "document_name": "الهوية التالفة",
-    "document_type": "IDENTITY",
-    "description": "صورة واضحة عن الهوية التالفة عدد نسختين.",
-    "voice_text": "يجب إحضار صورة واضحة عن الهوية التالفة عدد نسختين.",
-    "is_required": true,
-    "sort_order": 3
-  },
-
-  {
-    "id": "DOC_ISSUE_ID_LOST_01",
-    "service_id": "ISSUE_ID_LOST",
-    "document_name": "نموذج طلب إصدار هوية مفقودة",
-    "document_type": "FORM",
-    "description": "نموذج طلب من مكتب الخدمات.",
-    "voice_text": "يجب تعبئة نموذج طلب إصدار هوية مفقودة من مكتب الخدمات.",
-    "is_required": true,
-    "sort_order": 1
-  },
-  {
-    "id": "DOC_ISSUE_ID_LOST_02",
-    "service_id": "ISSUE_ID_LOST",
-    "document_name": "صور شخصية",
-    "document_type": "PHOTO",
-    "description": "أربع صور شخصية حديثة بخلفية زرقاء.",
-    "voice_text": "يجب إحضار أربع صور شخصية حديثة بخلفية زرقاء.",
-    "is_required": true,
-    "sort_order": 2
-  },
-  {
-    "id": "DOC_ISSUE_ID_LOST_03",
-    "service_id": "ISSUE_ID_LOST",
-    "document_name": "إعلان فقدان وبلاغ شرطة",
-    "document_type": "REPORT",
-    "description": "إعلان فقدان في صحيفة وبلاغ شرطة رسمي.",
-    "voice_text": "يجب إحضار إعلان فقدان من صحيفة وبلاغ شرطة رسمي.",
-    "is_required": true,
-    "sort_order": 3
-  },
-
-  {
-    "id": "DOC_ISSUE_ID_PRISONER_01",
-    "service_id": "ISSUE_ID_PRISONER",
-    "document_name": "كتاب وزارة الأسرى",
-    "document_type": "CERTIFICATE",
-    "description": "كتاب رسمي صادر عن وزارة الأسرى.",
-    "voice_text": "يجب إحضار كتاب رسمي صادر عن وزارة الأسرى.",
-    "is_required": true,
-    "sort_order": 1
-  },
-  {
-    "id": "DOC_ISSUE_ID_PRISONER_02",
-    "service_id": "ISSUE_ID_PRISONER",
-    "document_name": "كتاب الصليب الأحمر",
-    "document_type": "CERTIFICATE",
-    "description": "كتاب رسمي صادر عن الصليب الأحمر.",
-    "voice_text": "يجب إحضار كتاب رسمي صادر عن الصليب الأحمر.",
-    "is_required": true,
-    "sort_order": 2
-  },
-  {
-    "id": "DOC_ISSUE_ID_PRISONER_03",
-    "service_id": "ISSUE_ID_PRISONER",
-    "document_name": "ورقة الإفراج",
-    "document_type": "CERTIFICATE",
-    "description": "وثيقة الإفراج الرسمية.",
-    "voice_text": "يجب إحضار ورقة الإفراج الرسمية.",
-    "is_required": true,
-    "sort_order": 3
-  },
-  {
-    "id": "DOC_ISSUE_ID_REUNIFICATION_01",
-    "service_id": "ISSUE_ID_REUNIFICATION",
-    "document_name": "نموذج طلب إصدار هوية أولى",
-    "document_type": "FORM",
-    "description": "نموذج طلب من مكتب الخدمات.",
-    "voice_text": "يجب تعبئة نموذج طلب إصدار هوية أولى من مكتب الخدمات.",
-    "is_required": true,
-    "sort_order": 1
-  },
-  {
-    "id": "DOC_ISSUE_ID_REUNIFICATION_02",
-    "service_id": "ISSUE_ID_REUNIFICATION",
-    "document_name": "موافقة جمع شمل",
-    "document_type": "CERTIFICATE",
-    "description": "موافقة رسمية على طلب جمع الشمل.",
-    "voice_text": "يجب إحضار موافقة رسمية على طلب جمع الشمل.",
-    "is_required": true,
-    "sort_order": 2
-  },
-  {
-    "id": "DOC_ISSUE_ID_REUNIFICATION_03",
-    "service_id": "ISSUE_ID_REUNIFICATION",
-    "document_name": "إثبات الدخول",
-    "document_type": "IDENTITY",
-    "description": "تصريح أو فيزا مع وثيقة السفر.",
-    "voice_text": "يجب إحضار تصريح الدخول أو الفيزا مع وثيقة السفر.",
-    "is_required": true,
-    "sort_order": 3
-  },
-  {
-    "id": "DOC_REGISTER_BIRTH_01",
-    "service_id": "REGISTER_BIRTH",
-    "document_name": "تبليغ ولادة",
-    "document_type": "CERTIFICATE",
-    "description": "تبليغ ولادة صادر عن مؤسسة صحية معتمدة.",
-    "voice_text": "يجب إحضار تبليغ ولادة معتمد من مؤسسة صحية.",
-    "is_required": true,
-    "sort_order": 1
-  },
-  {
-    "id": "DOC_REGISTER_BIRTH_02",
-    "service_id": "REGISTER_BIRTH",
-    "document_name": "عقد الزواج",
-    "document_type": "CERTIFICATE",
-    "description": "صورة عن عقد الزواج.",
-    "voice_text": "يجب إحضار صورة عن عقد الزواج.",
-    "is_required": true,
-    "sort_order": 2
-  },
-  {
-    "id": "DOC_REGISTER_BIRTH_03",
-    "service_id": "REGISTER_BIRTH",
-    "document_name": "هوية الوالدين",
-    "document_type": "IDENTITY",
-    "description": "صورة عن هوية الأب أو الأم.",
-    "voice_text": "يجب إحضار صورة عن هوية الأب أو الأم.",
-    "is_required": true,
-    "sort_order": 3
-  },
-  {
-    "id": "DOC_REGISTER_BIRTH_ABROAD_01",
-    "service_id": "REGISTER_BIRTH_ABROAD",
-    "document_name": "شهادة ميلاد",
-    "document_type": "CERTIFICATE",
-    "description": "شهادة ميلاد المولود من الخارج.",
-    "voice_text": "يجب إحضار شهادة ميلاد المولود الصادرة من الخارج.",
-    "is_required": true,
-    "sort_order": 1
-  },
-  {
-    "id": "DOC_REGISTER_BIRTH_ABROAD_02",
-    "service_id": "REGISTER_BIRTH_ABROAD",
-    "document_name": "وثيقة دخول أو فيزا",
-    "document_type": "IDENTITY",
-    "description": "وثيقة الدخول أو الفيزا.",
-    "voice_text": "يجب إحضار وثيقة الدخول أو الفيزا.",
-    "is_required": true,
-    "sort_order": 2
-  },
-  {
-    "id": "DOC_REGISTER_BIRTH_NON_CITIZEN_01",
-    "service_id": "REGISTER_BIRTH_NON_CITIZEN",
-    "document_name": "تبليغ ولادة",
-    "document_type": "CERTIFICATE",
-    "description": "تبليغ ولادة صادر عن مؤسسة صحية معتمدة.",
-    "voice_text": "يجب إحضار تبليغ ولادة صادر عن مؤسسة صحية.",
-    "is_required": true,
-    "sort_order": 1
-  },
-  {
-    "id": "DOC_REGISTER_BIRTH_NON_CITIZEN_02",
-    "service_id": "REGISTER_BIRTH_NON_CITIZEN",
-    "document_name": "وثائق الوالدين",
-    "document_type": "IDENTITY",
-    "description": "وثيقة الزوج والزوجة مع إثبات الدخول.",
-    "voice_text": "يجب إحضار وثائق الزوجين مع إثبات الدخول.",
-    "is_required": true,
-    "sort_order": 2
-  },
-  {
-    "id": "DOC_REGISTER_DEATH_LOCAL_01",
-    "service_id": "REGISTER_DEATH_LOCAL",
-    "document_name": "تبليغ وفاة",
-    "document_type": "CERTIFICATE",
-    "description": "تبليغ وفاة مختوم من وزارة الصحة.",
-    "voice_text": "يجب إحضار تبليغ وفاة مختوم من وزارة الصحة.",
-    "is_required": true,
-    "sort_order": 1
-  },
-  {
-    "id": "DOC_REGISTER_DEATH_LOCAL_02",
-    "service_id": "REGISTER_DEATH_LOCAL",
-    "document_name": "تصريح دفن",
-    "document_type": "CERTIFICATE",
-    "description": "تصريح الدفن الرسمي.",
-    "voice_text": "يجب إحضار تصريح الدفن الرسمي.",
-    "is_required": true,
-    "sort_order": 2
-  },
-  {
-    "id": "DOC_CHANGE_ADDRESS_01",
-    "service_id": "CHANGE_ADDRESS",
-    "document_name": "نموذج تغيير عنوان",
-    "document_type": "FORM",
-    "description": "نموذج تغيير عنوان من مكتب الخدمات.",
-    "voice_text": "يجب تعبئة نموذج تغيير عنوان من مكتب الخدمات.",
-    "is_required": true,
-    "sort_order": 1
-  },
-  {
-    "id": "DOC_CHANGE_ADDRESS_02",
-    "service_id": "CHANGE_ADDRESS",
-    "document_name": "مستند إثبات سكن",
-    "document_type": "OTHER",
-    "description": "عقد إيجار أو فاتورة كهرباء أو شهادة هيئة محلية.",
-    "voice_text": "يجب إحضار مستند يثبت مكان السكن مثل عقد إيجار أو فاتورة.",
-    "is_required": true,
-    "sort_order": 2
-  },
-  {
-    "id": "DOC_DRIVING_LICENSE_REPLACEMENT_01",
-    "service_id": "DRIVING_LICENSE_REPLACEMENT",
-    "document_name": "قرار بدل فاقد",
-    "document_type": "FORM",
-    "description": "قرار بدل فاقد من دوائر الترخيص.",
-    "voice_text": "يجب إحضار قرار بدل فاقد صادر عن دائرة الترخيص.",
-    "is_required": true,
-    "sort_order": 1
-  },
-  {
-    "id": "DOC_DRIVING_LICENSE_REPLACEMENT_02",
-    "service_id": "DRIVING_LICENSE_REPLACEMENT",
-    "document_name": "الهوية الشخصية",
-    "document_type": "IDENTITY",
-    "description": "صورة عن الهوية الشخصية أو جواز السفر.",
-    "voice_text": "يجب إحضار صورة عن الهوية الشخصية أو جواز السفر.",
-    "is_required": true,
-    "sort_order": 2
-  },
+    {
+      "id": "DOC_ISSUE_ID_DAMAGED_01",
+      "service_id": "ISSUE_ID_DAMAGED",
+      "document_name": "نموذج طلب إصدار هوية تالفة",
+      "document_type": "FORM",
+      "description": "نموذج طلب من مكتب الخدمات.",
+      "voice_text": "يجب تعبئة نموذج طلب إصدار هوية بدل تالف من مكتب الخدمات.",
+      "is_required": true,
+      "sort_order": 1
+    },
+    {
+      "id": "DOC_ISSUE_ID_DAMAGED_02",
+      "service_id": "ISSUE_ID_DAMAGED",
+      "document_name": "صور شخصية",
+      "document_type": "PHOTO",
+      "description": "أربع صور شخصية حديثة بخلفية زرقاء وتنطبق شروط الصور المعتمدة.",
+      "voice_text": "يجب إحضار أربع صور شخصية حديثة بخلفية زرقاء.",
+      "is_required": true,
+      "sort_order": 2
+    },
+    {
+      "id": "DOC_ISSUE_ID_DAMAGED_03",
+      "service_id": "ISSUE_ID_DAMAGED",
+      "document_name": "الهوية التالفة",
+      "document_type": "IDENTITY",
+      "description": "صورة واضحة عن الهوية التالفة عدد نسختين.",
+      "voice_text": "يجب إحضار صورة واضحة عن الهوية التالفة عدد نسختين.",
+      "is_required": true,
+      "sort_order": 3
+    },
+    {
+      "id": "DOC_ISSUE_ID_LOST_01",
+      "service_id": "ISSUE_ID_LOST",
+      "document_name": "نموذج طلب إصدار هوية مفقودة",
+      "document_type": "FORM",
+      "description": "نموذج طلب من مكتب الخدمات.",
+      "voice_text": "يجب تعبئة نموذج طلب إصدار هوية مفقودة من مكتب الخدمات.",
+      "is_required": true,
+      "sort_order": 1
+    },
+    {
+      "id": "DOC_ISSUE_ID_LOST_02",
+      "service_id": "ISSUE_ID_LOST",
+      "document_name": "صور شخصية",
+      "document_type": "PHOTO",
+      "description": "أربع صور شخصية حديثة بخلفية زرقاء.",
+      "voice_text": "يجب إحضار أربع صور شخصية حديثة بخلفية زرقاء.",
+      "is_required": true,
+      "sort_order": 2
+    },
+    {
+      "id": "DOC_ISSUE_ID_LOST_03",
+      "service_id": "ISSUE_ID_LOST",
+      "document_name": "إعلان فقدان وبلاغ شرطة",
+      "document_type": "REPORT",
+      "description": "إعلان فقدان في صحيفة وبلاغ شرطة رسمي.",
+      "voice_text": "يجب إحضار إعلان فقدان من صحيفة وبلاغ شرطة رسمي.",
+      "is_required": true,
+      "sort_order": 3
+    },
+    {
+      "id": "DOC_ISSUE_ID_PRISONER_01",
+      "service_id": "ISSUE_ID_PRISONER",
+      "document_name": "كتاب وزارة الأسرى",
+      "document_type": "CERTIFICATE",
+      "description": "كتاب رسمي صادر عن وزارة الأسرى.",
+      "voice_text": "يجب إحضار كتاب رسمي صادر عن وزارة الأسرى.",
+      "is_required": true,
+      "sort_order": 1
+    },
+    {
+      "id": "DOC_ISSUE_ID_PRISONER_02",
+      "service_id": "ISSUE_ID_PRISONER",
+      "document_name": "كتاب الصليب الأحمر",
+      "document_type": "CERTIFICATE",
+      "description": "كتاب رسمي صادر عن الصليب الأحمر.",
+      "voice_text": "يجب إحضار كتاب رسمي صادر عن الصليب الأحمر.",
+      "is_required": true,
+      "sort_order": 2
+    },
+    {
+      "id": "DOC_ISSUE_ID_PRISONER_03",
+      "service_id": "ISSUE_ID_PRISONER",
+      "document_name": "ورقة الإفراج",
+      "document_type": "CERTIFICATE",
+      "description": "وثيقة الإفراج الرسمية.",
+      "voice_text": "يجب إحضار ورقة الإفراج الرسمية.",
+      "is_required": true,
+      "sort_order": 3
+    },
+    {
+      "id": "DOC_ISSUE_ID_REUNIFICATION_01",
+      "service_id": "ISSUE_ID_REUNIFICATION",
+      "document_name": "نموذج طلب إصدار هوية أولى",
+      "document_type": "FORM",
+      "description": "نموذج طلب من مكتب الخدمات.",
+      "voice_text": "يجب تعبئة نموذج طلب إصدار هوية أولى من مكتب الخدمات.",
+      "is_required": true,
+      "sort_order": 1
+    },
+    {
+      "id": "DOC_ISSUE_ID_REUNIFICATION_02",
+      "service_id": "ISSUE_ID_REUNIFICATION",
+      "document_name": "موافقة جمع شمل",
+      "document_type": "CERTIFICATE",
+      "description": "موافقة رسمية على طلب جمع الشمل.",
+      "voice_text": "يجب إحضار موافقة رسمية على طلب جمع الشمل.",
+      "is_required": true,
+      "sort_order": 2
+    },
+    {
+      "id": "DOC_ISSUE_ID_REUNIFICATION_03",
+      "service_id": "ISSUE_ID_REUNIFICATION",
+      "document_name": "إثبات الدخول",
+      "document_type": "IDENTITY",
+      "description": "تصريح أو فيزا مع وثيقة السفر.",
+      "voice_text": "يجب إحضار تصريح الدخول أو الفيزا مع وثيقة السفر.",
+      "is_required": true,
+      "sort_order": 3
+    },
+    {
+      "id": "DOC_REGISTER_BIRTH_01",
+      "service_id": "REGISTER_BIRTH",
+      "document_name": "تبليغ ولادة",
+      "document_type": "CERTIFICATE",
+      "description": "تبليغ ولادة صادر عن مؤسسة صحية معتمدة.",
+      "voice_text": "يجب إحضار تبليغ ولادة معتمد من مؤسسة صحية.",
+      "is_required": true,
+      "sort_order": 1
+    },
+    {
+      "id": "DOC_REGISTER_BIRTH_02",
+      "service_id": "REGISTER_BIRTH",
+      "document_name": "عقد الزواج",
+      "document_type": "CERTIFICATE",
+      "description": "صورة عن عقد الزواج.",
+      "voice_text": "يجب إحضار صورة عن عقد الزواج.",
+      "is_required": true,
+      "sort_order": 2
+    },
+    {
+      "id": "DOC_REGISTER_BIRTH_03",
+      "service_id": "REGISTER_BIRTH",
+      "document_name": "هوية الوالدين",
+      "document_type": "IDENTITY",
+      "description": "صورة عن هوية الأب أو الأم.",
+      "voice_text": "يجب إحضار صورة عن هوية الأب أو الأم.",
+      "is_required": true,
+      "sort_order": 3
+    },
+    {
+      "id": "DOC_REGISTER_BIRTH_ABROAD_01",
+      "service_id": "REGISTER_BIRTH_ABROAD",
+      "document_name": "شهادة ميلاد",
+      "document_type": "CERTIFICATE",
+      "description": "شهادة ميلاد المولود من الخارج.",
+      "voice_text": "يجب إحضار شهادة ميلاد المولود الصادرة من الخارج.",
+      "is_required": true,
+      "sort_order": 1
+    },
+    {
+      "id": "DOC_REGISTER_BIRTH_ABROAD_02",
+      "service_id": "REGISTER_BIRTH_ABROAD",
+      "document_name": "وثيقة دخول أو فيزا",
+      "document_type": "IDENTITY",
+      "description": "وثيقة الدخول أو الفيزا.",
+      "voice_text": "يجب إحضار وثيقة الدخول أو الفيزا.",
+      "is_required": true,
+      "sort_order": 2
+    },
+    {
+      "id": "DOC_REGISTER_BIRTH_NON_CITIZEN_01",
+      "service_id": "REGISTER_BIRTH_NON_CITIZEN",
+      "document_name": "تبليغ ولادة",
+      "document_type": "CERTIFICATE",
+      "description": "تبليغ ولادة صادر عن مؤسسة صحية معتمدة.",
+      "voice_text": "يجب إحضار تبليغ ولادة صادر عن مؤسسة صحية.",
+      "is_required": true,
+      "sort_order": 1
+    },
+    {
+      "id": "DOC_REGISTER_BIRTH_NON_CITIZEN_02",
+      "service_id": "REGISTER_BIRTH_NON_CITIZEN",
+      "document_name": "وثائق الوالدين",
+      "document_type": "IDENTITY",
+      "description": "وثيقة الزوج والزوجة مع إثبات الدخول.",
+      "voice_text": "يجب إحضار وثائق الزوجين مع إثبات الدخول.",
+      "is_required": true,
+      "sort_order": 2
+    },
+    {
+      "id": "DOC_REGISTER_DEATH_LOCAL_01",
+      "service_id": "REGISTER_DEATH_LOCAL",
+      "document_name": "تبليغ وفاة",
+      "document_type": "CERTIFICATE",
+      "description": "تبليغ وفاة مختوم من وزارة الصحة.",
+      "voice_text": "يجب إحضار تبليغ وفاة مختوم من وزارة الصحة.",
+      "is_required": true,
+      "sort_order": 1
+    },
+    {
+      "id": "DOC_REGISTER_DEATH_LOCAL_02",
+      "service_id": "REGISTER_DEATH_LOCAL",
+      "document_name": "تصريح دفن",
+      "document_type": "CERTIFICATE",
+      "description": "تصريح الدفن الرسمي.",
+      "voice_text": "يجب إحضار تصريح الدفن الرسمي.",
+      "is_required": true,
+      "sort_order": 2
+    },
+    {
+      "id": "DOC_CHANGE_ADDRESS_01",
+      "service_id": "CHANGE_ADDRESS",
+      "document_name": "نموذج تغيير عنوان",
+      "document_type": "FORM",
+      "description": "نموذج تغيير عنوان من مكتب الخدمات.",
+      "voice_text": "يجب تعبئة نموذج تغيير عنوان من مكتب الخدمات.",
+      "is_required": true,
+      "sort_order": 1
+    },
+    {
+      "id": "DOC_CHANGE_ADDRESS_02",
+      "service_id": "CHANGE_ADDRESS",
+      "document_name": "مستند إثبات سكن",
+      "document_type": "OTHER",
+      "description": "عقد إيجار أو فاتورة كهرباء أو شهادة هيئة محلية.",
+      "voice_text": "يجب إحضار مستند يثبت مكان السكن مثل عقد إيجار أو فاتورة.",
+      "is_required": true,
+      "sort_order": 2
+    },
+    {
+      "id": "DOC_DRIVING_LICENSE_LOST_01",
+      "service_id": "DRIVING_LICENSE_LOST",
+      "document_name": "يجب تعبئة نموذج رسمي جاهز لدى دوائر الترخيص لتثبيت فقدان الرخصة.",
+      "document_type": "FORM",
+      "description": "يجب تعبئة نموذج رسمي جاهز لدى دوائر الترخيص لتثبيت فقدان الرخصة.",
+      "voice_text": "يجب تعبئة نموذج رسمي جاهز لدى دوائر الترخيص لتثبيت فقدان الرخصة.",
+      "is_required": true,
+      "sort_order": 1
+    },
+    {
+      "id": "DOC_DRIVING_LICENSE_LOST_02",
+      "service_id": "DRIVING_LICENSE_LOST",
+      "document_name": "الهوية الشخصية",
+      "document_type": "IDENTITY",
+      "description": "صورة عن الهوية الشخصية أو جواز السفر.",
+      "voice_text": "يجب إحضار صورة عن الهوية الشخصية أو جواز السفر.",
+      "is_required": true,
+      "sort_order": 2
+    },
+    {
+      "id": "DOC_DRIVING_LICENSE_DAMAGED_01",
+      "service_id": "DRIVING_LICENSE_DAMAGED",
+      "document_name": "أحضار الرخصة التالفة",
+      "document_type": "FORM",
+      "description": "أحضار الرخصة التالفة",
+      "voice_text": "أحضار الرخصة التالفة",
+      "is_required": true,
+      "sort_order": 1
+    },
+    {
+      "id": "DOC_DRIVING_LICENSE_DAMAGED_02",
+      "service_id": "DRIVING_LICENSE_DAMAGED",
+      "document_name": "الهوية الشخصية",
+      "document_type": "IDENTITY",
+      "description": "صورة عن الهوية الشخصية أو جواز السفر.",
+      "voice_text": "يجب إحضار صورة عن الهوية الشخصية أو جواز السفر.",
+      "is_required": true,
+      "sort_order": 2
+    },
     {
       "id": "DOC_BIRTH_CERTIFICATE_01",
       "service_id": "BIRTH_CERTIFICATE",
@@ -666,7 +858,6 @@
       "is_required": true,
       "sort_order": 1
     },
-
     {
       "id": "DOC_RESTORE_CITIZENSHIP_MINOR_01",
       "service_id": "RESTORE_CITIZENSHIP_MINOR",
@@ -676,7 +867,726 @@
       "voice_text": "تعبئة طلب استعادة المواطنة لمن هم دون 16 سنة.",
       "is_required": true,
       "sort_order": 1
+    },
+    {
+      "id": "DOC_CHANGE_DIVORCE_CITIZENS_01",
+      "service_id": "CHANGE_MARITAL_STATUS_DIVORCE_CITIZENS",
+      "document_name": "نموذج تغيير الحالة الاجتماعية",
+      "document_type": "FORM",
+      "description": "نموذج تغيير الحالة الاجتماعية من مكتب الخدمات.",
+      "voice_text": "يجب تعبئة نموذج تغيير الحالة الاجتماعية من مكتب الخدمات.",
+      "is_required": true,
+      "sort_order": 1
+    },
+    {
+      "id": "DOC_CHANGE_DIVORCE_CITIZENS_02",
+      "service_id": "CHANGE_MARITAL_STATUS_DIVORCE_CITIZENS",
+      "document_name": "صورة هوية مقدم الطلب",
+      "document_type": "IDENTITY",
+      "description": "صورتان عن هوية مقدم الطلب.",
+      "voice_text": "يجب إحضار صورتين عن هوية مقدم الطلب.",
+      "is_required": true,
+      "sort_order": 2
+    },
+    {
+      "id": "DOC_CHANGE_DIVORCE_CITIZENS_03",
+      "service_id": "CHANGE_MARITAL_STATUS_DIVORCE_CITIZENS",
+      "document_name": "وثيقة الطلاق",
+      "document_type": "FORM",
+      "description": "صورتان عن وثيقة الطلاق الرسمية.",
+      "voice_text": "يجب إحضار صورتين عن وثيقة الطلاق.",
+      "is_required": true,
+      "sort_order": 3
+    },
+    {
+      "id": "DOC_CHANGE_DIVORCE_CITIZENS_04",
+      "service_id": "CHANGE_MARITAL_STATUS_DIVORCE_CITIZENS",
+      "document_name": "طلب تجديد هوية الزوجة",
+      "document_type": "FORM",
+      "description": "طلب تجديد هوية الزوجة في حال تغيير القيد العائلي.",
+      "voice_text": "يجب تعبئة طلب تجديد هوية الزوجة في حال الرغبة بتغيير القيد العائلي.",
+      "is_required": false,
+      "sort_order": 4
+    },
+    {
+      "id": "DOC_CHANGE_DIVORCE_ONE_CITIZEN_01",
+      "service_id": "CHANGE_MARITAL_STATUS_DIVORCE_ONE_CITIZEN",
+      "document_name": "نموذج تغيير الحالة الاجتماعية",
+      "document_type": "FORM",
+      "description": "نموذج تغيير الحالة الاجتماعية من مكتب الخدمات.",
+      "voice_text": "يجب تعبئة نموذج تغيير الحالة الاجتماعية من مكتب الخدمات.",
+      "is_required": true,
+      "sort_order": 1
+    },
+    {
+      "id": "DOC_CHANGE_DIVORCE_ONE_CITIZEN_02",
+      "service_id": "CHANGE_MARITAL_STATUS_DIVORCE_ONE_CITIZEN",
+      "document_name": "صورة هوية أحد الزوجين",
+      "document_type": "IDENTITY",
+      "description": "صورتان عن هوية أحد الزوجين.",
+      "voice_text": "يجب إحضار صورتين عن هوية أحد الزوجين.",
+      "is_required": true,
+      "sort_order": 2
+    },
+    {
+      "id": "DOC_CHANGE_DIVORCE_ONE_CITIZEN_03",
+      "service_id": "CHANGE_MARITAL_STATUS_DIVORCE_ONE_CITIZEN",
+      "document_name": "وثيقة الطلاق",
+      "document_type": "FORM",
+      "description": "صورتان عن وثيقة الطلاق.",
+      "voice_text": "يجب إحضار صورتين عن وثيقة الطلاق.",
+      "is_required": true,
+      "sort_order": 3
+    },
+    {
+      "id": "DOC_CHANGE_DIVORCE_ONE_CITIZEN_04",
+      "service_id": "CHANGE_MARITAL_STATUS_DIVORCE_ONE_CITIZEN",
+      "document_name": "طلب تجديد هوية الزوجة",
+      "document_type": "FORM",
+      "description": "طلب تجديد هوية الزوجة في حال تغيير القيد العائلي.",
+      "voice_text": "يجب تعبئة طلب تجديد هوية الزوجة في حال الرغبة بتغيير القيد العائلي.",
+      "is_required": false,
+      "sort_order": 4
+    },
+    {
+      "id": "DOC_CHANGE_DIVORCE_ONE_CITIZEN_05",
+      "service_id": "CHANGE_MARITAL_STATUS_DIVORCE_ONE_CITIZEN",
+      "document_name": "وثيقة مصادقة الطلاق",
+      "document_type": "FORM",
+      "description": "وثيقة مصادقة رسمية على الطلاق من المحكمة المختصة.",
+      "voice_text": "يجب إحضار وثيقة مصادقة رسمية على الطلاق إذا تم خارج المحاكم الفلسطينية.",
+      "is_required": false,
+      "sort_order": 5
+    },
+    {
+      "id": "DOC_PASSPORT_FIRST_OVER18_01",
+      "service_id": "ISSUE_PASSPORT_FIRST_TIME_OVER_18",
+      "document_name": "طلب إصدار جواز سفر",
+      "document_type": "FORM",
+      "description": "طلب خدمة من مكتب العرائض.",
+      "voice_text": "يجب تعبئة طلب إصدار جواز سفر من مكتب العرائض.",
+      "is_required": true,
+      "sort_order": 1
+    },
+    {
+      "id": "DOC_PASSPORT_FIRST_OVER18_02",
+      "service_id": "ISSUE_PASSPORT_FIRST_TIME_OVER_18",
+      "document_name": "صور شخصية",
+      "document_type": "PHOTO",
+      "description": "أربع صور شخصية حديثة.",
+      "voice_text": "يجب إحضار أربع صور شخصية حديثة.",
+      "is_required": true,
+      "sort_order": 2
+    },
+    {
+      "id": "DOC_PASSPORT_FIRST_OVER18_03",
+      "service_id": "ISSUE_PASSPORT_FIRST_TIME_OVER_18",
+      "document_name": "صورة الهوية",
+      "document_type": "IDENTITY",
+      "description": "صورة عن الهوية.",
+      "voice_text": "يجب إحضار صورة عن الهوية.",
+      "is_required": true,
+      "sort_order": 3
+    },
+    {
+      "id": "DOC_PASSPORT_FIRST_OVER18_04",
+      "service_id": "ISSUE_PASSPORT_FIRST_TIME_OVER_18",
+      "document_name": "شهادة الميلاد",
+      "document_type": "CERTIFICATE",
+      "description": "صورة عن شهادة الميلاد.",
+      "voice_text": "يجب إحضار صورة عن شهادة الميلاد.",
+      "is_required": true,
+      "sort_order": 4
+    },
+    {
+      "id": "DOC_PASSPORT_FIRST_OVER18_05",
+      "service_id": "ISSUE_PASSPORT_FIRST_TIME_OVER_18",
+      "document_name": "إثبات المهنة",
+      "document_type": "OTHER",
+      "description": "وثيقة إثبات المهنة.",
+      "voice_text": "يجب إحضار وثيقة إثبات المهنة.",
+      "is_required": true,
+      "sort_order": 5
+    },
+    {
+      "id": "DOC_PASSPORT_FIRST_UNDER18_01",
+      "service_id": "ISSUE_PASSPORT_FIRST_TIME_UNDER_18",
+      "document_name": "طلب إصدار جواز سفر",
+      "document_type": "FORM",
+      "description": "طلب إصدار جواز سفر من مكتب العرائض.",
+      "voice_text": "يجب تعبئة طلب إصدار جواز سفر.",
+      "is_required": true,
+      "sort_order": 1
+    },
+    {
+      "id": "DOC_PASSPORT_FIRST_UNDER18_02",
+      "service_id": "ISSUE_PASSPORT_FIRST_TIME_UNDER_18",
+      "document_name": "إثبات المهنة",
+      "document_type": "OTHER",
+      "description": "وثيقة تثبت مهنة ولي الأمر أو الطالب.",
+      "voice_text": "يجب إحضار وثيقة إثبات المهنة.",
+      "is_required": true,
+      "sort_order": 2
+    },
+    {
+      "id": "DOC_PASSPORT_FIRST_UNDER18_03",
+      "service_id": "ISSUE_PASSPORT_FIRST_TIME_UNDER_18",
+      "document_name": "صور شخصية",
+      "document_type": "PHOTO",
+      "description": "أربع صور شخصية حديثة بخلفية زرقاء.",
+      "voice_text": "يجب إحضار أربع صور شخصية حديثة.",
+      "is_required": true,
+      "sort_order": 3
+    },
+    {
+      "id": "DOC_PASSPORT_FIRST_UNDER18_04",
+      "service_id": "ISSUE_PASSPORT_FIRST_TIME_UNDER_18",
+      "document_name": "صورة هوية المواطن",
+      "document_type": "IDENTITY",
+      "description": "صورة عن هوية المواطن القاصر.",
+      "voice_text": "يجب إحضار صورة عن هوية المواطن.",
+      "is_required": true,
+      "sort_order": 4
+    },
+    {
+      "id": "DOC_PASSPORT_FIRST_UNDER18_05",
+      "service_id": "ISSUE_PASSPORT_FIRST_TIME_UNDER_18",
+      "document_name": "إقرار موافقة ولي الأمر",
+      "document_type": "FORM",
+      "description": "إحضار موافقة من وليّ الأمر وفق أحد الخيارات التالية: الأب، أو الأم مع الجد من جهة الأب، أو الأم مع العم.",
+      "voice_text": "إحضار موافقة من وليّ الأمر وفق أحد الخيارات التالية: الأب، أو الأم مع الجد من جهة الأب، أو الأم مع العم.",
+      "is_required": true,
+      "sort_order": 5
+    },
+    {
+      "id": "DOC_PASSPORT_FIRST_UNDER18_06",
+      "service_id": "ISSUE_PASSPORT_FIRST_TIME_UNDER_18",
+      "document_name": "وكالة أصلية من الأب",
+      "document_type": "FORM",
+      "description": "وكالة أصلية من الأب في حال سفره خارج البلاد مع صورة عن هويته أو جواز سفره.",
+      "voice_text": "يجب إحضار وكالة أصلية من الأب في حال سفره خارج البلاد.",
+      "is_required": false,
+      "sort_order": 6
+    },
+    {
+      "id": "DOC_PASSPORT_FIRST_UNDER18_07",
+      "service_id": "ISSUE_PASSPORT_FIRST_TIME_UNDER_18",
+      "document_name": "وثيقة وصية المحكمة",
+      "document_type": "FORM",
+      "description": "وثيقة وصية صادرة عن المحكمة تفوض الأم بإصدار الوثيقة في حال وفاة الأب.",
+      "voice_text": "يجب إحضار وثيقة وصية من المحكمة في حال وفاة الأب.",
+      "is_required": false,
+      "sort_order": 7
+    },
+    {
+      "id": "DOC_RENEW_PASSPORT_UNDER18_01",
+      "service_id": "RENEW_PASSPORT_UNDER_18",
+      "document_name": "استمارة طلب تجديد الجواز",
+      "document_type": "FORM",
+      "description": "استمارة طلب تجديد الجواز موقعة من المواطن أو ولي الأمر.",
+      "voice_text": "يجب تعبئة استمارة طلب تجديد الجواز.",
+      "is_required": true,
+      "sort_order": 1
+    },
+    {
+      "id": "DOC_RENEW_PASSPORT_UNDER18_02",
+      "service_id": "RENEW_PASSPORT_UNDER_18",
+      "document_name": "صور شخصية",
+      "document_type": "PHOTO",
+      "description": "أربع صور شخصية حديثة بخلفية زرقاء.",
+      "voice_text": "يجب إحضار أربع صور شخصية حديثة بخلفية زرقاء.",
+      "is_required": true,
+      "sort_order": 2
+    },
+    {
+      "id": "DOC_RENEW_PASSPORT_UNDER18_03",
+      "service_id": "RENEW_PASSPORT_UNDER_18",
+      "document_name": "إثبات المهنة",
+      "document_type": "OTHER",
+      "description": "وثيقة إثبات المهنة.",
+      "voice_text": "يجب إحضار وثيقة إثبات المهنة.",
+      "is_required": true,
+      "sort_order": 3
+    },
+    {
+      "id": "DOC_RENEW_PASSPORT_UNDER18_04",
+      "service_id": "RENEW_PASSPORT_UNDER_18",
+      "document_name": "جواز السفر السابق",
+      "document_type": "PASSPORT",
+      "description": "جواز السفر السابق لإلغائه.",
+      "voice_text": "يجب إحضار جواز السفر السابق.",
+      "is_required": true,
+      "sort_order": 4
+    },
+    {
+      "id": "DOC_RENEW_PASSPORT_UNDER18_05",
+      "service_id": "RENEW_PASSPORT_UNDER_18",
+      "document_name": "إقرار موافقة ولي الأمر",
+      "document_type": "FORM",
+      "description": "إحضار موافقة من وليّ الأمر وفق أحد الخيارات التالية: الأب، أو الأم مع الجد من جهة الأب، أو الأم مع العم.",
+      "voice_text": "إحضار موافقة من وليّ الأمر وفق أحد الخيارات التالية: الأب، أو الأم مع الجد من جهة الأب، أو الأم مع العم.",
+      "is_required": true,
+      "sort_order": 5
+    },
+    {
+      "id": "DOC_RENEW_PASSPORT_UNDER18_06",
+      "service_id": "RENEW_PASSPORT_UNDER_18",
+      "document_name": "وكالة أصلية من الأب",
+      "document_type": "FORM",
+      "description": "وكالة أصلية من الأب في حال سفره خارج البلاد مع صورة عن هويته أو جواز سفره.",
+      "voice_text": "يجب إحضار وكالة أصلية من الأب في حال سفره خارج البلاد.",
+      "is_required": false,
+      "sort_order": 6
+    },
+    {
+      "id": "DOC_RENEW_PASSPORT_UNDER18_07",
+      "service_id": "RENEW_PASSPORT_UNDER_18",
+      "document_name": "وثيقة وصية المحكمة",
+      "document_type": "FORM",
+      "description": "وثيقة وصية صادرة عن المحكمة تفوض الأم بإصدار الوثيقة في حال وفاة الأب.",
+      "voice_text": "يجب إحضار وثيقة وصية من المحكمة في حال وفاة الأب.",
+      "is_required": false,
+      "sort_order": 7
+    },
+    {
+      "id": "DOC_RENEW_PASSPORT_6MONTHS_01",
+      "service_id": "RENEW_PASSPORT_VALID_MORE_THAN_6_MONTHS",
+      "document_name": "طلب تجديد جواز السفر",
+      "document_type": "FORM",
+      "description": "استمارة طلب تجديد الجواز.",
+      "voice_text": "يجب تعبئة استمارة طلب تجديد الجواز.",
+      "is_required": true,
+      "sort_order": 1
+    },
+    {
+      "id": "DOC_RENEW_PASSPORT_6MONTHS_02",
+      "service_id": "RENEW_PASSPORT_VALID_MORE_THAN_6_MONTHS",
+      "document_name": "صور شخصية",
+      "document_type": "PHOTO",
+      "description": "أربع صور شخصية خلفية زرقاء.",
+      "voice_text": "يجب إحضار أربع صور شخصية.",
+      "is_required": true,
+      "sort_order": 2
+    },
+    {
+      "id": "DOC_RENEW_PASSPORT_6MONTHS_03",
+      "service_id": "RENEW_PASSPORT_VALID_MORE_THAN_6_MONTHS",
+      "document_name": "إثبات المهنة",
+      "document_type": "OTHER",
+      "description": "وثيقة إثبات المهنة.",
+      "voice_text": "يجب إحضار وثيقة إثبات المهنة.",
+      "is_required": true,
+      "sort_order": 3
+    },
+    {
+      "id": "DOC_RENEW_PASSPORT_6MONTHS_04",
+      "service_id": "RENEW_PASSPORT_VALID_MORE_THAN_6_MONTHS",
+      "document_name": "جواز السفر السابق",
+      "document_type": "PASSPORT",
+      "description": "الجواز السابق لإلغائه.",
+      "voice_text": "يجب إحضار جواز السفر السابق.",
+      "is_required": true,
+      "sort_order": 4
+    },
+    {
+      "id": "DOC_RENEW_PASSPORT_6MONTHS_05",
+      "service_id": "RENEW_PASSPORT_VALID_MORE_THAN_6_MONTHS",
+      "document_name": "كتاب شرح سبب التجديد",
+      "document_type": "OTHER",
+      "description": "كتاب رسمي يوضح سبب التجديد.",
+      "voice_text": "يجب تقديم كتاب يوضح سبب التجديد.",
+      "is_required": true,
+      "sort_order": 5
+    },
+    {
+      "id": "DOC_RENEW_PASSPORT_6MONTHS_06",
+      "service_id": "RENEW_PASSPORT_VALID_MORE_THAN_6_MONTHS",
+      "document_name": "موافقة مدير الجوازات",
+      "document_type": "APPROVAL",
+      "description": "موافقة مدير الجوازات أو مدير عام الجوازات.",
+      "voice_text": "يجب الحصول على موافقة مدير الجوازات.",
+      "is_required": true,
+      "sort_order": 6
+    },
+    {
+      "id": "DOC_PASSPORT_EXPIRED_01",
+      "service_id": "PASSPORT_REPLACE_EXPIRED",
+      "document_name": "نموذج طلب الخدمة",
+      "document_type": "FORM",
+      "description": "نموذج طلب إصدار جواز سفر بدل منتهي من مكتب الخدمات.",
+      "voice_text": "يجب تعبئة نموذج طلب الخدمة من مكتب الخدمات.",
+      "is_required": true,
+      "sort_order": 1
+    },
+    {
+      "id": "DOC_PASSPORT_EXPIRED_02",
+      "service_id": "PASSPORT_REPLACE_EXPIRED",
+      "document_name": "صور شخصية",
+      "document_type": "PHOTO",
+      "description": "أربع صور شخصية حديثة بخلفية زرقاء.",
+      "voice_text": "يجب إحضار أربع صور شخصية بخلفية زرقاء.",
+      "is_required": true,
+      "sort_order": 2
+    },
+    {
+      "id": "DOC_PASSPORT_EXPIRED_03",
+      "service_id": "PASSPORT_REPLACE_EXPIRED",
+      "document_name": "إثبات المهنة",
+      "document_type": "OTHER",
+      "description": "وثيقة إثبات المهنة.",
+      "voice_text": "يجب إحضار وثيقة إثبات المهنة.",
+      "is_required": true,
+      "sort_order": 3
+    },
+    {
+      "id": "DOC_PASSPORT_EXPIRED_04",
+      "service_id": "PASSPORT_REPLACE_EXPIRED",
+      "document_name": "موافقة وليّ الأمر للقاصر",
+      "document_type": "FORM",
+      "description": "إحضار موافقة من وليّ الأمر وفق أحد الخيارات التالية: الأب، أو الأم مع الجد من جهة الأب، أو الأم مع العم.",
+      "voice_text": "يجب إحضار موافقة ولي الأمر إذا كان مقدم الطلب قاصراً.",
+      "is_required": false,
+      "sort_order": 4
+    },
+    {
+      "id": "DOC_PASSPORT_EXPIRED_05",
+      "service_id": "PASSPORT_REPLACE_EXPIRED",
+      "document_name": "وكالة أصلية من الأب",
+      "document_type": "FORM",
+      "description": "وكالة أصلية من الأب في حال سفره خارج البلاد مع صورة عن هويته أو جواز سفره.",
+      "voice_text": "يجب إحضار وكالة أصلية من الأب في حال سفره خارج البلاد.",
+      "is_required": false,
+      "sort_order": 5
+    },
+    {
+      "id": "DOC_PASSPORT_EXPIRED_06",
+      "service_id": "PASSPORT_REPLACE_EXPIRED",
+      "document_name": "وثيقة وصية المحكمة",
+      "document_type": "FORM",
+      "description": "وثيقة وصية صادرة عن المحكمة تفوض الأم بإصدار الجواز في حال وفاة الأب.",
+      "voice_text": "يجب إحضار وثيقة وصية من المحكمة في حال وفاة الأب.",
+      "is_required": false,
+      "sort_order": 6
+    },
+    {
+      "id": "DOC_PASSPORT_DAMAGED_01",
+      "service_id": "PASSPORT_REPLACE_DAMAGED",
+      "document_name": "نموذج طلب الخدمة",
+      "document_type": "FORM",
+      "description": "نموذج طلب إصدار جواز سفر بدل تالف من مكتب الخدمات.",
+      "voice_text": "يجب تعبئة نموذج طلب الخدمة من مكتب الخدمات.",
+      "is_required": true,
+      "sort_order": 1
+    },
+    {
+      "id": "DOC_PASSPORT_DAMAGED_02",
+      "service_id": "PASSPORT_REPLACE_DAMAGED",
+      "document_name": "صور شخصية",
+      "document_type": "PHOTO",
+      "description": "أربع صور شخصية حديثة بخلفية زرقاء.",
+      "voice_text": "يجب إحضار أربع صور شخصية بخلفية زرقاء.",
+      "is_required": true,
+      "sort_order": 2
+    },
+    {
+      "id": "DOC_PASSPORT_DAMAGED_03",
+      "service_id": "PASSPORT_REPLACE_DAMAGED",
+      "document_name": "جواز السفر التالف",
+      "document_type": "PASSPORT",
+      "description": "الجواز التالف لإلغائه.",
+      "voice_text": "يجب إحضار جواز السفر التالف.",
+      "is_required": true,
+      "sort_order": 3
+    },
+    {
+      "id": "DOC_PASSPORT_DAMAGED_04",
+      "service_id": "PASSPORT_REPLACE_DAMAGED",
+      "document_name": "موافقة وليّ الأمر للقاصر",
+      "document_type": "FORM",
+      "description": "إحضار موافقة من وليّ الأمر وفق أحد الخيارات التالية: الأب، أو الأم مع الجد من جهة الأب، أو الأم مع العم.",
+      "voice_text": "يجب إحضار موافقة ولي الأمر إذا كان مقدم الطلب قاصراً.",
+      "is_required": false,
+      "sort_order": 4
+    },
+    {
+      "id": "DOC_PASSPORT_DAMAGED_05",
+      "service_id": "PASSPORT_REPLACE_DAMAGED",
+      "document_name": "وكالة أصلية من الأب",
+      "document_type": "FORM",
+      "description": "وكالة أصلية من الأب في حال سفره خارج البلاد مع صورة عن هويته أو جواز سفره.",
+      "voice_text": "يجب إحضار وكالة أصلية من الأب في حال سفره خارج البلاد.",
+      "is_required": false,
+      "sort_order": 5
+    },
+    {
+      "id": "DOC_PASSPORT_DAMAGED_06",
+      "service_id": "PASSPORT_REPLACE_DAMAGED",
+      "document_name": "وثيقة وصية المحكمة",
+      "document_type": "FORM",
+      "description": "وثيقة وصية صادرة عن المحكمة تفوض الأم بإصدار الجواز في حال وفاة الأب.",
+      "voice_text": "يجب إحضار وثيقة وصية من المحكمة في حال وفاة الأب.",
+      "is_required": false,
+      "sort_order": 6
+    },
+    {
+      "id": "DOC_PASSPORT_LOST_01",
+      "service_id": "PASSPORT_REPLACE_LOST",
+      "document_name": "نموذج طلب الخدمة",
+      "document_type": "FORM",
+      "description": "نموذج طلب إصدار جواز سفر بدل فاقد من مكتب الخدمات.",
+      "voice_text": "يجب تعبئة نموذج طلب الخدمة من مكتب الخدمات.",
+      "is_required": true,
+      "sort_order": 1
+    },
+    {
+      "id": "DOC_PASSPORT_LOST_02",
+      "service_id": "PASSPORT_REPLACE_LOST",
+      "document_name": "صور شخصية",
+      "document_type": "PHOTO",
+      "description": "أربع صور شخصية حديثة بخلفية زرقاء.",
+      "voice_text": "يجب إحضار أربع صور شخصية.",
+      "is_required": true,
+      "sort_order": 2
+    },
+    {
+      "id": "DOC_PASSPORT_LOST_03",
+      "service_id": "PASSPORT_REPLACE_LOST",
+      "document_name": "إثبات المهنة",
+      "document_type": "OTHER",
+      "description": "وثيقة إثبات المهنة.",
+      "voice_text": "يجب إحضار وثيقة إثبات المهنة.",
+      "is_required": true,
+      "sort_order": 3
+    },
+    {
+      "id": "DOC_PASSPORT_LOST_04",
+      "service_id": "PASSPORT_REPLACE_LOST",
+      "document_name": "بلاغ شرطة",
+      "document_type": "FORM",
+      "description": "بلاغ رسمي من الشرطة عن فقدان الجواز.",
+      "voice_text": "يجب إحضار بلاغ من الشرطة عن فقدان الجواز.",
+      "is_required": false,
+      "sort_order": 4
+    },
+    {
+      "id": "DOC_PASSPORT_LOST_05",
+      "service_id": "PASSPORT_REPLACE_LOST",
+      "document_name": "نشر إعلان فقدان",
+      "document_type": "FORM",
+      "description": "نشر إعلان فقدان الجواز في الجريدة.",
+      "voice_text": "يجب نشر إعلان فقدان الجواز في الجريدة.",
+      "is_required": false,
+      "sort_order": 5
+    },
+    {
+      "id": "DOC_PASSPORT_LOST_06",
+      "service_id": "PASSPORT_REPLACE_LOST",
+      "document_name": "حلف يمين في المحكمة",
+      "document_type": "FORM",
+      "description": "حلف يمين قانوني في المحكمة.",
+      "voice_text": "يجب حلف اليمين في المحكمة.",
+      "is_required": false,
+      "sort_order": 6
+    },
+    {
+      "id": "DOC_PASSPORT_LOST_07",
+      "service_id": "PASSPORT_REPLACE_LOST",
+      "document_name": "إفادة السفارة الفلسطينية",
+      "document_type": "FORM",
+      "description": "إفادة من السفارة الفلسطينية في حال الفقدان خارج البلاد.",
+      "voice_text": "يجب إحضار إفادة من السفارة في حال الفقدان خارج البلاد.",
+      "is_required": false,
+      "sort_order": 7
+    },
+    {
+      "id": "DOC_PASSPORT_LOST_08",
+      "service_id": "PASSPORT_REPLACE_LOST",
+      "document_name": "موافقة وليّ الأمر للقاصر",
+      "document_type": "FORM",
+      "description": "إحضار موافقة من وليّ الأمر وفق أحد الخيارات التالية: الأب، أو الأم مع الجد من جهة الأب، أو الأم مع العم.",
+      "voice_text": "يجب إحضار موافقة ولي الأمر إذا كان مقدم الطلب قاصراً.",
+      "is_required": false,
+      "sort_order": 8
+    },
+    {
+      "id": "DOC_DIPLO_PASSPORT_01",
+      "service_id": "ISSUE_DIPLOMATIC_PASSPORT",
+      "document_name": "نموذج طلب الخدمة",
+      "document_type": "FORM",
+      "description": "نموذج طلب إصدار جواز سفر دبلوماسي من مكتب الخدمات.",
+      "voice_text": "يجب تعبئة نموذج طلب الخدمة من مكتب الخدمات.",
+      "is_required": true,
+      "sort_order": 1
+    },
+    {
+      "id": "DOC_DIPLO_PASSPORT_02",
+      "service_id": "ISSUE_DIPLOMATIC_PASSPORT",
+      "document_name": "صور شخصية رسمية",
+      "document_type": "PHOTO",
+      "description": "أربع صور شخصية رسمية بربطة عنق.",
+      "voice_text": "يجب إحضار أربع صور شخصية رسمية.",
+      "is_required": true,
+      "sort_order": 2
+    },
+    {
+      "id": "DOC_DIPLO_PASSPORT_03",
+      "service_id": "ISSUE_DIPLOMATIC_PASSPORT",
+      "document_name": "إثبات المهنة",
+      "document_type": "OTHER",
+      "description": "وثيقة إثبات المهنة الدبلوماسية.",
+      "voice_text": "يجب إحضار وثيقة إثبات المهنة.",
+      "is_required": true,
+      "sort_order": 3
+    },
+    {
+      "id": "DOC_DIPLO_PASSPORT_04",
+      "service_id": "ISSUE_DIPLOMATIC_PASSPORT",
+      "document_name": "الجواز السابق",
+      "document_type": "PASSPORT",
+      "description": "الجواز السابق في حال كان ساري المفعول أو منتهي أو تالف.",
+      "voice_text": "يجب إحضار الجواز السابق حسب الحالة.",
+      "is_required": false,
+      "sort_order": 4
+    },
+    {
+      "id": "DOC_RES_EXTEND_01",
+      "service_id": "RESIDENCE_EXTENSION_NORMAL",
+      "document_name": "طلب تمديد إقامة",
+      "document_type": "FORM",
+      "description": "طلب تمديد إقامة يتم تعبئته في مكتب الخدمات.",
+      "voice_text": "يجب تعبئة طلب تمديد الإقامة من مكتب الخدمات.",
+      "is_required": true,
+      "sort_order": 1
+    },
+    {
+      "id": "DOC_RES_EXTEND_02",
+      "service_id": "RESIDENCE_EXTENSION_NORMAL",
+      "document_name": "صورة هوية قريب الزائر",
+      "document_type": "IDENTITY",
+      "description": "صورة عن هوية قريب الزائر.",
+      "voice_text": "يجب إحضار صورة عن هوية قريب الزائر.",
+      "is_required": true,
+      "sort_order": 2
+    },
+    {
+      "id": "DOC_RES_EXTEND_03",
+      "service_id": "RESIDENCE_EXTENSION_NORMAL",
+      "document_name": "صورة عن جواز السفر",
+      "document_type": "PASSPORT",
+      "description": "صورة عن جواز السفر.",
+      "voice_text": "يجب إحضار صورة عن جواز السفر.",
+      "is_required": true,
+      "sort_order": 3
+    },
+    {
+      "id": "DOC_RES_EXTEND_04",
+      "service_id": "RESIDENCE_EXTENSION_NORMAL",
+      "document_name": "تأشيرة الدخول",
+      "document_type": "OTHER",
+      "description": "صورة عن تأشيرة الدخول.",
+      "voice_text": "يجب إحضار صورة عن تأشيرة الدخول.",
+      "is_required": true,
+      "sort_order": 4
+    },
+    {
+      "id": "DOC_RES_EXTEND_05",
+      "service_id": "RESIDENCE_EXTENSION_NORMAL",
+      "document_name": "كتاب تعهد",
+      "document_type": "OTHER",
+      "description": "تعهد بالإقامة في مناطق السلطة الوطنية والمغادرة بعد انتهاء المدة.",
+      "voice_text": "يجب إحضار كتاب تعهد.",
+      "is_required": true,
+      "sort_order": 5
+    },
+    {
+      "id": "DOC_RES_EXTEND_06",
+      "service_id": "RESIDENCE_EXTENSION_NORMAL",
+      "document_name": "صور شخصية",
+      "document_type": "PHOTO",
+      "description": "صورتان شخصيتان.",
+      "voice_text": "يجب إحضار صورتين شخصيتين.",
+      "is_required": true,
+      "sort_order": 6
+    },
+    {
+      "id": "DOC_RES_EXTEND_07",
+      "service_id": "RESIDENCE_EXTENSION_NORMAL",
+      "document_name": "الجواز الأصلي",
+      "document_type": "PASSPORT",
+      "description": "الجواز الأصلي لوضع التمديد عليه.",
+      "voice_text": "يجب إحضار الجواز الأصلي.",
+      "is_required": true,
+      "sort_order": 7
+    },
+    {
+      "id": "DOC_RES_MULTI_01",
+      "service_id": "RESIDENCE_EXTENSION_MULTIPLE_VISA",
+      "document_name": "طلب تمديد إقامة",
+      "document_type": "FORM",
+      "description": "طلب تمديد إقامة يتم تعبئته في مكتب الخدمات.",
+      "voice_text": "يجب تعبئة طلب تمديد الإقامة من مكتب الخدمات.",
+      "is_required": true,
+      "sort_order": 1
+    },
+    {
+      "id": "DOC_RES_MULTI_02",
+      "service_id": "RESIDENCE_EXTENSION_MULTIPLE_VISA",
+      "document_name": "صورة هوية قريب الزائر",
+      "document_type": "IDENTITY",
+      "description": "صورة عن هوية قريب الزائر.",
+      "voice_text": "يجب إحضار صورة عن هوية قريب الزائر.",
+      "is_required": true,
+      "sort_order": 2
+    },
+    {
+      "id": "DOC_RES_MULTI_03",
+      "service_id": "RESIDENCE_EXTENSION_MULTIPLE_VISA",
+      "document_name": "صورة عن جواز السفر",
+      "document_type": "PASSPORT",
+      "description": "صورة عن جواز السفر.",
+      "voice_text": "يجب إحضار صورة عن جواز السفر.",
+      "is_required": true,
+      "sort_order": 3
+    },
+    {
+      "id": "DOC_RES_MULTI_04",
+      "service_id": "RESIDENCE_EXTENSION_MULTIPLE_VISA",
+      "document_name": "تأشيرة الدخول",
+      "document_type": "OTHER",
+      "description": "صورة عن تأشيرة الدخول المتعددة.",
+      "voice_text": "يجب إحضار صورة عن تأشيرة الدخول.",
+      "is_required": true,
+      "sort_order": 4
+    },
+    {
+      "id": "DOC_RES_MULTI_05",
+      "service_id": "RESIDENCE_EXTENSION_MULTIPLE_VISA",
+      "document_name": "كتاب تعهد",
+      "document_type": "OTHER",
+      "description": "تعهد بالإقامة في مناطق السلطة الوطنية والمغادرة بعد انتهاء المدة.",
+      "voice_text": "يجب إحضار كتاب تعهد.",
+      "is_required": true,
+      "sort_order": 5
+    },
+    {
+      "id": "DOC_RES_MULTI_06",
+      "service_id": "RESIDENCE_EXTENSION_MULTIPLE_VISA",
+      "document_name": "صور شخصية",
+      "document_type": "PHOTO",
+      "description": "صورتان شخصيتان.",
+      "voice_text": "يجب إحضار صورتين شخصيتين.",
+      "is_required": true,
+      "sort_order": 6
+    },
+    {
+      "id": "DOC_RES_MULTI_07",
+      "service_id": "RESIDENCE_EXTENSION_MULTIPLE_VISA",
+      "document_name": "الجواز الأصلي",
+      "document_type": "PASSPORT",
+      "description": "الجواز الأصلي لوضع التمديد عليه.",
+      "voice_text": "يجب إحضار الجواز الأصلي.",
+      "is_required": true,
+      "sort_order": 7
     }
-
   ]
 }
