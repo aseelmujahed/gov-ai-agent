@@ -6,7 +6,7 @@ const prisma = new PrismaClient();
 async function main() {
   // 1️⃣ قراءة ملف JSON
   const fileData = fs.readFileSync("scripts/data_collection.seed.json", "utf-8");
-  const { services, service_documents } = JSON.parse(fileData);
+  const { services, service_documents, service_fees } = JSON.parse(fileData);
   function mapService(service: any) {
     return {
       id: service.id,
@@ -29,9 +29,15 @@ async function main() {
     if (!exists) {
       await prisma.service.create({ data: mapService(service) });
       console.log(`✅ Added service: ${service.canonicalName}`);
-    } else {
-      console.log(`ℹ️ Service already exists: ${service.canonicalName}`);
     }
+  }
+  function mapFee(fee: any, serviceId: string) {
+    return {
+      serviceId,
+      description: fee.description,
+      amount: fee.amount,
+      currency: fee.currency
+    };
   }
   function mapDocument(doc: any) {
     return {
@@ -57,6 +63,29 @@ async function main() {
       console.log(``);
     }
   }
+  // 4️⃣ إضافة الرسوم المرتبطة بالخدمات (بدون تكرار)
+  for (const fee of service_fees) {
+    const exists = await prisma.serviceFee.findFirst({
+      where: {
+        serviceId: fee.service_id,
+        description: fee.description,
+        amount: fee.amount,
+        currency: fee.currency
+      }
+    });
+
+    if (!exists) {
+      await prisma.serviceFee.create({
+        data: {
+          serviceId: fee.service_id,
+          description: fee.description,
+          amount: fee.amount,
+          currency: fee.currency
+        }
+      });
+    }
+  }
+
 
 }
 

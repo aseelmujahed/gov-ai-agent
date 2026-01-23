@@ -99,12 +99,23 @@ servicesRouter.get('/:id', async (req, res, next) => {
     const svc = await prisma.service.findUnique({
       where: { id },
       include: {
-        documents: { orderBy: { sortOrder: 'asc' } }
+        documents: { orderBy: { sortOrder: 'asc' } },
+        fees: true
       }
     });
 
-    if (!svc || !svc.isActive) return next(new HttpError(404, 'الخدمة غير موجودة أو غير مفعّلة.'));
-    res.json({ service: svc });
+    if (!svc || !svc.isActive) {
+      return next(new HttpError(404, 'الخدمة غير موجودة أو غير مفعّلة.'));
+    }
+
+    const hasMultipleFees = svc.fees.length > 1;
+
+    res.json({
+      service: {
+        ...svc,
+        hasMultipleFees
+      }
+    });
   } catch (err) {
     next(err);
   }
