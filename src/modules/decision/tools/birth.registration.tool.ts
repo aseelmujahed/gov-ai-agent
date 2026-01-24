@@ -8,7 +8,6 @@ export class BirthRegistrationTool extends BookingTool {
   name = "BirthRegistrationTool";
 
   canHandle(context: ConversationContext, text: string): boolean {
-    console.log("🔥 BIRTH TOOL CALLED WITH:", text);
 
     // Only handle if in SERVICE stage and not yet in birth flow
     // if (context.stage !== "SERVICE" || context.birthStep) return false;

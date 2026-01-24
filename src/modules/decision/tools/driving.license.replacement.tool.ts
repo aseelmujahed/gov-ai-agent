@@ -4,15 +4,18 @@ import { textToSpeech } from "../../../voice/textToSpeech";
 import { BookingTool, type ToolResult } from "../agent/booking.agent";
 
 export class DrivingLicenseReplacementTool extends BookingTool {
-    isSpecialFlow = true;
+  isSpecialFlow = true;
   name = "DrivingLicenseReplacementTool";
 
   canHandle(context: ConversationContext, text: string): boolean {
-    // Only handle if in SERVICE stage and not yet in driving license flow
-    if (context.stage !== "SERVICE" || context.drivingLicenseStep) return false;
+
+    if (context.stage !== "SERVICE") return false;
+
+    // اسمح بالاستمرار إذا الفلو شغال
+    if (context.drivingLicenseStep) return true;
 
     const normalizedText = this.normalize(text);
-    
+
     // Driving license replacement triggers
     const drivingKeywords = [
       "رخصة",
@@ -30,12 +33,12 @@ export class DrivingLicenseReplacementTool extends BookingTool {
 
     // Don't match if user is asking about other services
     const otherServices = [
-      "ولادة", "مولود", "وفاة", "هوية", "إصدار", "حالة اجتماعية", "زواج", "شهادة",
+      "ولادة", "مولود", "وفاة", "هوية", "حالة اجتماعية", "زواج", "شهادة",
       "مواطنة", "إعادة", "ميت", "متوفى"
     ];
 
     const hasOtherService = otherServices.some(kw => normalizedText.includes(this.normalize(kw)));
-    
+
     return drivingKeywords.some(kw => normalizedText.includes(this.normalize(kw))) && !hasOtherService;
   }
 
@@ -54,7 +57,29 @@ export class DrivingLicenseReplacementTool extends BookingTool {
   async execute(context: ConversationContext, text: string, sessionId: string): Promise<ToolResult> {
     try {
       const SERVICE_API_BASE_URL = "http://localhost:4000";
-      
+      // 🔹 ENTRY POINT: start driving license flow
+      if (!context.drivingLicenseStep) {
+        updateContext(sessionId, {
+          drivingLicenseStep: "REASON",
+        });
+
+
+        const message =
+          "إصدار رخصة سائق: بدك بدل فاقد ولا بدل تالف؟";
+
+        updateContext(sessionId, { lastBotMessage: message });
+        const audio = await textToSpeech(message);
+
+        return {
+          success: true,
+          response: {
+            message,
+            stage: "SERVICE",
+            audioBase64: audio.toString("base64"),
+          },
+        };
+      }
+
       const result = await handleDrivingLicenseReplacementFlow(
         sessionId,
         text,
@@ -66,7 +91,7 @@ export class DrivingLicenseReplacementTool extends BookingTool {
         const message = result.response.message || "حدث خطأ غير متوقع.";
         updateContext(sessionId, { lastBotMessage: message });
         const audio = await textToSpeech(message);
-        
+
         return {
           success: true,
           response: {
@@ -83,7 +108,7 @@ export class DrivingLicenseReplacementTool extends BookingTool {
       const message = "عذراً، حدث خطأ. يرجى المحاولة مرة أخرى.";
       updateContext(sessionId, { lastBotMessage: message });
       const audio = await textToSpeech(message);
-      
+
       return {
         success: true,
         response: {

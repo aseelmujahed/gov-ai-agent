@@ -27,15 +27,23 @@ export class TimeParsingTool extends BookingTool {
       };
     }
 
-    // Update context with parsed time
+    const serviceName = context.serviceName;
+    const date = context.date;
+    const time = parsedTime.displayTime;
+
+    const message =
+      `الحجز لخدمة ${serviceName}.` +
+      ` بتاريخ ${date}، الساعة ${time}. ` +
+      `هل أؤكد الحجز؟`;
+
     updateContext(sessionId, {
       time: parsedTime.dbTime,
       stage: "CONFIRM",
-      lastBotMessage: `تمام، الساعة ${parsedTime.displayTime}. بدك أؤكد الحجز؟ (نعم/لا)`
+      lastBotMessage: message
     });
 
-    const message = `تمام، الساعة ${parsedTime.displayTime}. بدك أؤكد الحجز؟ (نعم/لا)`;
     const audio = await textToSpeech(message);
+
     return {
       success: true,
       response: {

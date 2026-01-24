@@ -357,8 +357,6 @@ router.post("/next", async (req, res) => {
       const serviceMap = [
         { keywords: ["شهادة وفاة"], id: "DEATH_CERTIFICATE", name: "إصدار شهادة وفاة" },
         { keywords: ["شهادة ميلاد"], id: "BIRTH_CERTIFICATE", name: "إصدار شهادة ميلاد برسوم" },
-        { keywords: ["شهادة", "قيد"], id: "CERTIFICATES", name: "إصدار شهادة" },
-        { keywords: ["رخصة", "سواقة"], id: "DRIVING_LICENSE", name: "استبدال رخصة قيادة" },
       ];
 
       const matchedService = serviceMap.find(s =>
@@ -494,79 +492,76 @@ router.post("/next", async (req, res) => {
       )
     ) {
       const normalizedText = text
-  .replace(/[أإآ]/g, "ا")
-  .replace(/ة/g, "ه")
-  .replace(/\s+/g, " ")
-  .trim();
-const firstTimePatterns = [
-  "اول مرة",
-  "لاول مرة",
-  "اول مره",
-  "لاول مره",
-];
+        .replace(/[أإآ]/g, "ا")
+        .replace(/ة/g, "ه")
+        .replace(/\s+/g, " ")
+        .trim();
+      const firstTimePatterns = [
+        "اول مرة",
+        "لاول مرة",
+        "اول مره",
+        "لاول مره",
+      ];
 
-const isFirstTime = firstTimePatterns.some(p =>
-  normalizedText.includes(p)
-);
-
-
-if (isFirstTime) {
-  const isBooking =
-    context.intent === "BOOK_APPOINTMENT" ||
-    context.afterIdentity === "BOOK_APPOINTMENT";
-
-  if (isBooking) {
-    // 🟢 حجز موعد
-    updateContext(senderId, {
-      identityIssuanceStep: undefined,
-      serviceId: "ISSUE_ID_FIRST_TIME",
-      serviceName: "إصدار هوية لأول مرة",
-      stage: "DATE",
-      inquiryMode: "NONE",
-    });
-
-    const message =
-      "تمام. خدمة إصدار هوية لأول مرة.\nاحكيلي تاريخ الموعد؟ (اليوم والشهر)";
-
-    updateContext(senderId, { lastBotMessage: message });
-
-    return res.json({
-      ok: true,
-      sessionId,
-      stage: "DATE",
-      message,
-    });
-  }
-
-  // 🔵 استفسار (سعر / مستندات)
-  updateContext(senderId, {
-    identityIssuanceStep: undefined,
-    serviceId: "ISSUE_ID_FIRST_TIME",
-    serviceName: "إصدار هوية لأول مرة",
-    stage: "SERVICE",
-    inquiryMode: "WAITING_FOR_TYPE",
-  });
-
-  const message =
-    "تمام. خدمة إصدار هوية لأول مرة.\nبدك تعرف السعر ولا المستندات المطلوبة؟";
-
-  updateContext(senderId, { lastBotMessage: message });
-
-  return res.json({
-    ok: true,
-    sessionId,
-    stage: "SERVICE",
-    message,
-  });
-}
+      const isFirstTime = firstTimePatterns.some(p =>
+        normalizedText.includes(p)
+      );
 
 
-// fallback: اسأل السؤال المعتاد
-updateContext(senderId, {
-  identityIssuanceStep: "HAS_PREVIOUS_ID",
-  stage: "SERVICE",
-});
+      if (isFirstTime) {
+        const isBooking =
+          context.intent === "BOOK_APPOINTMENT" ||
+          context.afterIdentity === "BOOK_APPOINTMENT";
 
+        if (isBooking) {
+          // 🟢 حجز موعد
+          updateContext(senderId, {
+            identityIssuanceStep: undefined,
+            serviceId: "ISSUE_ID_FIRST_TIME",
+            serviceName: "إصدار هوية لأول مرة",
+            stage: "DATE",
+            inquiryMode: "NONE",
+          });
+
+          const message =
+            "تمام. خدمة إصدار هوية لأول مرة.\nاحكيلي تاريخ الموعد؟ (اليوم والشهر)";
+
+          updateContext(senderId, { lastBotMessage: message });
+
+          return res.json({
+            ok: true,
+            sessionId,
+            stage: "DATE",
+            message,
+          });
+        }
+
+        // 🔵 استفسار (سعر / مستندات)
+        updateContext(senderId, {
+          identityIssuanceStep: undefined,
+          serviceId: "ISSUE_ID_FIRST_TIME",
+          serviceName: "إصدار هوية لأول مرة",
+          stage: "SERVICE",
+          inquiryMode: "WAITING_FOR_TYPE",
+        });
+
+        const message =
+          "تمام. خدمة إصدار هوية لأول مرة.\nبدك تعرف السعر ولا المستندات المطلوبة؟";
+
+        updateContext(senderId, { lastBotMessage: message });
+
+        return res.json({
+          ok: true,
+          sessionId,
+          stage: "SERVICE",
+          message,
+        });
+      }
+      
+      updateContext(senderId, {
+        identityIssuanceStep: "HAS_PREVIOUS_ID",
+        stage: "SERVICE",
+      });
 
       const message =
         "تمام، بس قبل ما نكمل: هل كان عندك هوية من قبل؟ نعم أو لا.";

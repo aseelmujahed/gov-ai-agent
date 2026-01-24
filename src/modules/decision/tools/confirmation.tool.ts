@@ -36,8 +36,8 @@ export class ConfirmationTool extends BookingTool {
                 serviceName: undefined,
                 date: undefined,
                 time: undefined,
-                 confirmedAppointmentId: undefined, // ✅ مهم
-               lastBotMessage: "تمام، ألغينا الحجز. أي خدمة بدك تحجزها؟"
+                confirmedAppointmentId: undefined, 
+                lastBotMessage: "تمام، ألغينا الحجز. أي خدمة بدك تحجزها؟"
             });
 
             const message = "تمام، إلغينا الحجز. أي خدمة بدك تحجزها؟";
@@ -70,9 +70,6 @@ export class ConfirmationTool extends BookingTool {
                 },
                 context.authToken
             );
-
-            // 👈 هيك نطلع الـ id الصح
-            const appointmentId = result?.appointment?.id;
 
             updateContext(sessionId, {
                 stage: "DONE",
