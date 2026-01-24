@@ -30,16 +30,8 @@ servicesRouter.get('/', async (req, res, next) => {
       prisma.service.count({ where }),
       prisma.service.findMany({
         where,
-        select: {
-          id: true,
-          canonicalName: true,
-          description: true,
-          voiceText: true,
-          isActive: true,
-          price: true,
-          currency: true,
-          createdAt: true,
-          updatedAt: true
+        include: {
+          fees: true
         },
         orderBy: { createdAt: 'desc' },
         skip,
@@ -47,13 +39,18 @@ servicesRouter.get('/', async (req, res, next) => {
       })
     ]);
 
+    const servicesWithMeta = services.map((s) => ({
+      ...s,
+      hasMultipleFees: Array.isArray((s as any).fees) && (s as any).fees.length > 1
+    }));
+
     res.json({
       page,
       limit,
       total,
       totalPages: Math.ceil(total / limit),
       query,
-      services
+      services: servicesWithMeta
     });
   } catch (err) {
     next(err);

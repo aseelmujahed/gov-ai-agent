@@ -151,6 +151,42 @@ ${feesText}
     });
   }
 
+  // ----------------- Seed Service Fees (from root "service_fees") -----------------
+  const seedFeesRaw: any[] = Array.isArray(parsed?.service_fees) ? parsed.service_fees : [];
+  const seedFees = seedFeesRaw.filter((x) => x && typeof x === 'object');
+
+  console.log('Seeding service fees count:', seedFees.length);
+
+  // Reset fees then insert (no unique constraint, so we avoid duplicates by clearing)
+  await prisma.serviceFee.deleteMany({});
+
+  const feesToInsert = seedFees
+    .filter((f) => {
+      if (!f.service_id) {
+        console.warn('⚠️ Fee skipped (missing service_id):', f);
+        return false;
+      }
+      const ok = existingServiceIds.has(f.service_id);
+      if (!ok) {
+        console.warn('⚠️ Fee skipped (service not found):', f.service_id);
+      }
+      if (f.amount === undefined || f.amount === null) {
+        console.warn('⚠️ Fee skipped (missing amount):', f.service_id, f.description);
+        return false;
+      }
+      return true;
+    })
+    .map((f) => ({
+      serviceId: f.service_id,
+      description: f.description ?? null,
+      amount: f.amount,
+      currency: f.currency ?? 'JOD'
+    }));
+
+  if (feesToInsert.length) {
+    await prisma.serviceFee.createMany({ data: feesToInsert });
+  }
+
   console.log('🎉 Seed completed successfully');
 }
 
