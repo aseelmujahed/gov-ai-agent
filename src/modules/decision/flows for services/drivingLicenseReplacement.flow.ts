@@ -16,16 +16,26 @@ function isBookingRequested(ctx: any) {
 async function finalizeDrivingLicenseService(
   senderId: string,
   SERVICE_API_BASE_URL: string,
-  reasonLabel: "بدل فاقد" | "بدل تالف"
+  type: "LOST" | "DAMAGED"
 ) {
   const before = getContext(senderId);
   const bookingRequested = isBookingRequested(before);
 
-  const serviceId = "DRIVING_LICENSE_REPLACEMENT";
-  const serviceRes = await fetchServiceById(SERVICE_API_BASE_URL, serviceId);
-  const baseName =
-    serviceRes?.service?.canonicalName ?? "إصدار رخصة سائق بدل فاقد / تالف";
-  const serviceName = `${baseName} (${reasonLabel})`;
+  const serviceId =
+    type === "LOST"
+      ? "DRIVING_LICENSE_LOST"
+      : "DRIVING_LICENSE_DAMAGED";
+
+  const serviceRes = await fetchServiceById(
+    SERVICE_API_BASE_URL,
+    serviceId
+  );
+
+  const serviceName =
+    serviceRes?.service?.canonicalName ??
+    (type === "LOST"
+      ? "إصدار رخصة سائق بدل فاقد"
+      : "إصدار رخصة سائق بدل تالف");
 
   updateContext(senderId, {
     drivingLicenseStep: undefined,
@@ -144,7 +154,7 @@ export async function handleDrivingLicenseReplacementFlow(
   const response = await finalizeDrivingLicenseService(
     senderId,
     SERVICE_API_BASE_URL,
-    isLost ? "بدل فاقد" : "بدل تالف"
+    isLost ? "LOST" : "DAMAGED"
   );
 
   return { handled: true, response };
