@@ -73,6 +73,17 @@ function selectAgent(context: ConversationContext) {
   if (context.stage === "IDENTITY") {
     return null;
   }
+  // 🛑 CANCEL FLOW HAS PRIORITY
+  if (context.cancelFlow?.step === "CONFIRM_CANCEL") {
+    return cancelAgent;
+  }
+  if (
+    context.stage === "DATE" ||
+    context.stage === "TIME" ||
+    context.stage === "CONFIRM"
+  ) {
+    return bookingAgent;
+  }
 
   // 1️⃣ Inquiry continuation
   if (
@@ -106,18 +117,19 @@ function selectAgent(context: ConversationContext) {
     return bookingAgent;
   }
 
-  // 5️⃣ Inquiry (only if intent is INQUIRY or UNKNOWN)
+  // 5️⃣ Inquiry (ONLY in SERVICE)
   if (
-    context.intent === "INQUIRY" ||
-    context.intent === "UNKNOWN" ||
-    !context.intent
+    context.stage === "SERVICE" &&
+    (
+      context.intent === "INQUIRY" ||
+      context.intent === "UNKNOWN" ||
+      !context.intent
+    )
   ) {
     return inquiryAgent;
   }
-
   return null;
 }
-
 router.post("/auth/sync", async (req, res) => {
   const { sessionId, authToken } = req.body;
 
@@ -267,7 +279,6 @@ router.post("/auth/sync", async (req, res) => {
 
 router.post("/next", async (req, res) => {
   try {
-    const rawSenderId = req.body.senderId ?? "default-user";
     const { text } = req.body;
     if (!req.body.sessionId || typeof req.body.sessionId !== "string") {
       return res.status(400).json({
@@ -277,8 +288,6 @@ router.post("/next", async (req, res) => {
     }
 
     const sessionId = req.body.sessionId.trim();
-
-    // ✅ Use sessionId as the conversation key everywhere 
     const senderId = sessionId;
     let context = getContext(senderId);
 
@@ -334,16 +343,101 @@ router.post("/next", async (req, res) => {
         sessionId
       });
     }
+    // 🧠 SERVICE INFERENCE (BEFORE INTENT & AUTH DECISIONS)
+    if (
+      !context.serviceId &&
+      context.stage === "SERVICE" &&
+      !text.includes("كم") &&
+      !text.includes("قديش") &&
+      !text.includes("السعر") &&
+      !text.includes("رسوم")
+    ) {
+      const textNormalized = text.replace(/\s+/g, " ").trim();
+
+      const serviceMap = [
+        { keywords: ["شهادة وفاة"], id: "DEATH_CERTIFICATE", name: "إصدار شهادة وفاة" },
+        { keywords: ["شهادة ميلاد"], id: "BIRTH_CERTIFICATE", name: "إصدار شهادة ميلاد برسوم" },
+        { keywords: ["شهادة", "قيد"], id: "CERTIFICATES", name: "إصدار شهادة" },
+        { keywords: ["رخصة", "سواقة"], id: "DRIVING_LICENSE", name: "استبدال رخصة قيادة" },
+      ];
+
+      const matchedService = serviceMap.find(s =>
+        s.keywords.some(k => textNormalized.includes(k))
+      );
+
+      if (matchedService) {
+        updateContext(senderId, {
+          serviceId: matchedService.id,
+          serviceName: matchedService.name,
+        });
+        context = getContext(senderId); // ⬅️ مهم جدًا
+
+        console.log("🧠 SERVICE INFERRED", matchedService);
+
+      }
+    }
+    // 🧠 INQUIRY INFERENCE (PRICE / DOCUMENTS)
+    if (context.stage === "SERVICE" && context.serviceId && !context.inquiryType) {
+      const inquiryText = text.toLowerCase();
+
+      if (
+        inquiryText.includes("كم") ||
+        inquiryText.includes("قديش") ||
+        inquiryText.includes("السعر") ||
+        inquiryText.includes("رسوم")
+      ) {
+        updateContext(senderId, {
+          inquiryType: "PRICE",
+          inquiryMode: "NONE",
+        });
+
+        context = getContext(senderId);
+        console.log("🧠 INQUIRY INFERRED: PRICE");
+      }
+
+      if (
+        inquiryText.includes("مستندات") ||
+        inquiryText.includes("أوراق") ||
+        inquiryText.includes("شو لازم") ||
+        inquiryText.includes("شو بدي أجيب")
+      ) {
+        updateContext(senderId, {
+          inquiryType: "DOCUMENTS",
+          inquiryMode: "NONE",
+        });
+
+        context = getContext(senderId);
+        console.log("🧠 INQUIRY INFERRED: DOCUMENTS");
+      }
+    }
     // 🔹 INTENT PARSING — SINGLE SOURCE OF TRUTH
-    let intentResult;
     try {
       function shouldParseIntent(ctx: ConversationContext) {
         if (ctx.stage === "IDENTITY") return false;
         if (ctx.afterIdentity === "BOOK_APPOINTMENT") return false;
         if (ctx.modifyFlow?.step) return false;
         if (ctx.cancelFlow?.step) return false;
+        if (ctx.inquiryType) return false;
         if (ctx.inquiryMode === "WAITING_FOR_TYPE") return false;
         return true;
+      }
+      // 🛑 HARD INQUIRY OVERRIDE (BEFORE INTENT)
+      if (
+        context.stage === "SERVICE" &&
+        (
+          text.includes("كم") ||
+          text.includes("قديش") ||
+          text.includes("السعر") ||
+          text.includes("رسوم")
+        )
+      ) {
+        updateContext(senderId, {
+          inquiryType: "PRICE",
+          inquiryMode: "NONE",
+        });
+
+        context = getContext(senderId);
+        console.log("🧠 HARD INQUIRY OVERRIDE: PRICE");
       }
 
       if (shouldParseIntent(context)) {
@@ -365,9 +459,11 @@ router.post("/next", async (req, res) => {
     }
 
     // 🔴 BOOKING intent without auth → force IDENTITY
+    // ✅ ONLY if there is NO inquiry
     if (
       context.intent === "BOOK_APPOINTMENT" &&
-      !context.authToken
+      !context.authToken &&
+      !context.inquiryType
     ) {
       updateContext(senderId, {
         stage: "IDENTITY",
@@ -388,7 +484,6 @@ router.post("/next", async (req, res) => {
       });
     }
 
-    // 🔹 ENTRY POINT: Identity Issuance Inquiry (no auth)
     if (
       context.stage === "SERVICE" &&
       !context.identityIssuanceStep &&
@@ -398,10 +493,80 @@ router.post("/next", async (req, res) => {
         text.includes("اصدار هوية")
       )
     ) {
-      updateContext(senderId, {
-        identityIssuanceStep: "HAS_PREVIOUS_ID",
-        stage: "SERVICE",
-      });
+      const normalizedText = text
+  .replace(/[أإآ]/g, "ا")
+  .replace(/ة/g, "ه")
+  .replace(/\s+/g, " ")
+  .trim();
+const firstTimePatterns = [
+  "اول مرة",
+  "لاول مرة",
+  "اول مره",
+  "لاول مره",
+];
+
+const isFirstTime = firstTimePatterns.some(p =>
+  normalizedText.includes(p)
+);
+
+
+if (isFirstTime) {
+  const isBooking =
+    context.intent === "BOOK_APPOINTMENT" ||
+    context.afterIdentity === "BOOK_APPOINTMENT";
+
+  if (isBooking) {
+    // 🟢 حجز موعد
+    updateContext(senderId, {
+      identityIssuanceStep: undefined,
+      serviceId: "ISSUE_ID_FIRST_TIME",
+      serviceName: "إصدار هوية لأول مرة",
+      stage: "DATE",
+      inquiryMode: "NONE",
+    });
+
+    const message =
+      "تمام. خدمة إصدار هوية لأول مرة.\nاحكيلي تاريخ الموعد؟ (اليوم والشهر)";
+
+    updateContext(senderId, { lastBotMessage: message });
+
+    return res.json({
+      ok: true,
+      sessionId,
+      stage: "DATE",
+      message,
+    });
+  }
+
+  // 🔵 استفسار (سعر / مستندات)
+  updateContext(senderId, {
+    identityIssuanceStep: undefined,
+    serviceId: "ISSUE_ID_FIRST_TIME",
+    serviceName: "إصدار هوية لأول مرة",
+    stage: "SERVICE",
+    inquiryMode: "WAITING_FOR_TYPE",
+  });
+
+  const message =
+    "تمام. خدمة إصدار هوية لأول مرة.\nبدك تعرف السعر ولا المستندات المطلوبة؟";
+
+  updateContext(senderId, { lastBotMessage: message });
+
+  return res.json({
+    ok: true,
+    sessionId,
+    stage: "SERVICE",
+    message,
+  });
+}
+
+
+// fallback: اسأل السؤال المعتاد
+updateContext(senderId, {
+  identityIssuanceStep: "HAS_PREVIOUS_ID",
+  stage: "SERVICE",
+});
+
 
       const message =
         "تمام، بس قبل ما نكمل: هل كان عندك هوية من قبل؟ نعم أو لا.";
@@ -475,7 +640,109 @@ router.post("/next", async (req, res) => {
         audioBase64: audio.toString("base64"),
       });
     }
+    // 🧠 Inquiry interrupt during booking stages (FINAL & WORKING)
+    if (
+      (context.stage === "DATE" || context.stage === "TIME") &&
+      (
+        text.includes("مستندات") ||
+        text.includes("أوراق") ||
+        text.includes("شو لازم") ||
+        text.includes("شو بدي أجيب") ||
+        text.includes("كم") ||
+        text.includes("السعر")
+      )
+    ) {
+      const resumeStage = context.stage;
 
+      updateContext(senderId, {
+        stage: "SERVICE",
+        inquiryType: text.includes("كم") || text.includes("السعر")
+          ? "PRICE"
+          : "DOCUMENTS",
+        inquiryMode: "NONE"
+      });
+
+      const inquiryResponse = await inquiryAgent.processMessage(senderId, text);
+
+      updateContext(senderId, { stage: resumeStage });
+
+      const resumeText =
+        resumeStage === "TIME"
+          ? "\n\nخلينا نكمل الحجز — إيش الساعة المناسبة؟"
+          : "\n\nخلينا نكمل الحجز — أي تاريخ بناسبك؟";
+
+      const finalMessage = inquiryResponse.message + resumeText;
+
+      updateContext(senderId, { lastBotMessage: finalMessage });
+
+      const audio = await textToSpeech(finalMessage);
+
+      return res.json({
+        ok: true,
+        sessionId,
+        stage: resumeStage,
+        message: finalMessage,
+        audioBase64: audio.toString("base64")
+      });
+    }
+    // 🛑 GLOBAL CANCEL — ALWAYS PRIORITY
+    if (
+      context.stage !== "IDENTITY" &&
+      (
+        text.includes("ألغي") ||
+        text.includes("ألغيه") ||
+        text.includes("الغاء") ||
+        text.includes("خلص") ||
+        text.includes("مش بدي")
+      )
+    ) {
+      console.log("🛑 GLOBAL CANCEL TRIGGERED");
+
+      // 🧠 إذا ما في موعد مؤكد → إلغاء العملية فقط
+      if (!context.confirmedAppointmentId) {
+        updateContext(senderId, {
+          stage: "SERVICE",
+          serviceId: undefined,
+          serviceName: undefined,
+          date: undefined,
+          time: undefined,
+          inquiryType: undefined,
+          inquiryMode: "NONE",
+          intent: undefined,
+          cancelFlow: undefined
+        });
+
+        const message = "تمام، ألغينا العملية. إذا حابة نبدأ من جديد احكيلي.";
+        updateContext(senderId, { lastBotMessage: message });
+
+        const audio = await textToSpeech(message);
+        return res.json({
+          ok: true,
+          sessionId,
+          stage: "SERVICE",
+          message,
+          audioBase64: audio.toString("base64")
+        });
+      }
+
+      // ✅ إذا في موعد فعلي → إلغاء الموعد
+      updateContext(senderId, {
+        stage: "SERVICE",
+        cancelFlow: { step: "CONFIRM_CANCEL" }
+      });
+
+      const message = "تمام، بدك نلغي الموعد الحالي؟";
+      updateContext(senderId, { lastBotMessage: message });
+
+      const audio = await textToSpeech(message);
+      return res.json({
+        ok: true,
+        sessionId,
+        stage: "SERVICE",
+        message,
+        audioBase64: audio.toString("base64")
+      });
+    }
     // 3) Delegate to appropriate agent
     const selectedAgent = selectAgent(context);
     if (selectedAgent) {

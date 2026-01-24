@@ -11,6 +11,20 @@ export async function handleServiceInquiry(
 ): Promise<{ handled: boolean; response?: any }> {
   let context = getContext(senderId);
 
+  // 🧠 MULTI-INTENT DECISION GATE
+  if (context.stage === "SERVICE") {
+    const inquiry = parseInquiryType(text);
+
+    if (inquiry && context.serviceId) {
+      updateContext(senderId, {
+        inquiryType: inquiry,
+        inquiryMode: "NONE",
+      });
+
+      context = getContext(senderId);
+    }
+  }
+
   // 1️⃣ Waiting for inquiry type (price / documents)
   if (
     context.stage === "SERVICE" &&
@@ -76,7 +90,7 @@ export async function handleServiceInquiry(
 
       updateContext(senderId, {
         inquiryType: undefined,
-          inquiryMode: "NONE",
+        inquiryMode: "NONE",
         bookingPrompt: "WAITING_CONFIRM",
       });
 
@@ -107,7 +121,7 @@ export async function handleServiceInquiry(
 
       updateContext(senderId, {
         inquiryType: undefined,
-          inquiryMode: "NONE",
+        inquiryMode: "NONE",
         bookingPrompt: "WAITING_CONFIRM",
       });
 
@@ -128,13 +142,22 @@ export async function handleServiceInquiry(
     }
   }
 
+  // // 🚫 Inquiry has priority over booking
+  // if (context.stage === "SERVICE" && context.inquiryType) {
+  //   // let handleServiceInquiry answer it
+  //   return { handled: false };
+  // }
+  if (context.stage === "SERVICE" && context.inquiryType) {
+    return { handled: true };
+  }
+
   // 3️⃣ Confirm booking after inquiry
   if (
     context.stage === "SERVICE" &&
-context.serviceId &&
-(context.inquiryMode === "NONE" || !context.inquiryMode) &&  // ✅ هنا
-!context.inquiryType &&
-context.bookingPrompt === "WAITING_CONFIRM"
+    context.serviceId &&
+    (context.inquiryMode === "NONE" || !context.inquiryMode) &&  // ✅ هنا
+    !context.inquiryType &&
+    context.bookingPrompt === "WAITING_CONFIRM"
 
   ) {
     const confirm = parseConfirmation(text);
@@ -142,7 +165,7 @@ context.bookingPrompt === "WAITING_CONFIRM"
 
     if (confirm === "YES") {
       console.log("Confirmation YES - checking authentication");
-      
+
       // If user is not authenticated, start identity verification flow
       if (!context.authToken) {
         updateContext(senderId, {
@@ -151,7 +174,7 @@ context.bookingPrompt === "WAITING_CONFIRM"
           bookingPrompt: undefined,
         });
 
-      const message = "لحجز موعد بدنا نتحقق من هويتك.إحكيلي رقم هويتك.";
+        const message = "لحجز موعد بدنا نتحقق من هويتك.إحكيلي رقم هويتك.";
         updateContext(senderId, {
           lastBotMessage: message,
         });
@@ -165,12 +188,12 @@ context.bookingPrompt === "WAITING_CONFIRM"
           },
         };
       }
-      
+
       // User is authenticated - proceed to date selection
       console.log("User authenticated - moving to DATE stage");
-      updateContext(senderId, { 
+      updateContext(senderId, {
         stage: "DATE",
-        bookingPrompt: undefined 
+        bookingPrompt: undefined
       });
 
       const message = `تمام، بدنا نحجز موعد لخدمة "${context.serviceName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`;
@@ -191,10 +214,11 @@ context.bookingPrompt === "WAITING_CONFIRM"
 
     if (confirm === "NO") {
       console.log("Confirmation NO");
-      updateContext(senderId, { 
-        bookingPrompt: undefined 
+      updateContext(senderId, {
+        bookingPrompt: undefined,
+        inquiryMode: undefined
       });
-      
+
       const message = "تمام، إذا بدك أي استفسار ثاني احكيلي.";
 
       updateContext(senderId, {
@@ -210,7 +234,7 @@ context.bookingPrompt === "WAITING_CONFIRM"
         },
       };
     }
-    
+
     console.log("Confirmation not recognized, returning handled: false");
   }
 

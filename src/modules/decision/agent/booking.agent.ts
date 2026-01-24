@@ -86,7 +86,8 @@ export class BookingAgent {
         if (!context.serviceId) {
           return "SELECT_SERVICE";
         }
-        return "PARSE_DATE";
+        return "RESPOND_MESSAGE";
+
       case "DATE":
         return "PARSE_DATE";
 
@@ -118,6 +119,22 @@ export class BookingAgent {
       HANDLE_SPECIAL_SERVICE: null,
       RESPOND_MESSAGE: null,
     };
+    if (action === "RESPOND_MESSAGE" && context.stage === "SERVICE" && context.serviceId) {
+      updateContext(sessionId, { stage: "DATE" });
+
+      const message = `احكيلي التاريخ (اليوم والشهر) لحجز خدمة ${context.serviceName}`;
+      const audio = await textToSpeech(message);
+
+      return {
+        success: true,
+        response: {
+          message,
+          stage: "DATE",
+          audioBase64: audio.toString("base64")
+        }
+      };
+    }
+
 
     if (action === "HANDLE_SPECIAL_SERVICE") {
       for (const tool of this.tools) {

@@ -7,14 +7,13 @@ export class DateParsingTool extends BookingTool {
   name = "DateParsingTool";
 
   canHandle(context: ConversationContext, text: string): boolean {
-    return context.stage === "DATE" || (context.stage === "SERVICE" && !!context.serviceId);
-  }
-
+  return context.stage === "DATE";
+}
   async execute(context: ConversationContext, text: string, sessionId: string): Promise<ToolResult> {
     const parsedDate = parseDateFromText(text);
 
     if (!parsedDate) {
-      const message = "عذراً، ما فهمت التاريخ. ممكن تكتبه بشكل أوضح؟ (مثال: غداً أو 15/1/2025)";
+      const message = "عذراً، ما فهمت التاريخ. ممكن تكتبه بشكل أوضح؟ (مثال: 15/1)";
       updateContext(sessionId, { lastBotMessage: message });
       const audio = await textToSpeech(message);
       return {

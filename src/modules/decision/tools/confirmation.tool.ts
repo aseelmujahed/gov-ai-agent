@@ -36,7 +36,8 @@ export class ConfirmationTool extends BookingTool {
                 serviceName: undefined,
                 date: undefined,
                 time: undefined,
-                lastBotMessage: "تمام، إلغينا الحجز. أي خدمة بدك تحجزها؟"
+                 confirmedAppointmentId: undefined, // ✅ مهم
+               lastBotMessage: "تمام، ألغينا الحجز. أي خدمة بدك تحجزها؟"
             });
 
             const message = "تمام، إلغينا الحجز. أي خدمة بدك تحجزها؟";
@@ -75,14 +76,10 @@ export class ConfirmationTool extends BookingTool {
 
             updateContext(sessionId, {
                 stage: "DONE",
-                lastBotMessage: appointmentId
-                    ? `تمام، تم الحجز بنجاح! رقم الموعد: ${appointmentId}`
-                    : "تمام، تم الحجز بنجاح!"
+                lastBotMessage: "تم الحجز بنجاح!"
             });
 
-            const message = appointmentId
-                ? `تمام، تم الحجز بنجاح! رقم الموعد: ${appointmentId}`
-                : "تمام، تم الحجز بنجاح!";
+            const message = "تم الحجز بنجاح!";
 
             const audio = await textToSpeech(message);
 

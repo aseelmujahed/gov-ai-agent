@@ -74,6 +74,8 @@ export type ConversationContext = {
   // ===== Booking =====
   date?: string;
   time?: string;
+    // ✅ set ONLY after appointment is successfully created
+  confirmedAppointmentId?: string;
 
   inquiryMode?: InquiryMode;
   inquiryType?: InquiryType;
