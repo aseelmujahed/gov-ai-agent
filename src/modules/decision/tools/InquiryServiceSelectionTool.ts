@@ -6,18 +6,26 @@ import { semanticSearchServices } from "../../semantic/semanticSearch";
 import { FetchServiceInfoTool } from "./fetch.service.info.tool";
 
 function inferInquiryType(text: string): "PRICE" | "DOCUMENTS" | null {
-    if (
-        text.includes("مستند") ||
-        text.includes("اوراق") ||
-        text.includes("وثائق")
+const normalized = text.replace(/\s+/g, " ").trim();
+
+
+if (
+normalized.includes("مستند") ||
+normalized.includes("اوراق") ||
+normalized.includes("أوراق") ||
+normalized.includes("وثائق") ||
+normalized.includes("شو لازم") ||
+normalized.includes("شو بدي اجيب") ||
+normalized.includes("المطلوبة")
     ) {
         return "DOCUMENTS";
     }
 
     if (
-        text.includes("سعر") ||
-        text.includes("رسوم") ||
-        text.includes("كم")
+      normalized.includes("سعر") ||
+normalized.includes("رسوم") ||
+normalized.includes("كم") ||
+normalized.includes("قديش")
     ) {
         return "PRICE";
     }
@@ -32,7 +40,7 @@ export class InquiryServiceSelectionTool extends InquiryTool {
         return (
             context.stage === "SERVICE" &&
             !context.serviceId &&
-            context.inquiryMode !== "WAITING_FOR_TYPE"
+            context.inquiryMode !== "WAITING_FOR_TYPE"&& !context.deathStep // 🔥 امنعيه إذا فلو وفاة شغّال 
         );
     }
 
