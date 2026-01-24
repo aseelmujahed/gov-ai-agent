@@ -12,7 +12,15 @@ export class FetchAppointmentsCancelTool extends CancelTool {
   name = "FetchAppointmentsCancelTool";
 
   canHandle(context: ConversationContext, text: string): boolean {
-    return !context.cancelFlow && context.afterIdentity === "CANCEL_APPOINTMENT";
+    // Handle when cancelFlow is just initialized (step: "ASK_WHICH_APPOINTMENT" with no appointments loaded yet)
+    // OR when coming from afterIdentity flow
+    return (
+      !context.appointments &&
+      (
+        context.cancelFlow?.step === "ASK_WHICH_APPOINTMENT" ||
+        (!context.cancelFlow && context.afterIdentity === "CANCEL_APPOINTMENT")
+      )
+    );
   }
 
   async execute(context: ConversationContext, text: string, sessionId: string): Promise<CancelToolResult> {

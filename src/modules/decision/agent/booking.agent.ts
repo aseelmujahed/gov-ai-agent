@@ -94,8 +94,14 @@ export class BookingAgent {
       case "TIME":
         return "PARSE_TIME";
 
+      // case "CONFIRM":
+      //   return "CONFIRM_BOOKING";
       case "CONFIRM":
-        return "CONFIRM_BOOKING";
+  // 🛑 إذا نحن في تعديل موعد → لا تنشئ موعد جديد
+  if (context.modifyFlow) {
+    return "HANDLE_SPECIAL_SERVICE";
+  }
+  return "CONFIRM_BOOKING";
 
       default:
         return "RESPOND_MESSAGE";

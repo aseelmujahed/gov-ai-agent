@@ -72,7 +72,11 @@ export class ConfirmAndExecuteCancelTool extends CancelTool {
         };
       }
 
-      updateContext(sessionId, { cancelFlow: undefined, stage: "SERVICE" });
+      updateContext(sessionId, {
+        cancelFlow: undefined,
+        stage: "SERVICE",
+        confirmedAppointmentId: undefined // Clear the confirmed appointment if it was canceled
+      });
 
       const message = "تم إلغاء الموعد بنجاح.";
       updateContext(sessionId, { lastBotMessage: message });

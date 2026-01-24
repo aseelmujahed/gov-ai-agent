@@ -40,7 +40,7 @@ export class ConfirmationTool extends BookingTool {
                 lastBotMessage: "تمام، ألغينا الحجز. أي خدمة بدك تحجزها؟"
             });
 
-            const message = "تمام، إلغينا الحجز. أي خدمة بدك تحجزها؟";
+            const message = "تمام، ألغينا الحجز. أي خدمة بدك تحجزها؟";
             const audio = await textToSpeech(message);
             return {
                 success: true,
@@ -62,7 +62,7 @@ export class ConfirmationTool extends BookingTool {
             const [hours, minutes] = context.time.split(':').map(Number);
             appointmentDate.setHours(hours, minutes, 0, 0);
 
-            const result = await createAppointment(
+            const appointment  = await createAppointment(
                 "http://localhost:4000",
                 {
                     serviceId: context.serviceId,
@@ -70,9 +70,12 @@ export class ConfirmationTool extends BookingTool {
                 },
                 context.authToken
             );
+            
+            const tempAppointmentId = `${context.serviceId}_${context.date}_${context.time}`;
 
             updateContext(sessionId, {
                 stage: "DONE",
+                 confirmedAppointmentId: tempAppointmentId, // ⬅️ هاي المفتاح!
                 lastBotMessage: "تم الحجز بنجاح!"
             });
 
@@ -90,18 +93,38 @@ export class ConfirmationTool extends BookingTool {
                 }
             };
         } catch (error) {
-            console.error("Appointment creation failed:", error);
-            const message = "عذراً، حدث خطأ في إنشاء الموعد. يرجى المحاولة مرة أخرى.";
-            updateContext(sessionId, { lastBotMessage: message });
-            const audio = await textToSpeech(message);
-            return {
-                success: true,
-                response: {
-                    message,
-                    stage: "CONFIRM",
-                    audioBase64: audio.toString("base64")
-                }
-            };
+    console.error("Appointment creation failed:", error);
+    
+    // فحص إذا كان خطأ Duplicate (409)
+    const is409 = (error as any)?.status === 409;
+    const isDuplicate = is409 || 
+                       (error instanceof Error && 
+                        (error.message.includes("DUPLICATE") || 
+                         error.message.includes("موعد قادم")));
+    
+    const message = isDuplicate
+        ? `عذراً، لديك موعد قادم لخدمة ${context.serviceName || "هذه الخدمة"} بالفعل. لا يمكنك حجز موعد آخر.`
+        : "عذراً، حدث خطأ في إنشاء الموعد. يرجى المحاولة مرة أخرى.";
+    
+    updateContext(sessionId, { 
+        lastBotMessage: message,
+        stage: "SERVICE", // نرجع للـ SERVICE بدل CONFIRM
+        serviceId: undefined,
+        serviceName: undefined,
+        date: undefined,
+        time: undefined,
+         confirmedAppointmentId: undefined
+    });
+    
+    const audio = await textToSpeech(message);
+    return {
+        success: true,
+        response: {
+            message,
+            stage: "SERVICE", // مش CONFIRM
+            audioBase64: audio.toString("base64")
         }
+    };
+}
     }
 }

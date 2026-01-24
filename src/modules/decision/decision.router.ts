@@ -73,6 +73,10 @@ function selectAgent(context: ConversationContext) {
   if (context.stage === "IDENTITY") {
     return null;
   }
+  // 🟢 MODIFY FLOW HAS ABSOLUTE PRIORITY
+if (context.modifyFlow) {
+return modifyAgent;
+}
   // 🛑 CANCEL FLOW HAS PRIORITY
   if (context.cancelFlow?.step === "CONFIRM_CANCEL") {
     return cancelAgent;
@@ -324,6 +328,28 @@ router.post("/next", async (req, res) => {
       return res.json({ ok: true, stage: context.stage ?? "SERVICE", message, sessionId });
     }
 
+    // 1.5) 🎯 AFTER BOOKING COMPLETION - Allow new intent (cancel or book another)
+    if (context.stage === "DONE" && context.confirmedAppointmentId) {
+      console.log("🎯 [POST-BOOKING] Booking completed, resetting for next action", {
+        sessionId,
+        confirmedAppointmentId: context.confirmedAppointmentId,
+        inputText: text
+      });
+
+      // Reset booking-specific fields to allow new intent flow
+      updateContext(senderId, {
+        stage: "SERVICE",
+        serviceId: undefined,
+        serviceName: undefined,
+        date: undefined,
+        time: undefined,
+        afterIdentity: undefined, // ✅ Clear afterIdentity to allow intent parsing
+        // Keep confirmedAppointmentId to indicate there's an active appointment
+      });
+
+      context = getContext(senderId); // Refresh context
+    }
+
     // 2) IDENTITY FLOW HAS ABSOLUTE PRIORITY - bypass agents completely
     if (context.stage === "IDENTITY") {
       console.log("🔐 [IDENTITY PRIORITY] Handling identity flow directly", {
@@ -506,22 +532,57 @@ router.post("/next", async (req, res) => {
       const isFirstTime = firstTimePatterns.some(p =>
         normalizedText.includes(p)
       );
-
-
       if (isFirstTime) {
-        const isBooking =
-          context.intent === "BOOK_APPOINTMENT" ||
-          context.afterIdentity === "BOOK_APPOINTMENT";
+    const isBooking =
+      context.intent === "BOOK_APPOINTMENT" ||
+      context.afterIdentity === "BOOK_APPOINTMENT";
 
-        if (isBooking) {
-          // 🟢 حجز موعد
-          updateContext(senderId, {
-            identityIssuanceStep: undefined,
-            serviceId: "ISSUE_ID_FIRST_TIME",
-            serviceName: "إصدار هوية لأول مرة",
-            stage: "DATE",
-            inquiryMode: "NONE",
-          });
+    if (isBooking) {
+      // ✅ فحص مسبق: هل عنده موعد قادم؟
+      if (context.authToken) {
+        try {
+          const { hasUpcomingAppointmentForService } = await import("./appointments.client");
+          
+          const check = await hasUpcomingAppointmentForService(
+            SERVICE_API_BASE_URL,
+            "ISSUE_ID_FIRST_TIME",
+            context.authToken
+          );
+
+          if (check.exists) {
+            // 🛑 عنده موعد مسبق
+            const message = "عذراً، لديك موعد قادم لخدمة إصدار هوية لأول مرة بالفعل. لا يمكنك حجز موعد آخر.";
+            
+            updateContext(senderId, {
+              identityIssuanceStep: undefined,
+              stage: "SERVICE",
+              lastBotMessage: message
+            });
+
+            const audio = await textToSpeech(message);
+
+            return res.json({
+              ok: true,
+              sessionId,
+              stage: "SERVICE",
+              message,
+              audioBase64: audio.toString("base64")
+            });
+          }
+        } catch (error) {
+          console.error("❌ [DUPLICATE CHECK] Error:", error);
+          // نكمل عادي إذا في خطأ
+        }
+      }
+
+      // 🟢 حجز موعد (ما في duplicate)
+      updateContext(senderId, {
+        identityIssuanceStep: undefined,
+        serviceId: "ISSUE_ID_FIRST_TIME",
+        serviceName: "إصدار هوية لأول مرة",
+        stage: "DATE",
+        inquiryMode: "NONE",
+      });
 
           const message =
             "تمام. خدمة إصدار هوية لأول مرة.\nاحكيلي تاريخ الموعد؟ (اليوم والشهر)";
@@ -635,6 +696,28 @@ router.post("/next", async (req, res) => {
         audioBase64: audio.toString("base64"),
       });
     }
+
+    // 🎯 CANCEL with auth → Initialize cancel flow
+    if (
+      context.intent === "CANCEL_APPOINTMENT" &&
+      context.authToken &&
+      !context.cancelFlow
+    ) {
+      console.log("🎯 [CANCEL INTENT] Initializing cancel flow", {
+        sessionId,
+        intent: context.intent,
+        hasAuth: !!context.authToken
+      });
+
+      updateContext(senderId, {
+        cancelFlow: {
+          step: "ASK_WHICH_APPOINTMENT"
+        }
+      });
+
+      context = getContext(senderId); // Refresh context
+    }
+
     // 🧠 Inquiry interrupt during booking stages (FINAL & WORKING)
     if (
       (context.stage === "DATE" || context.stage === "TIME") &&
@@ -740,6 +823,55 @@ router.post("/next", async (req, res) => {
     }
     // 3) Delegate to appropriate agent
     const selectedAgent = selectAgent(context);
+    if (
+  context.stage === "SERVICE" &&
+  context.serviceId &&
+  context.authToken &&
+  (context.intent === "BOOK_APPOINTMENT" || context.afterIdentity === "BOOK_APPOINTMENT") &&
+  !context.inquiryType // ما نفحص إذا كان استفسار
+) {
+  try {
+    const { hasUpcomingAppointmentForService } = await import("./appointments.client");
+    
+    const check = await hasUpcomingAppointmentForService(
+      SERVICE_API_BASE_URL,
+      context.serviceId,
+      context.authToken
+    );
+
+    if (check.exists) {
+      // 🛑 عند اليوزر موعد مسبق - نمنع الحجز
+      const serviceName = check.serviceName || context.serviceName || "هذه الخدمة";
+      const message = `عذراً، لديك موعد قادم لخدمة ${serviceName} بالفعل. لا يمكنك حجز موعد آخر لنفس الخدمة.`;
+      
+      updateContext(senderId, {
+        stage: "SERVICE",
+        serviceId: undefined,
+        serviceName: undefined,
+        date: undefined,
+        time: undefined,
+        lastBotMessage: message
+      });
+
+      const audio = await textToSpeech(message);
+
+      return res.json({
+        ok: true,
+        sessionId,
+        stage: "SERVICE",
+        message,
+        audioBase64: audio.toString("base64")
+      });
+    }
+
+    // ✅ ما في موعد مسبق - نكمل عادي
+    console.log("✅ [DUPLICATE CHECK] No existing appointment, proceeding with booking");
+
+  } catch (error) {
+    console.error("❌ [DUPLICATE CHECK] Error:", error);
+    // نكمّل عادي إذا في خطأ بالفحص (ما نمنع الحجز)
+  }
+}
     if (selectedAgent) {
       console.log("🤖 [AGENT DELEGATION] BEFORE", {
         sessionId,
