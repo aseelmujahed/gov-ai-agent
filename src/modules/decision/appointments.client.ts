@@ -1,8 +1,3 @@
-type CreateAppointmentInput = {
-  serviceId: string;
-  date: string; // ISO
-};
-
 type UpcomingAppointment = {
   serviceId: string;
   status: string;
@@ -26,7 +21,7 @@ export async function hasUpcomingAppointmentForService(
 
   const text = await res.text();
   let data: any = null;
-  try { data = text ? JSON.parse(text) : null; } catch {}
+  try { data = text ? JSON.parse(text) : null; } catch { }
 
   if (!res.ok) {
     const err: any = new Error(data?.message || `HTTP ${res.status}`);
@@ -35,8 +30,13 @@ export async function hasUpcomingAppointmentForService(
     throw err;
   }
 
-const upcoming: UpcomingAppointment[] = Array.isArray(data?.upcoming) ? data.upcoming : [];
+  const upcoming: UpcomingAppointment[] = Array.isArray(data?.upcoming) ? data.upcoming : [];
 
+  // 🧪 DEBUG: show what we're checking against
+  console.debug("🧪 [UPCOMING CHECK]", {
+    lookingFor: serviceId,
+    upcoming: upcoming.map(a => a.serviceId),
+  });
   const match = upcoming.find((appt: any) => appt?.serviceId === serviceId);
 
   return match
@@ -57,7 +57,7 @@ export async function createAppointment(baseUrl: string, body: any, token: strin
 
   const text = await res.text();
   let data: any = null;
-  try { data = text ? JSON.parse(text) : null; } catch {}
+  try { data = text ? JSON.parse(text) : null; } catch { }
 
   if (!res.ok) {
     const err: any = new Error(data?.message || `HTTP ${res.status}`);

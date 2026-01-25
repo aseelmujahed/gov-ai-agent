@@ -2,6 +2,7 @@ import { getContext, updateContext } from "../conversation.state";
 import { detectIdentityIssuanceReason } from "../identityIssuance.matcher";
 import { fetchServiceById } from "../service.api";
 import { textToSpeech } from "../../../voice/textToSpeech";
+import { hasUpcomingAppointmentForService } from "../appointments.client";
 
 // Helper: unified response with audio
 async function respond(
@@ -25,7 +26,7 @@ async function respond(
   };
 }
 
-//   Main Flow
+// Main Flow
 export async function handleIdentityIssuanceFlow(
   senderId: string,
   text: string,
@@ -121,6 +122,28 @@ export async function handleIdentityIssuanceFlow(
     if (isNo) {
       const booking = isBookingFlow(context);
 
+      if (booking && context.authToken) {
+        const check = await hasUpcomingAppointmentForService(
+          SERVICE_API_BASE_URL,
+          "ISSUE_ID_FIRST_TIME",
+          context.authToken
+        );
+
+        if (check.exists) {
+          console.debug("⛔ [IDENTITY BOOKING BLOCKED] upcoming appointment exists");
+
+          return await respond(
+            senderId,
+            "SERVICE",
+            "لديك موعد قادم لهذه الخدمة بالفعل، ولا يمكنك الحجز مرة أخرى."
+          );
+        }
+      } else {
+        console.debug("⚠️ [IDENTITY BOOKING CHECK] skipped", {
+          reason: !booking ? "not booking flow" : "missing auth token",
+        });
+      }
+
       updateContext(senderId, {
         identityIssuanceStep: undefined,
         serviceId: "ISSUE_ID_FIRST_TIME",
@@ -178,6 +201,27 @@ export async function handleIdentityIssuanceFlow(
     }
 
     const booking = isBookingFlow(context);
+    if (booking && context.authToken) {
+      const check = await hasUpcomingAppointmentForService(
+        SERVICE_API_BASE_URL,
+        serviceId,
+        context.authToken
+      );
+
+      if (check.exists) {
+        console.debug("⛔ [IDENTITY BOOKING BLOCKED] upcoming appointment exists");
+
+        return await respond(
+          senderId,
+          "SERVICE",
+          "لديك موعد قادم لهذه الخدمة بالفعل، ولا يمكنك الحجز مرة أخرى."
+        );
+      }
+    } else {
+      console.debug("⚠️ [IDENTITY BOOKING CHECK] skipped", {
+        reason: !booking ? "not booking flow" : "missing auth token",
+      });
+    }
 
     updateContext(senderId, {
       identityIssuanceStep: undefined,
@@ -210,6 +254,31 @@ export async function handleIdentityIssuanceFlow(
 
   if (!context.identityIssuanceStep && isFirstTimeIssuance(text)) {
     const booking = isBookingFlow(context);
+    if (booking && context.authToken) {
+      const check = await hasUpcomingAppointmentForService(
+        SERVICE_API_BASE_URL,
+        "ISSUE_ID_FIRST_TIME",
+        context.authToken
+      );
+
+      console.debug("🧪 [UPCOMING CHECK - FIRST TIME]", {
+        lookingFor: "ISSUE_ID_FIRST_TIME",
+      });
+
+      if (check.exists) {
+        console.debug("⛔ [IDENTITY BOOKING BLOCKED] upcoming appointment exists");
+
+        return await respond(
+          senderId,
+          "SERVICE",
+          "لديك موعد قادم لهذه الخدمة بالفعل، ولا يمكنك الحجز مرة أخرى."
+        );
+      }
+    } else {
+      console.debug("⚠️ [IDENTITY BOOKING CHECK] skipped", {
+        reason: !booking ? "not booking flow" : "missing auth token",
+      });
+    }
 
     updateContext(senderId, {
       identityIssuanceStep: undefined,
