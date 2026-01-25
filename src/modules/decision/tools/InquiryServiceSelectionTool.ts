@@ -6,26 +6,26 @@ import { semanticSearchServices } from "../../semantic/semanticSearch";
 import { FetchServiceInfoTool } from "./fetch.service.info.tool";
 
 function inferInquiryType(text: string): "PRICE" | "DOCUMENTS" | null {
-const normalized = text.replace(/\s+/g, " ").trim();
+    const normalized = text.replace(/\s+/g, " ").trim();
 
-
-if (
-normalized.includes("مستند") ||
-normalized.includes("اوراق") ||
-normalized.includes("أوراق") ||
-normalized.includes("وثائق") ||
-normalized.includes("شو لازم") ||
-normalized.includes("شو بدي اجيب") ||
-normalized.includes("المطلوبة")
+    if (
+        normalized.includes("مستند") ||
+        normalized.includes("اوراق") ||
+        normalized.includes("أوراق") ||
+        normalized.includes("وثائق") ||
+        normalized.includes("شو لازم") ||
+        normalized.includes("شو بدي اجيب") ||
+        normalized.includes("المطلوبة")
     ) {
         return "DOCUMENTS";
     }
 
     if (
-      normalized.includes("سعر") ||
-normalized.includes("رسوم") ||
-normalized.includes("كم") ||
-normalized.includes("قديش")
+        normalized.includes("سعر") ||
+        normalized.includes("السعر") ||
+        normalized.includes("رسوم") ||
+        normalized.includes("كم") ||
+        normalized.includes("قديش")
     ) {
         return "PRICE";
     }
@@ -40,8 +40,8 @@ export class InquiryServiceSelectionTool extends InquiryTool {
         return (
             context.stage === "SERVICE" &&
             !context.serviceId &&
-            !context.inquiryType &&   
-            context.inquiryMode !== "WAITING_FOR_TYPE"&& !context.deathStep // 🔥 امنعيه إذا فلو وفاة شغّال 
+            !!context.inquiryType &&
+            context.inquiryMode !== "WAITING_FOR_TYPE" && !context.deathStep // 🔥 امنعيه إذا فلو وفاة شغّال 
         );
     }
 

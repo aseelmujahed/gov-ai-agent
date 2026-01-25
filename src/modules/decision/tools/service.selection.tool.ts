@@ -111,45 +111,45 @@ export class ServiceSelectionTool extends BookingTool {
     // High confidence result
     if (top.score >= 0.45) {
       if (context.authToken) {
-    const preCheck = await hasUpcomingAppointmentForService(
-      SERVICE_API_BASE_URL,
-      top.serviceId,
-      context.authToken
-    );
+        const preCheck = await hasUpcomingAppointmentForService(
+          SERVICE_API_BASE_URL,
+          top.serviceId,
+          context.authToken
+        );
 
-    if (preCheck.exists) {
-      const serviceName = preCheck.serviceName || top.canonicalName;
+        if (preCheck.exists) {
+          const serviceName = preCheck.serviceName || top.canonicalName;
 
-      const message =
-        `تمام، إنت حاجز موعد لهاي الخدمة بالفعل ` +
-        `وما بزبط تحجز مرة ثانية.\n` +
-        `إذا بدك أساعدك بإشي تاني احكيلي.`;
+          const message =
+            `تمام، إنت حاجز موعد لهاي الخدمة بالفعل ` +
+            `وما بزبط تحجز مرة ثانية.\n` +
+            `إذا بدك أساعدك بإشي تاني احكيلي.`;
 
-      updateContext(sessionId, {
-        // ✅ ارجعه ل SERVICE وما تكمل
-        stage: "SERVICE",
-        serviceId: undefined,
-        serviceName: undefined,
-        serviceAlternatives: undefined,
-        date: undefined,
-        time: undefined,
-        bookingPrompt: undefined,
-        afterIdentity: undefined,
-        lastBotMessage: message,
-      });
+          updateContext(sessionId, {
+            // ✅ ارجعه ل SERVICE وما تكمل
+            stage: "SERVICE",
+            serviceId: undefined,
+            serviceName: undefined,
+            serviceAlternatives: undefined,
+            date: undefined,
+            time: undefined,
+            bookingPrompt: undefined,
+            afterIdentity: undefined,
+            lastBotMessage: message,
+          });
 
-      const audio = await textToSpeech(message);
-      return {
-        success: true,
-        response: {
-          message,
-          stage: "SERVICE",
-          audioBase64: audio.toString("base64"),
-          completed: true,
-        },
-      };
-    }
-  }
+          const audio = await textToSpeech(message);
+          return {
+            success: true,
+            response: {
+              message,
+              stage: "SERVICE",
+              audioBase64: audio.toString("base64"),
+              completed: true,
+            },
+          };
+        }
+      }
       const message =
         `تمام، رح نحجز موعد لخدمة ${top.canonicalName}. ` +
         `احكيلي التاريخ اللي بناسبك، اليوم والشهر.`;
@@ -198,47 +198,47 @@ export class ServiceSelectionTool extends BookingTool {
 
     for (const alt of alternatives) {
       if (normalizedText.includes(alt.canonicalName.toLowerCase())) {
-     
+
         // ✅ 1) preCheck أولاً
-  if (context.authToken) {
-    const preCheck = await hasUpcomingAppointmentForService(
-      SERVICE_API_BASE_URL,
-      alt.serviceId,
-      context.authToken
-    );
+        if (context.authToken) {
+          const preCheck = await hasUpcomingAppointmentForService(
+            SERVICE_API_BASE_URL,
+            alt.serviceId,
+            context.authToken
+          );
 
-    if (preCheck.exists) {
-      const serviceName = preCheck.serviceName || alt.canonicalName;
+          if (preCheck.exists) {
+            const serviceName = preCheck.serviceName || alt.canonicalName;
 
-      const message =
-        `تمام، إنت حاجز موعد لهاي الخدمة بالفعل (${serviceName})، ` +
-        `وما بزبط تحجز مرة ثانية.\n` +
-        `إذا بدك أساعدك بإشي تاني احكيلي.`;
+            const message =
+              `تمام، إنت حاجز موعد لهاي الخدمة بالفعل (${serviceName})، ` +
+              `وما بزبط تحجز مرة ثانية.\n` +
+              `إذا بدك أساعدك بإشي تاني احكيلي.`;
 
-      updateContext(sessionId, {
-        stage: "SERVICE",
-        serviceId: undefined,
-        serviceName: undefined,
-        serviceAlternatives: undefined,
-        date: undefined,
-        time: undefined,
-        bookingPrompt: undefined,
-        afterIdentity: undefined,
-        lastBotMessage: message,
-      });
+            updateContext(sessionId, {
+              stage: "SERVICE",
+              serviceId: undefined,
+              serviceName: undefined,
+              serviceAlternatives: undefined,
+              date: undefined,
+              time: undefined,
+              bookingPrompt: undefined,
+              afterIdentity: undefined,
+              lastBotMessage: message,
+            });
 
-      const audio = await textToSpeech(message);
-      return {
-        success: true,
-        response: {
-          message,
-          stage: "SERVICE",
-          audioBase64: audio.toString("base64"),
-          completed: true,
-        },
-      };
-    }
-  }
+            const audio = await textToSpeech(message);
+            return {
+              success: true,
+              response: {
+                message,
+                stage: "SERVICE",
+                audioBase64: audio.toString("base64"),
+                completed: true,
+              },
+            };
+          }
+        }
 
         const message =
           `تمام، رح نحجز موعد لخدمة ${alt.canonicalName}. ` +

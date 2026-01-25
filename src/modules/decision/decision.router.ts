@@ -314,13 +314,15 @@ router.post("/next", async (req, res) => {
     const repeatWords = ["عيد", "عيدي", "كرر", "ما سمعت", "اعيدي"];
     if (repeatWords.some((w) => text.includes(w))) {
       if (context.lastBotMessage) {
-        return res.json({
-          ok: true,
-          sessionId,
-          stage: context.stage,
-          message: context.lastBotMessage
-        });
-      }
+    const audio = await textToSpeech(context.lastBotMessage);
+    return res.json({
+      ok: true,
+      sessionId,
+      stage: context.stage,
+      message: context.lastBotMessage,
+      audioBase64: audio.toString("base64"),
+    });
+  }
       const message = "تمام، شو بدك أعيد بالضبط؟";
       updateContext(senderId, { lastBotMessage: message });
       return res.json({ ok: true, stage: context.stage ?? "SERVICE", message, sessionId });

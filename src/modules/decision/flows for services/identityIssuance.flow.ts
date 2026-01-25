@@ -1,20 +1,50 @@
 import { getContext, updateContext } from "../conversation.state";
 import { detectIdentityIssuanceReason } from "../identityIssuance.matcher";
 import { fetchServiceById } from "../service.api";
+import { textToSpeech } from "../../../voice/textToSpeech";
 
-export async function handleIdentityIssuanceFlow(senderId: string, text: string, context: any, SERVICE_API_BASE_URL: string) {
-  // Skip if in IDENTITY stage (user is verifying identity, not inquiring about identity issuance)
+// Helper: unified response with audio
+async function respond(
+  senderId: string,
+  stage: string,
+  message: string
+) {
+  const audio = await textToSpeech(message);
+
+  updateContext(senderId, { lastBotMessage: message });
+
+  return {
+    handled: true as const,
+    response: {
+      ok: true,
+      sessionId: senderId,
+      stage,
+      message,
+      audioBase64: audio.toString("base64"),
+    },
+  };
+}
+
+//   Main Flow
+export async function handleIdentityIssuanceFlow(
+  senderId: string,
+  text: string,
+  context: any,
+  SERVICE_API_BASE_URL: string
+) {
+  // ❌ Skip identity verification & booking stages
   if (context.stage === "IDENTITY") return { handled: false as const };
-
   if (["DATE", "TIME", "CONFIRM"].includes(context.stage)) {
     return { handled: false as const };
   }
+
   function isBookingFlow(ctx: any) {
     return (
       ctx.intent === "BOOK_APPOINTMENT" ||
       ctx.afterIdentity === "BOOK_APPOINTMENT"
     );
   }
+
   function detectInquiryType(text: string): "PRICE" | "DOCUMENTS" | null {
     const t = (text ?? "").toLowerCase();
 
@@ -25,17 +55,22 @@ export async function handleIdentityIssuanceFlow(senderId: string, text: string,
     if (docs.some(w => t.includes(w))) return "DOCUMENTS";
     return null;
   }
-  // 🔹 Remember inquiry type early (PRICE / DOCUMENTS) if user already asked
+
+  // Remember inquiry type early
   if (!context.inquiryType) {
     const inferred = detectInquiryType(text);
     if (inferred) {
       updateContext(senderId, { inquiryType: inferred, inquiryMode: "NONE" });
-      context = { ...context, inquiryType: inferred, inquiryMode: "NONE" }; // keep local in sync
+      context = { ...context, inquiryType: inferred, inquiryMode: "NONE" };
     }
   }
 
-  // 🔹 Smart shortcut: reason already mentioned (lost / damaged / update)
+  // Shortcut: reason mentioned directly
   if (!context.identityIssuanceStep) {
+    if (!text.includes("هوية")) {
+      return { handled: false as const };
+    }
+
     const reason = detectIdentityIssuanceReason(text);
 
     if (reason) {
@@ -46,9 +81,11 @@ export async function handleIdentityIssuanceFlow(senderId: string, text: string,
 
       const serviceRes = await fetchServiceById(SERVICE_API_BASE_URL, serviceId);
       if (!serviceRes?.service) {
-        const message = "صار في مشكلة وأنا بجيب معلومات الخدمة.";
-        updateContext(senderId, { lastBotMessage: message });
-        return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
+        return await respond(
+          senderId,
+          "SERVICE",
+          "صار في مشكلة وأنا بجيب معلومات الخدمة."
+        );
       }
 
       updateContext(senderId, {
@@ -56,13 +93,11 @@ export async function handleIdentityIssuanceFlow(senderId: string, text: string,
         serviceId,
         serviceName: serviceRes.service.canonicalName,
         stage: "SERVICE",
-        inquiryMode: context.inquiryType ? "NONE" : "WAITING_FOR_TYPE"
+        inquiryMode: context.inquiryType ? "NONE" : "WAITING_FOR_TYPE",
       });
-      context = getContext(senderId);
-      if (context.inquiryType) {
-        return { handled: false as const };
-      }
 
+      context = getContext(senderId);
+      if (context.inquiryType) return { handled: false as const };
     }
   }
 
@@ -72,13 +107,15 @@ export async function handleIdentityIssuanceFlow(senderId: string, text: string,
     const yesWords = ["نعم", "آه", "اه", "كان", "كانت", "ايوه"];
     const noWords = ["لا", "أول مرة", "اول مرة", "ما", "ما كان", "ما عندي"];
 
-    const isYes = yesWords.some((w) => normalized.includes(w));
-    const isNo = noWords.some((w) => normalized.includes(w));
+    const isYes = yesWords.some(w => normalized.includes(w));
+    const isNo = noWords.some(w => normalized.includes(w));
 
     if (!isYes && !isNo) {
-      const message = "بس للتأكيد، هل كان عندك هوية من قبل؟ نعم أو لا.";
-      updateContext(senderId, { lastBotMessage: message });
-      return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
+      return await respond(
+        senderId,
+        "SERVICE",
+        "بس للتأكيد، هل كان عندك هوية من قبل؟ نعم أو لا."
+      );
     }
 
     if (isNo) {
@@ -86,17 +123,15 @@ export async function handleIdentityIssuanceFlow(senderId: string, text: string,
 
       updateContext(senderId, {
         identityIssuanceStep: undefined,
-        serviceName: "إصدار هوية لأول مرة",
         serviceId: "ISSUE_ID_FIRST_TIME",
+        serviceName: "إصدار هوية لأول مرة",
         stage: booking ? "DATE" : "SERVICE",
-        inquiryMode: booking ? "NONE" : "NONE", // مهم
+        inquiryMode: "NONE",
       });
 
-      // ✅ If user already asked PRICE/DOCUMENTS earlier, answer directly
       if (!booking && context.inquiryType) {
         return { handled: false as const };
       }
-      context = getContext(senderId);
 
       const message = booking
         ? `تمام، بدنا نحجز موعد لخدمة "إصدار هوية لأول مرة".\nاحكيلي تاريخ الموعد: اليوم والشهر.`
@@ -104,28 +139,28 @@ export async function handleIdentityIssuanceFlow(senderId: string, text: string,
           ? `تمام. خدمة إصدار هوية لأول مرة.`
           : `تمام. خدمة إصدار هوية لأول مرة.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
 
-      updateContext(senderId, { lastBotMessage: message });
-
-      return {
-        handled: true,
-        response: { ok: true, sessionId: senderId, stage: booking ? "DATE" : "SERVICE", message }
-      };
+      return await respond(senderId, booking ? "DATE" : "SERVICE", message);
     }
 
-    // isYes
+    // YES → ask reason
     updateContext(senderId, { identityIssuanceStep: "REASON" });
-    const message = `تمام. شو السبب؟\nضاعت الهوية؟ تالفة؟ ولا بدك تعديل بيانات؟`;
-    updateContext(senderId, { lastBotMessage: message });
-    return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
+
+    return await respond(
+      senderId,
+      "SERVICE",
+      "تمام. شو السبب؟\nضاعت الهوية؟ تالفة؟ ولا بدك تعديل بيانات؟"
+    );
   }
 
   // Step: REASON
   if (context.identityIssuanceStep === "REASON") {
     const reason = detectIdentityIssuanceReason(text);
     if (!reason) {
-      const message = "بس للتأكيد، شو السبب؟ ضاعت، تالفة، ولا تعديل بيانات؟";
-      updateContext(senderId, { lastBotMessage: message });
-      return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
+      return await respond(
+        senderId,
+        "SERVICE",
+        "بس للتأكيد، شو السبب؟ ضاعت، تالفة، ولا تعديل بيانات؟"
+      );
     }
 
     let serviceId: string;
@@ -135,9 +170,11 @@ export async function handleIdentityIssuanceFlow(senderId: string, text: string,
 
     const serviceRes = await fetchServiceById(SERVICE_API_BASE_URL, serviceId);
     if (!serviceRes?.service) {
-      const message = "صار في مشكلة وأنا بجيب معلومات الخدمة.";
-      updateContext(senderId, { lastBotMessage: message });
-      return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
+      return await respond(
+        senderId,
+        "SERVICE",
+        "صار في مشكلة وأنا بجيب معلومات الخدمة."
+      );
     }
 
     const booking = isBookingFlow(context);
@@ -149,7 +186,6 @@ export async function handleIdentityIssuanceFlow(senderId: string, text: string,
       stage: booking ? "DATE" : "SERVICE",
       inquiryMode: booking ? "NONE" : "WAITING_FOR_TYPE",
     });
-    context = getContext(senderId);
 
     const message = booking
       ? `تمام، بدنا نحجز موعد لخدمة "${serviceRes.service.canonicalName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`
@@ -157,88 +193,53 @@ export async function handleIdentityIssuanceFlow(senderId: string, text: string,
         ? `تمام. خدمة ${serviceRes.service.canonicalName}.`
         : `تمام. خدمة ${serviceRes.service.canonicalName}.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
 
-    updateContext(senderId, { lastBotMessage: message });
-    return { handled: true, response: { ok: true, sessionId: senderId, stage: booking ? "DATE" : "SERVICE", message } };
-
+    return await respond(senderId, booking ? "DATE" : "SERVICE", message);
   }
 
+  // First-time issuance shortcut
   const FIRST_TIME_KEYWORDS = [
-    "اول مرة",
-    "أول مرة",
-    "ما كان عندي",
-    "ما كان عندي هوية",
-    "ما معي هوية",
-    "ما عندي هوية",
-    "بدون هوية",
-    "لسا ما طلعت",
-    "لسه ما طلعت",
-    "اصدار جديد",
-    "إصدار جديد",
-    "لاول مرة",
-    "لاول مره",
-    "لأول مرة",
-    "بدون هوية من قبل",
-    "ما عندي هوية من قبل",
+    "اول مرة", "أول مرة", "ما كان عندي", "ما كان عندي هوية",
+    "ما معي هوية", "ما عندي هوية", "بدون هوية",
+    "لسا ما طلعت", "لسه ما طلعت",
+    "اصدار جديد", "إصدار جديد",
+    "لأول مرة", "لاول مرة", "لاول مره",
   ];
-  function isFirstTimeIssuance(text: string): boolean {
-    const normalized = text.trim();
-    return FIRST_TIME_KEYWORDS.some(k => normalized.includes(k));
-  }
 
-  // 🔹 First-time issuance shortcut (explicit)
-if (
-  !context.identityIssuanceStep &&
-  isFirstTimeIssuance(text)
-) {
-  const booking = isBookingFlow(context);
+  const isFirstTimeIssuance = (t: string) =>
+    FIRST_TIME_KEYWORDS.some(k => t.includes(k));
 
-  updateContext(senderId, {
-    identityIssuanceStep: undefined,
-    serviceId: "ISSUE_ID_FIRST_TIME",
-    serviceName: "إصدار هوية لأول مرة",
-    stage: booking ? "DATE" : "SERVICE",
-    inquiryMode: booking ? "NONE" : "WAITING_FOR_TYPE",
-  });
+  if (!context.identityIssuanceStep && isFirstTimeIssuance(text)) {
+    const booking = isBookingFlow(context);
 
-  context = getContext(senderId);
-
-  const message = booking
-    ? `تمام، بدنا نحجز موعد لخدمة "إصدار هوية لأول مرة".\nاحكيلي تاريخ الموعد: اليوم والشهر.`
-    : `تمام. خدمة إصدار هوية لأول مرة.`;
-
-  updateContext(senderId, { lastBotMessage: message });
-
-  return {
-    handled: true,
-    response: {
-      ok: true,
-      sessionId: senderId,
-      stage: booking ? "DATE" : "SERVICE",
-      message,
-    },
-  };
-}
-
-  // 🔹 Generic identity issuance (no reason mentioned yet)
-  if (!context.identityIssuanceStep && !detectIdentityIssuanceReason(text) && !isFirstTimeIssuance(text) && text.includes("هوية")) {
     updateContext(senderId, {
-      identityIssuanceStep: "HAS_PREVIOUS_ID"
+      identityIssuanceStep: undefined,
+      serviceId: "ISSUE_ID_FIRST_TIME",
+      serviceName: "إصدار هوية لأول مرة",
+      stage: booking ? "DATE" : "SERVICE",
+      inquiryMode: booking ? "NONE" : "WAITING_FOR_TYPE",
     });
 
-    const message =
-      "تمام، قبل ما نكمل: هل كان عندك هوية من قبل؟ نعم أو لا.";
+    const message = booking
+      ? `تمام، بدنا نحجز موعد لخدمة "إصدار هوية لأول مرة".\nاحكيلي تاريخ الموعد: اليوم والشهر.`
+      : `تمام. خدمة إصدار هوية لأول مرة.`;
 
-    updateContext(senderId, { lastBotMessage: message });
+    return await respond(senderId, booking ? "DATE" : "SERVICE", message);
+  }
 
-    return {
-      handled: true,
-      response: {
-        ok: true,
-        sessionId: senderId,
-        stage: "SERVICE",
-        message
-      }
-    };
+  //  Generic identity issuance
+  if (
+    !context.identityIssuanceStep &&
+    !detectIdentityIssuanceReason(text) &&
+    !isFirstTimeIssuance(text) &&
+    text.includes("هوية")
+  ) {
+    updateContext(senderId, { identityIssuanceStep: "HAS_PREVIOUS_ID" });
+
+    return await respond(
+      senderId,
+      "SERVICE",
+      "تمام، قبل ما نكمل: هل كان عندك هوية من قبل؟ نعم أو لا."
+    );
   }
 
   return { handled: false as const };
