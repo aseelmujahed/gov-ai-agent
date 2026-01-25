@@ -135,7 +135,7 @@ export async function handleMaritalStatusFlow(
     if (!isWidow && !isMarriage) {
       const message = "تغيير حالة اجتماعية: بدك (زواج) ولا (أرمل)؟";
       updateContext(senderId, { lastBotMessage: message });
-      return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+      return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
     }
 
     if (isWidow) {
@@ -152,7 +152,7 @@ export async function handleMaritalStatusFlow(
     updateContext(senderId, { maritalStep: "MARRIAGE_KIND" });
     const message = "تمام. للزواج: الطرفين مواطنين ولا أحدهما مواطن؟";
     updateContext(senderId, { lastBotMessage: message });
-    return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+    return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
   }
 
   // MARRIAGE_KIND
@@ -163,7 +163,7 @@ export async function handleMaritalStatusFlow(
     if (!citizens && !mixed) {
       const message = "للتأكيد: الطرفين مواطنين ولا أحدهما مواطن؟";
       updateContext(senderId, { lastBotMessage: message });
-      return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+      return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
     }
 
     const serviceId = citizens ? "MARITAL_STATUS_CITIZENS" : "MARITAL_STATUS_MIXED";

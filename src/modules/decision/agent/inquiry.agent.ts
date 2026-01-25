@@ -33,7 +33,7 @@ export class InquiryAgent {
     this.tools.push(tool);
   }
 
-  async processMessage(sessionId: string, text: string): Promise<InquiryAgentResponse> {
+   async processMessage(sessionId: string, text: string): Promise<InquiryAgentResponse> {
     const context = getContext(sessionId);
 
     // Evaluate current context and decide next action

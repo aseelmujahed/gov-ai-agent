@@ -40,6 +40,7 @@ export class InquiryServiceSelectionTool extends InquiryTool {
         return (
             context.stage === "SERVICE" &&
             !context.serviceId &&
+            !context.inquiryType &&   
             context.inquiryMode !== "WAITING_FOR_TYPE"&& !context.deathStep // 🔥 امنعيه إذا فلو وفاة شغّال 
         );
     }

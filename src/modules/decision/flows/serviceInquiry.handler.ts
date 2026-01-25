@@ -43,6 +43,7 @@ export async function handleServiceInquiry(
         handled: true,
         response: {
           ok: true,
+          senderId: senderId,
           stage: "SERVICE",
           message,
         },

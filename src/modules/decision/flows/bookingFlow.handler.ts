@@ -47,7 +47,7 @@ if (t.includes("إعادة المواطنة") || t.includes("اعادة المو
   const message = "إعادة المواطنة: لمولود أقل من 16 سنة ولا لمواطن يحمل بطاقة هوية؟";
   updateContext(senderId, { lastBotMessage: message });
 
-  return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+  return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
 }
 
 // ✅ Driving license replacement trigger
@@ -90,7 +90,7 @@ if (
   const message = "بدك بدل فاقد ولا بدل تالف؟";
   updateContext(senderId, { lastBotMessage: message });
 
-  return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+  return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
 }
 
 // ✅ Shortcut without embeddings (no Azure call)
@@ -108,7 +108,7 @@ if (t.includes("تسجيل مولود") || t.includes("مولود")) {
   const message = "تمام. تسجيل مولود: داخل البلاد ولا خارج البلاد؟";
   updateContext(senderId, { lastBotMessage: message });
 
-  return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+  return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
 }
 
 // ✅ Identity issuance shortcut (no embeddings)
@@ -136,7 +136,7 @@ if (
   const message = "تمام، بس قبل ما نكمل: هل كان عندك هوية من قبل؟ نعم أو لا.";
   updateContext(senderId, { lastBotMessage: message });
 
-  return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+  return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
 }
 
 if (t.includes("تسجيل وفاة") || t.includes("وفاة")) {
@@ -153,7 +153,7 @@ if (t.includes("تسجيل وفاة") || t.includes("وفاة")) {
   const message = "تمام. تسجيل وفاة: داخل البلاد ولا خارج البلاد؟";
   updateContext(senderId, { lastBotMessage: message });
 
-  return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+  return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
 }
 // ✅ Shortcut: Marital status
   if (t.includes("حالة اجتماعية") || t.includes("زواج") || t.includes("أرمل") || t.includes("ارمل")) {
@@ -170,7 +170,7 @@ if (t.includes("تسجيل وفاة") || t.includes("وفاة")) {
     const message = "تغيير حالة اجتماعية: بدك (زواج) ولا (أرمل)؟";
     updateContext(senderId, { lastBotMessage: message });
 
-    return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+    return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
   }
 
   // ✅ Shortcut: Certificates
@@ -189,7 +189,7 @@ if (t.includes("تسجيل وفاة") || t.includes("وفاة")) {
     const message = "إصدار شهادة: بدك شهادة ميلاد ولا شهادة وفاة؟";
     updateContext(senderId, { lastBotMessage: message });
 
-    return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+    return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
   }
 
   // (اختياري) لو قال "إصدار شهادة" بدون تحديد
@@ -208,7 +208,7 @@ if (t.includes("تسجيل وفاة") || t.includes("وفاة")) {
     const message = "إصدار شهادة: بدك شهادة ميلاد ولا شهادة وفاة؟";
     updateContext(senderId, { lastBotMessage: message });
 
-    return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+    return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
   }
 
     const results = await semanticSearchServices({
@@ -313,7 +313,7 @@ if (best.serviceId.startsWith("REGISTER_BIRTH") || name.includes("تسجيل م�
   const message = "تمام. تسجيل مولود: داخل البلاد ولا خارج البلاد؟";
   updateContext(senderId, { lastBotMessage: message });
 
-  return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+  return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
 }
 
 // ✅ Death trigger
@@ -332,7 +332,7 @@ if (best.serviceId.startsWith("REGISTER_DEATH") || name.includes("تسجيل و�
   const message = "تمام. تسجيل وفاة: داخل البلاد ولا خارج البلاد؟";
   updateContext(senderId, { lastBotMessage: message });
 
-  return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+  return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
 }
 
     // =========================
@@ -412,6 +412,7 @@ if (best.serviceId.startsWith("REGISTER_DEATH") || name.includes("تسجيل و�
       handled: true,
       response: {
         ok: true,
+        sessionId: senderId,
         stage: "SERVICE",
         message: `خدمة "${best.canonicalName}".\nبدك تعرف السعر ولا المستندات المطلوبة؟`,
       },

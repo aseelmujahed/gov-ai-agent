@@ -30,7 +30,7 @@ export class IdentityIssuanceTool extends BookingTool {
     // Don't match if user is asking about other services
     const otherServices = [
       "ولادة", "مولود", "وفاة", "حالة اجتماعية", "زواج", "شهادة",
-      "رخصة", "بدل", "مواطنة", "إعادة", "ميت", "متوفى"
+      "رخصة", "مواطنة", "إعادة", "ميت", "متوفى"
     ];
 
     const hasOtherService = otherServices.some(kw => normalizedText.includes(this.normalize(kw)));

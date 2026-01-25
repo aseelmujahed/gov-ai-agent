@@ -7,7 +7,8 @@ export class ParseInquiryTypeTool extends InquiryTool {
   name = "ParseInquiryTypeTool";
 
   canHandle(context: ConversationContext, text: string): boolean {
-    return context.stage === "SERVICE" && context.inquiryMode === "WAITING_FOR_TYPE";
+    return context.stage === "SERVICE" && context.inquiryMode === "WAITING_FOR_TYPE" &&
+    !context.inquiryType;
   }
 
   async execute(

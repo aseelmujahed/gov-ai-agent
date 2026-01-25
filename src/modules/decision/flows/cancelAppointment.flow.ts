@@ -29,7 +29,7 @@ export async function handleCancelAppointmentFlow(
             } else {
                 const message = `ما عندك موعد بهالرقم. اختار رقم بين 1 و ${context.appointments?.length ?? 0}.`;
                 updateContext(senderId, { lastBotMessage: message });
-                return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+                return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
             }
         }
 
@@ -54,7 +54,7 @@ export async function handleCancelAppointmentFlow(
         if (!appointment) {
             const message = "الاختيار غير صحيح، جرب رقم من القائمة.";
             updateContext(senderId, { lastBotMessage: message });
-            return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+            return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
         }
 
         updateContext(senderId, {
@@ -96,7 +96,7 @@ export async function handleCancelAppointmentFlow(
             updateContext(senderId, { cancelFlow: undefined, stage: "SERVICE" });
             const message = "تمام، ما لغينا الموعد.";
             updateContext(senderId, { lastBotMessage: message });
-            return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+            return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
         }
 
         // YES → cancel
@@ -113,7 +113,7 @@ export async function handleCancelAppointmentFlow(
         if (!res.ok) {
             const message = "صار في مشكلة بإلغاء الموعد. جرب لاحقًا.";
             updateContext(senderId, { lastBotMessage: message });
-            return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+            return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
         }
 
         updateContext(senderId, { cancelFlow: undefined, stage: "SERVICE" });
@@ -121,7 +121,7 @@ export async function handleCancelAppointmentFlow(
         const message = "تم إلغاء الموعد بنجاح.";
         updateContext(senderId, { lastBotMessage: message });
 
-        return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+        return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
     }
 
     return { handled: false as const };

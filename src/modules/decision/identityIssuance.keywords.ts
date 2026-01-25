@@ -7,6 +7,7 @@ export const IDENTITY_ISSUANCE_KEYWORDS = {
     "سرقة",
     "بدل فاقد",
     "فاقد",
+    "ضائعة",
   ],
   DAMAGED: [
     "تالف",
@@ -21,5 +22,6 @@ export const IDENTITY_ISSUANCE_KEYWORDS = {
     "بيانات",
     "اسم",
     "تصحيح",
+    "تعديل بيانات",
   ],
 };

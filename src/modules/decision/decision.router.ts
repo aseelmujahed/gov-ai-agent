@@ -71,14 +71,13 @@ inquiryAgent.registerTool(new FetchServiceInfoTool());
 inquiryAgent.registerTool(new ConfirmBookingAfterInquiryTool());
 
 function selectAgent(context: ConversationContext) {
-  // 0️⃣ IDENTITY له أولوية مطلقة
   if (context.stage === "IDENTITY") {
     return null;
   }
   // 🟢 MODIFY FLOW HAS ABSOLUTE PRIORITY
-if (context.modifyFlow) {
-return modifyAgent;
-}
+  if (context.modifyFlow) {
+    return modifyAgent;
+  }
   // 🛑 CANCEL FLOW HAS PRIORITY
   if (context.cancelFlow?.step === "CONFIRM_CANCEL") {
     return cancelAgent;
@@ -91,7 +90,7 @@ return modifyAgent;
     return bookingAgent;
   }
 
-  // 1️⃣ Inquiry continuation
+  // Inquiry continuation
   if (
     context.inquiryMode === "WAITING_FOR_TYPE" ||
     (context.serviceId && context.inquiryType)
@@ -99,7 +98,6 @@ return modifyAgent;
     return inquiryAgent;
   }
 
-  // 2️⃣ Modify flow
   if (context.intent === "MODIFY_APPOINTMENT") {
     if (!context.authToken) {
       return null; // decision.router يحوّل لـ IDENTITY
@@ -107,7 +105,6 @@ return modifyAgent;
     return modifyAgent;
   }
 
-  // 3️⃣ Cancel flow
   if (context.intent === "CANCEL_APPOINTMENT") {
     if (!context.authToken) {
       return null;
@@ -115,7 +112,6 @@ return modifyAgent;
     return cancelAgent;
   }
 
-  // 4️⃣ Booking flow
   if (context.intent === "BOOK_APPOINTMENT") {
     if (!context.authToken) {
       return null;
@@ -123,7 +119,7 @@ return modifyAgent;
     return bookingAgent;
   }
 
-  // 5️⃣ Inquiry (ONLY in SERVICE)
+  // Inquiry (ONLY in SERVICE)
   if (
     context.stage === "SERVICE" &&
     (
@@ -372,56 +368,56 @@ router.post("/next", async (req, res) => {
       });
     }
     // 🟡 INQUIRY INTERRUPT DURING DATE / TIME (PRIORITY OVER STRUCTURED INPUT)
-if (
-  (context.stage === "DATE" || context.stage === "TIME") &&
-  (
-    text.includes("مستندات") ||
-    text.includes("أوراق") ||
-    text.includes("شو لازم") ||
-    text.includes("شو بدي أجيب") ||
-    text.includes("كم") ||
-    text.includes("السعر")
-  )
-) {
-  console.log("🟡 [INQUIRY INTERRUPT]", {
-    stage: context.stage,
-    text
-  });
+    if (
+      (context.stage === "DATE" || context.stage === "TIME") &&
+      (
+        text.includes("مستندات") ||
+        text.includes("أوراق") ||
+        text.includes("شو لازم") ||
+        text.includes("شو بدي أجيب") ||
+        text.includes("كم") ||
+        text.includes("السعر")
+      )
+    ) {
+      console.log("🟡 [INQUIRY INTERRUPT]", {
+        stage: context.stage,
+        text
+      });
 
-  const resumeStage = context.stage;
+      const resumeStage = context.stage;
 
-  updateContext(senderId, {
-    stage: "SERVICE",
-    inquiryType: text.includes("كم") || text.includes("السعر")
-      ? "PRICE"
-      : "DOCUMENTS",
-    inquiryMode: "NONE"
-  });
+      updateContext(senderId, {
+        stage: "SERVICE",
+        inquiryType: text.includes("كم") || text.includes("السعر")
+          ? "PRICE"
+          : "DOCUMENTS",
+        inquiryMode: "NONE"
+      });
 
-  const inquiryResponse = await inquiryAgent.processMessage(senderId, text);
+      const inquiryResponse = await inquiryAgent.processMessage(senderId, text);
 
-  updateContext(senderId, { stage: resumeStage });
+      updateContext(senderId, { stage: resumeStage });
 
-  const resumeText =
-    resumeStage === "TIME"
-      ? "\n\nخلينا نكمل الحجز — إيش الساعة المناسبة؟"
-      : "\n\nخلينا نكمل الحجز — أي تاريخ بناسبك؟";
+      const resumeText =
+        resumeStage === "TIME"
+          ? "\n\nخلينا نكمل الحجز — إيش الساعة المناسبة؟"
+          : "\n\nخلينا نكمل الحجز — أي تاريخ بناسبك؟";
 
-  const finalMessage = inquiryResponse.message + resumeText;
+      const finalMessage = inquiryResponse.message + resumeText;
 
-  updateContext(senderId, { lastBotMessage: finalMessage });
+      updateContext(senderId, { lastBotMessage: finalMessage });
 
-  const audio = await textToSpeech(finalMessage);
+      const audio = await textToSpeech(finalMessage);
 
-  return res.json({
-    ok: true,
-    sessionId,
-    stage: resumeStage,
-    message: finalMessage,
-    audioBase64: audio.toString("base64")
-  });
-}
-        // 🛑 GLOBAL CANCEL — ALWAYS PRIORITY
+      return res.json({
+        ok: true,
+        sessionId,
+        stage: resumeStage,
+        message: finalMessage,
+        audioBase64: audio.toString("base64")
+      });
+    }
+    // 🛑 GLOBAL CANCEL — ALWAYS PRIORITY
     if (
       context.stage !== "IDENTITY" &&
       (
@@ -480,29 +476,29 @@ if (
       });
     }
     // 🟢 STRUCTURED INPUT HAS ABSOLUTE PRIORITY (DATE / TIME)
-if (context.stage === "DATE" || context.stage === "TIME" ||
-context.stage === "CONFIRM") {
-  const selectedAgent = selectAgent(context);
+    if (context.stage === "DATE" || context.stage === "TIME" ||
+      context.stage === "CONFIRM") {
+      const selectedAgent = selectAgent(context);
 
-  if (selectedAgent) {
-    console.log("📅 [STRUCTURED INPUT] Delegating to bookingAgent", {
-      stage: context.stage,
-      text
-    });
-      const agentResponse = await selectedAgent.processMessage(senderId, text);
-    const audio = await textToSpeech(agentResponse.message);
+      if (selectedAgent) {
+        console.log("📅 [STRUCTURED INPUT] Delegating to bookingAgent", {
+          stage: context.stage,
+          text
+        });
+        const agentResponse = await selectedAgent.processMessage(senderId, text);
+        const audio = await textToSpeech(agentResponse.message);
 
-    return res.json({
-      ok: true,
-      sessionId,
-      stage: agentResponse.stage,
-      message: agentResponse.message,
-      audioBase64: audio.toString("base64"),
-      ...(agentResponse.completed && { completed: true })
-    });
-  }
-}
-    
+        return res.json({
+          ok: true,
+          sessionId,
+          stage: agentResponse.stage,
+          message: agentResponse.message,
+          audioBase64: audio.toString("base64"),
+          ...(agentResponse.completed && { completed: true })
+        });
+      }
+    }
+
     // 🧠 SERVICE INFERENCE (BEFORE INTENT & AUTH DECISIONS)
     if (
       !context.serviceId &&
@@ -531,7 +527,6 @@ context.stage === "CONFIRM") {
         context = getContext(senderId); // ⬅️ مهم جدًا
 
         console.log("🧠 SERVICE INFERRED", matchedService);
-
       }
     }
     // 🧠 INQUIRY INFERENCE (PRICE / DOCUMENTS)
@@ -542,6 +537,7 @@ context.stage === "CONFIRM") {
         inquiryText.includes("كم") ||
         inquiryText.includes("قديش") ||
         inquiryText.includes("السعر") ||
+        inquiryText.includes("سعر") ||
         inquiryText.includes("رسوم")
       ) {
         updateContext(senderId, {
@@ -573,7 +569,7 @@ context.stage === "CONFIRM") {
       function shouldParseIntent(ctx: ConversationContext) {
         if (ctx.stage === "IDENTITY") return false;
         // 🛑 CRITICAL: no intent parsing during structured input
-if (ctx.stage === "DATE" || ctx.stage === "TIME") return false;
+        if (ctx.stage === "DATE" || ctx.stage === "TIME") return false;
         if (ctx.afterIdentity === "BOOK_APPOINTMENT") return false;
         if (ctx.modifyFlow?.step) return false;
         if (ctx.cancelFlow?.step) return false;
@@ -588,6 +584,7 @@ if (ctx.stage === "DATE" || ctx.stage === "TIME") return false;
           text.includes("كم") ||
           text.includes("قديش") ||
           text.includes("السعر") ||
+          text.includes("سعر") ||
           text.includes("رسوم")
         )
       ) {
@@ -643,169 +640,87 @@ if (ctx.stage === "DATE" || ctx.stage === "TIME") return false;
         audioBase64: audio.toString("base64"),
       });
     }
-// ✅ PRICE inquiry has absolute priority (no identity / booking)
-if (
-  context.stage === "SERVICE" &&
-  context.inquiryType === "PRICE"
-) {
-  const inquiryResponse = await inquiryAgent.processMessage(senderId, text);
-
-  updateContext(senderId, {
-    lastBotMessage: inquiryResponse.message,
-    inquiryMode: "NONE",
-  });
-
-  const audio = await textToSpeech(inquiryResponse.message);
-
-  return res.json({
-    ok: true,
-    sessionId,
-    stage: "SERVICE",
-    message: inquiryResponse.message,
-    audioBase64: audio.toString("base64"),
-  });
-}
+    // 🟣 SPECIAL SERVICE RESOLUTION BEFORE INQUIRY
     if (
       context.stage === "SERVICE" &&
-      !context.identityIssuanceStep &&
-      (
-        text.includes("هوية") ||
-        text.includes("إصدار هوية") ||
-        text.includes("اصدار هوية")
-      )
+      context.inquiryType &&
+      !context.serviceId
     ) {
-      const normalizedText = text
-        .replace(/[أإآ]/g, "ا")
-        .replace(/ة/g, "ه")
-        .replace(/\s+/g, " ")
-        .trim();
-      const firstTimePatterns = [
-        "اول مرة",
-        "لاول مرة",
-        "اول مره",
-        "لاول مره",
-      ];
-
-      const isFirstTime = firstTimePatterns.some(p =>
-        normalizedText.includes(p)
+      const identityIssuance = await handleIdentityIssuanceFlow(
+        senderId,
+        text,
+        context,
+        SERVICE_API_BASE_URL
       );
-      if (isFirstTime) {
-    const isBooking =
-      context.intent === "BOOK_APPOINTMENT" ||
-      context.afterIdentity === "BOOK_APPOINTMENT";
 
-    if (isBooking) {
-      // ✅ فحص مسبق: هل عنده موعد قادم؟
-      if (context.authToken) {
-        try {
-          const { hasUpcomingAppointmentForService } = await import("./appointments.client");
-          
-          const check = await hasUpcomingAppointmentForService(
-            SERVICE_API_BASE_URL,
-            "ISSUE_ID_FIRST_TIME",
-            context.authToken
-          );
+      context = getContext(senderId);
 
-          if (check.exists) {
-            // 🛑 عنده موعد مسبق
-            const message = "عذراً، لديك موعد قادم لخدمة إصدار هوية لأول مرة بالفعل. لا يمكنك حجز موعد آخر.";
-            
-            updateContext(senderId, {
-              identityIssuanceStep: undefined,
-              stage: "SERVICE",
-              lastBotMessage: message
-            });
+      // ✅ إذا انحلت الخدمة وصار في serviceId → جاوبي على السعر فورًا
+      if (context.serviceId && context.inquiryType === "PRICE") {
+        const inquiryResponse = await inquiryAgent.processMessage(senderId, text);
 
-            const audio = await textToSpeech(message);
-
-            return res.json({
-              ok: true,
-              sessionId,
-              stage: "SERVICE",
-              message,
-              audioBase64: audio.toString("base64")
-            });
-          }
-        } catch (error) {
-          console.error("❌ [DUPLICATE CHECK] Error:", error);
-          // نكمل عادي إذا في خطأ
-        }
-      }
-
-      // 🟢 حجز موعد (ما في duplicate)
-      updateContext(senderId, {
-        identityIssuanceStep: undefined,
-        serviceId: "ISSUE_ID_FIRST_TIME",
-        serviceName: "إصدار هوية لأول مرة",
-        stage: "DATE",
-        inquiryMode: "NONE",
-      });
-
-          const message =
-            "تمام. خدمة إصدار هوية لأول مرة.\nاحكيلي تاريخ الموعد؟ (اليوم والشهر)";
-
-          updateContext(senderId, { lastBotMessage: message });
-
-          return res.json({
-            ok: true,
-            sessionId,
-            stage: "DATE",
-            message,
-          });
-        }
-
-        // 🔵 استفسار (سعر / مستندات)
         updateContext(senderId, {
-          identityIssuanceStep: undefined,
-          serviceId: "ISSUE_ID_FIRST_TIME",
-          serviceName: "إصدار هوية لأول مرة",
-          stage: "SERVICE",
-          inquiryMode: "WAITING_FOR_TYPE",
+          lastBotMessage: inquiryResponse.message,
+          inquiryMode: "NONE",
         });
 
-        const message =
-          "تمام. خدمة إصدار هوية لأول مرة.\nبدك تعرف السعر ولا المستندات المطلوبة؟";
-
-        updateContext(senderId, { lastBotMessage: message });
+        const audio = await textToSpeech(inquiryResponse.message);
 
         return res.json({
           ok: true,
           sessionId,
           stage: "SERVICE",
-          message,
+          message: inquiryResponse.message,
+          audioBase64: audio.toString("base64"),
         });
       }
-      
-      updateContext(senderId, {
-        identityIssuanceStep: "HAS_PREVIOUS_ID",
-        stage: "SERVICE",
-      });
 
-      const message =
-        "تمام، بس قبل ما نكمل: هل كان عندك هوية من قبل؟ نعم أو لا.";
-      updateContext(senderId, { lastBotMessage: message });
-
-      const audio = await textToSpeech(message);
-
-      return res.json({
-        ok: true,
-        sessionId,
-        stage: "SERVICE",
-        message,
-        audioBase64: audio.toString("base64"),
-      });
+      // إذا الفلو جاوب برسالة مباشرة
+      if (identityIssuance.handled && identityIssuance.response) {
+        const audio = await textToSpeech(identityIssuance.response.message);
+        return res.json({
+          ...identityIssuance.response,
+          sessionId,
+          audioBase64: audio.toString("base64"),
+        });
+      }
     }
-    context = getContext(senderId);
-    const identityIssuance = await handleIdentityIssuanceFlow(
-      senderId,
-      text,
-      context,
-      SERVICE_API_BASE_URL
-    );
 
-    if (identityIssuance.handled) {
-      return res.json(identityIssuance.response);
+    // 🔴 IDENTITY ISSUANCE — ONLY IF NOT PURE INQUIRY
+    if (!context.inquiryType) {
+      const identityIssuance = await handleIdentityIssuanceFlow(
+        senderId,
+        text,
+        context,
+        SERVICE_API_BASE_URL
+      );
+
+      if (identityIssuance.handled) {
+        return res.json(identityIssuance.response);
+      }
     }
+    // // ✅ PRICE inquiry has absolute priority (no identity / booking)
+    // if (
+    //   context.stage === "SERVICE" &&
+    //   context.inquiryType === "PRICE"
+    // ) {
+    //   const inquiryResponse = await inquiryAgent.processMessage(senderId, text);
+
+    //   updateContext(senderId, {
+    //     lastBotMessage: inquiryResponse.message,
+    //     inquiryMode: "NONE",
+    //   });
+
+    //   const audio = await textToSpeech(inquiryResponse.message);
+
+    //   return res.json({
+    //     ok: true,
+    //     sessionId,
+    //     stage: "SERVICE",
+    //     message: inquiryResponse.message,
+    //     audioBase64: audio.toString("base64"),
+    //   });
+    // }
 
     // 🔴 MODIFY without auth → IDENTITY
     if (
@@ -874,136 +789,89 @@ if (
 
       context = getContext(senderId); // Refresh context
     }
+    // // 🟣 SPECIAL FLOW: Birth Registration (EVEN FOR INQUIRY)
+    // const birthFlow = await handleBirthRegistrationFlow(
+    //   senderId,
+    //   text,
+    //   context,
+    //   SERVICE_API_BASE_URL
+    // );
 
-    // 🧠 Inquiry interrupt during booking stages (FINAL & WORKING)
-    // if (
-    //   (context.stage === "DATE" || context.stage === "TIME") &&
-    //   (
-    //     text.includes("مستندات") ||
-    //     text.includes("أوراق") ||
-    //     text.includes("شو لازم") ||
-    //     text.includes("شو بدي أجيب") ||
-    //     text.includes("كم") ||
-    //     text.includes("السعر")
-    //   )
-    // ) {
-    //   const resumeStage = context.stage;
-
-    //   updateContext(senderId, {
-    //     stage: "SERVICE",
-    //     inquiryType: text.includes("كم") || text.includes("السعر")
-    //       ? "PRICE"
-    //       : "DOCUMENTS",
-    //     inquiryMode: "NONE"
-    //   });
-
-    //   const inquiryResponse = await inquiryAgent.processMessage(senderId, text);
-
-    //   updateContext(senderId, { stage: resumeStage });
-
-    //   const resumeText =
-    //     resumeStage === "TIME"
-    //       ? "\n\nخلينا نكمل الحجز — إيش الساعة المناسبة؟"
-    //       : "\n\nخلينا نكمل الحجز — أي تاريخ بناسبك؟";
-
-    //   const finalMessage = inquiryResponse.message + resumeText;
-
-    //   updateContext(senderId, { lastBotMessage: finalMessage });
-
-    //   const audio = await textToSpeech(finalMessage);
-
+    // if (birthFlow.handled && birthFlow.response) {
+    //   const audio = await textToSpeech(birthFlow.response.message);
     //   return res.json({
-    //     ok: true,
+    //     ...birthFlow.response,
     //     sessionId,
-    //     stage: resumeStage,
-    //     message: finalMessage,
-    //     audioBase64: audio.toString("base64")
+    //     audioBase64: audio.toString("base64"),
     //   });
     // }
 
-    // 🟣 SPECIAL FLOW: Birth Registration (EVEN FOR INQUIRY)
-const birthFlow = await handleBirthRegistrationFlow(
-  senderId,
-  text,
-  context,
-  SERVICE_API_BASE_URL
-);
-
-if (birthFlow.handled && birthFlow.response) {
-  const audio = await textToSpeech(birthFlow.response.message);
-  return res.json({
-    ...birthFlow.response,
-    sessionId,
-    audioBase64: audio.toString("base64"),
-  });
-}
     // 🟣 SPECIAL FLOW: Death Registration (EVEN FOR INQUIRY)
-const deathFlow = await handleDeathRegistrationFlow(
-  senderId,
-  text,
-  context,
-  SERVICE_API_BASE_URL
-);
+    const deathFlow = await handleDeathRegistrationFlow(
+      senderId,
+      text,
+      context,
+      SERVICE_API_BASE_URL
+    );
 
-if (deathFlow.handled && deathFlow.response) {
-  const audio = await textToSpeech(deathFlow.response.message);
-  return res.json({
-    ...deathFlow.response,
-    sessionId,
-    audioBase64: audio.toString("base64"),
-  });
-}
+    if (deathFlow.handled && deathFlow.response) {
+      const audio = await textToSpeech(deathFlow.response.message);
+      return res.json({
+        ...deathFlow.response,
+        sessionId,
+        audioBase64: audio.toString("base64"),
+      });
+    }
     // 3) Delegate to appropriate agent
     const selectedAgent = selectAgent(context);
     if (
-  context.stage === "SERVICE" &&
-  context.serviceId &&
-  context.authToken &&
-  (context.intent === "BOOK_APPOINTMENT" || context.afterIdentity === "BOOK_APPOINTMENT") &&
-  !context.inquiryType // ما نفحص إذا كان استفسار
-) {
-  try {
-    const { hasUpcomingAppointmentForService } = await import("./appointments.client");
-    
-    const check = await hasUpcomingAppointmentForService(
-      SERVICE_API_BASE_URL,
-      context.serviceId,
-      context.authToken
-    );
+      context.stage === "SERVICE" &&
+      context.serviceId &&
+      context.authToken &&
+      (context.intent === "BOOK_APPOINTMENT" || context.afterIdentity === "BOOK_APPOINTMENT") &&
+      !context.inquiryType // ما نفحص إذا كان استفسار
+    ) {
+      try {
+        const { hasUpcomingAppointmentForService } = await import("./appointments.client");
 
-    if (check.exists) {
-      // 🛑 عند اليوزر موعد مسبق - نمنع الحجز
-      const serviceName = check.serviceName || context.serviceName || "هذه الخدمة";
-      const message = `عذراً، لديك موعد قادم لخدمة ${serviceName} بالفعل. لا يمكنك حجز موعد آخر لنفس الخدمة.`;
-      
-      updateContext(senderId, {
-        stage: "SERVICE",
-        serviceId: undefined,
-        serviceName: undefined,
-        date: undefined,
-        time: undefined,
-        lastBotMessage: message
-      });
+        const check = await hasUpcomingAppointmentForService(
+          SERVICE_API_BASE_URL,
+          context.serviceId,
+          context.authToken
+        );
 
-      const audio = await textToSpeech(message);
+        if (check.exists) {
+          // 🛑 عند اليوزر موعد مسبق - نمنع الحجز
+          const serviceName = check.serviceName || context.serviceName || "هذه الخدمة";
+          const message = `عذراً، لديك موعد قادم لخدمة ${serviceName} بالفعل. لا يمكنك حجز موعد آخر لنفس الخدمة.`;
 
-      return res.json({
-        ok: true,
-        sessionId,
-        stage: "SERVICE",
-        message,
-        audioBase64: audio.toString("base64")
-      });
+          updateContext(senderId, {
+            stage: "SERVICE",
+            serviceId: undefined,
+            serviceName: undefined,
+            date: undefined,
+            time: undefined,
+            lastBotMessage: message
+          });
+
+          const audio = await textToSpeech(message);
+
+          return res.json({
+            ok: true,
+            sessionId,
+            stage: "SERVICE",
+            message,
+            audioBase64: audio.toString("base64")
+          });
+        }
+
+        // ✅ ما في موعد مسبق - نكمل عادي
+        console.log("✅ [DUPLICATE CHECK] No existing appointment, proceeding with booking");
+
+      } catch (error) {
+        console.error("❌ [DUPLICATE CHECK] Error:", error);
+      }
     }
-
-    // ✅ ما في موعد مسبق - نكمل عادي
-    console.log("✅ [DUPLICATE CHECK] No existing appointment, proceeding with booking");
-
-  } catch (error) {
-    console.error("❌ [DUPLICATE CHECK] Error:", error);
-    // نكمّل عادي إذا في خطأ بالفحص (ما نمنع الحجز)
-  }
-}
     if (selectedAgent) {
       console.log("🤖 [AGENT DELEGATION] BEFORE", {
         sessionId,
@@ -1062,7 +930,6 @@ if (deathFlow.handled && deathFlow.response) {
       }
     }
 
-    // Final fallback
     const message = "عذراً، ما فهمت الطلب. ممكن تحكي معي بطريقة ثانية؟";
     updateContext(senderId, { lastBotMessage: message });
     const audio = await textToSpeech(message);
@@ -1086,7 +953,6 @@ if (deathFlow.handled && deathFlow.response) {
             errorMessage = errorData.message;
           }
         } catch (parseErr) {
-          // Ignore parse error, use default message
         }
       }
     }

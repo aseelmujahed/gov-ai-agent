@@ -201,5 +201,5 @@ export async function handleCertificatesFlow(
     certificateStep: "TYPE",
   });
 
-  return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+  return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
 }

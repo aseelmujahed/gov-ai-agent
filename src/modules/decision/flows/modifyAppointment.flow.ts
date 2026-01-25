@@ -31,7 +31,7 @@ export async function handleModifyAppointmentFlow(
       if (index < 0 || index >= list.length) {
         const message = `ما عندك موعد بهالرقم. اختار رقم بين 1 و ${list.length}.`;
         updateContext(senderId, { lastBotMessage: message });
-        return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+        return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
       }
 
       appointment = list[index];
@@ -48,7 +48,7 @@ export async function handleModifyAppointmentFlow(
     if (!appointment) {
       const message = `ما قدرت أحدد أي موعد. احكيلي رقم من القائمة (مثلاً: 2 أو "الثاني").`;
       updateContext(senderId, { lastBotMessage: message });
-      return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+      return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
     }
 
     updateContext(senderId, {
@@ -155,7 +155,7 @@ export async function handleModifyAppointmentFlow(
     if (!patchRes.ok) {
       const message = "صار في مشكلة بتعديل الموعد. جرب لاحقًا.";
       updateContext(senderId, { lastBotMessage: message });
-      return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+      return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
     }
 
     updateContext(senderId, { modifyFlow: undefined, stage: "SERVICE" });
@@ -166,7 +166,7 @@ export async function handleModifyAppointmentFlow(
 الساعة ${finalDate.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })} ${periodText}`;
 
     updateContext(senderId, { lastBotMessage: message });
-    return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+    return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
   }
 
   return { handled: false as const };

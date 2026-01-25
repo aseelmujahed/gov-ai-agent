@@ -184,7 +184,7 @@ export async function handleDeathRegistrationFlow(
       stage: "SERVICE",
       lastBotMessage: message,
     });
-    return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+    return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
   }
 
   // If no step -> not our flow
@@ -200,7 +200,7 @@ export async function handleDeathRegistrationFlow(
     if (!isAbroad && !isLocal) {
       const message = "الوفاة داخل البلاد ولا خارج البلاد؟";
       updateContext(senderId, { lastBotMessage: message });
-      return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+      return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
     }
 
     if (isAbroad) {
@@ -220,7 +220,7 @@ export async function handleDeathRegistrationFlow(
     updateContext(senderId, { deathWhere: "LOCAL" as DeathWhere, deathStep: "TYPE_LOCAL" });
     const message = "تمام .المتوفى مواطن ولا زائر؟";
     updateContext(senderId, { lastBotMessage: message });
-    return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+    return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
   }
 
   // Step: TYPE_LOCAL (مواطن/زائر)
@@ -231,7 +231,7 @@ export async function handleDeathRegistrationFlow(
     if (!isVisitor && !isCitizen) {
       const message = "للتأكيد: المتوفى مواطن ولا زائر؟";
       updateContext(senderId, { lastBotMessage: message });
-      return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+      return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
     }
 
     const serviceId = isVisitor ? "REGISTER_DEATH_VISITOR" : "REGISTER_DEATH_LOCAL";

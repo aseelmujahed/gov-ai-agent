@@ -127,7 +127,7 @@ const message = "تمام. تسجيل مولود: داخل البلاد ولا �
 updateContext(senderId, { lastBotMessage: message });
 
 
-return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
 }
 
   // ✅ خزّن inquiryType من أي رسالة ضمن الفلو (مرة واحدة)
@@ -206,7 +206,7 @@ return { handled: true, response: { ok: true, stage: "SERVICE", message } };
     updateContext(senderId, { birthWhere: "LOCAL", birthStep: "CITIZENSHIP" });
     const message = "تمام. داخل البلاد: لمواطنين ولا لغير مواطنين؟";
     updateContext(senderId, { lastBotMessage: message });
-    return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+    return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
   }
 
   if (!context.birthStep) return { handled: false };
@@ -233,7 +233,7 @@ return { handled: true, response: { ok: true, stage: "SERVICE", message } };
     if (!isAbroad && !isLocal) {
       const message = "تسجيل مولود: داخل البلاد ولا خارج البلاد؟";
       updateContext(senderId, { lastBotMessage: message });
-      return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+      return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
     }
 
     // خارج البلاد -> خدمة مباشرة
@@ -255,7 +255,7 @@ return { handled: true, response: { ok: true, stage: "SERVICE", message } };
     const message = "تمام. داخل البلاد: لمواطنين ولا لغير مواطنين؟";
     updateContext(senderId, { lastBotMessage: message });
 
-    return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+    return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
   }
 
   // Step 2: CITIZENSHIP
@@ -281,7 +281,7 @@ return { handled: true, response: { ok: true, stage: "SERVICE", message } };
     if (!isNonCitizen && !isCitizen) {
       const message = "للتأكيد: التسجيل لمواطنين ولا لغير مواطنين؟";
       updateContext(senderId, { lastBotMessage: message });
-      return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+      return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
     }
 
     const serviceId = isNonCitizen

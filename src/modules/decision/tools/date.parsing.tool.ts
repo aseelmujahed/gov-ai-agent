@@ -7,8 +7,8 @@ export class DateParsingTool extends BookingTool {
   name = "DateParsingTool";
 
   canHandle(context: ConversationContext, text: string): boolean {
-  return context.stage === "DATE";
-}
+    return context.stage === "DATE";
+  }
   async execute(context: ConversationContext, text: string, sessionId: string): Promise<ToolResult> {
     const parsedDate = parseDateFromText(text);
 
@@ -30,10 +30,10 @@ export class DateParsingTool extends BookingTool {
     updateContext(sessionId, {
       date: parsedDate.date,
       stage: "TIME",
-      lastBotMessage: `تمام، التاريخ ${parsedDate.date}. إيش ساعة بدك تحجز فيها؟`
+      lastBotMessage: `تمام، التاريخ ${parsedDate.date}. إي ساعة بدك؟`
     });
 
-    const message = `تمام، التاريخ ${parsedDate.date}. إيش ساعة بدك تحجز فيها؟`;
+    const message = `تمام، التاريخ ${parsedDate.date}. إي ساعة بدك؟`;
     const audio = await textToSpeech(message);
     return {
       success: true,

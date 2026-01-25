@@ -148,7 +148,7 @@ export async function handleDrivingLicenseReplacementFlow(
   if (!isLost && !isDamaged) {
     const message = "إصدار رخصة سائق بدل فاقد/تالف: بدك بدل فاقد ولا بدل تالف؟";
     updateContext(senderId, { lastBotMessage: message });
-    return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+    return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
   }
 
   const response = await finalizeDrivingLicenseService(

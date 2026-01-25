@@ -135,7 +135,7 @@ export async function handleRestoreCitizenshipFlow(
     const message =
       "إعادة المواطنة: لمولود أقل من 16 سنة ولا لمواطن يحمل بطاقة هوية؟";
     updateContext(senderId, { lastBotMessage: message });
-    return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+    return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
   }
 
   const serviceId = isMinor ? "RESTORE_CITIZENSHIP_MINOR" : "RESTORE_CITIZENSHIP_ADULT";
