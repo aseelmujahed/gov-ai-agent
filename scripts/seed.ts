@@ -74,14 +74,21 @@ ${feesText}
 
     // const embedding = await provider.embed(searchText);
 
+    if (!s.category || !s.categoryKey) {
+      throw new Error(
+        `❌ Service ${s.id} missing category or categoryKey`
+      );
+    }
+
     await prisma.service.upsert({
       where: { id: s.id },
       update: {
         canonicalName: s.canonical_name ?? '',
+        category: s.category,
+        categoryKey: s.categoryKey,
         description: s.description ?? '',
         searchText,
         voiceText,
-        // embedding,
         price: s.price ?? null,
         currency: s.currency ?? 'JOD',
         isActive: s.is_active ?? true
@@ -89,15 +96,17 @@ ${feesText}
       create: {
         id: s.id,
         canonicalName: s.canonical_name ?? '',
+        category: s.category,
+        categoryKey: s.categoryKey,
         description: s.description ?? '',
         searchText,
         voiceText,
-        // embedding,
         price: s.price ?? null,
         currency: s.currency ?? 'JOD',
         isActive: s.is_active ?? true
       }
     });
+
   }
 
   // ----------------- Seed Service Documents (from root "service_documents") -----------------
@@ -114,7 +123,11 @@ ${feesText}
 
   // تحقق أن service_id موجود
   const existingServiceIds = new Set(
-    (await prisma.service.findMany({ select: { id: true } })).map((x) => x.id)
+    (
+      await prisma.service.findMany({
+        select: { id: true }
+      })
+    ).map((x: { id: string }) => x.id)
   );
 
   const docsToInsert = seedDocuments

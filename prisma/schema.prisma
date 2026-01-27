@@ -88,6 +88,8 @@ model Service {
   voiceText     String   @map("voice_text")
   price         Decimal?
   currency      String   @default("JOD")
+  category      String 
+  categoryKey  String
   isActive      Boolean  @default(true) @map("is_active")
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @default(now()) @map("updated_at")
