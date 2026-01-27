@@ -14,7 +14,7 @@ export class TimeParsingTool extends BookingTool {
     const parsedTime = parseTimeFromText(text);
 
     if (!parsedTime) {
-      const message = "عذراً، ما فهمت الساعة. ممكن تكتبها بشكل أوضح؟ (مثال: 10 صباحاً أو 2 مساءً)";
+      const message = "عذراً، ما فهمت الساعة. ممكن تحكيها بشكل أوضح؟ (مثال: 10ونص)";
       updateContext(sessionId, { lastBotMessage: message });
       const audio = await textToSpeech(message);
       return {

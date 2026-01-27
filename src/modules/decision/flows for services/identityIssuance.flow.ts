@@ -1,3 +1,4 @@
+// identityIssuance.flow.ts
 import { getContext, updateContext } from "../conversation.state";
 import { detectIdentityIssuanceReason } from "../identityIssuance.matcher";
 import { fetchServiceById } from "../service.api";
@@ -101,12 +102,39 @@ export async function handleIdentityIssuanceFlow(
       if (context.inquiryType) return { handled: false as const };
     }
   }
+  function normalizeArabic(text: string): string {
+    return text
+      .trim()
+      .toLowerCase()
+      .replace(/[^\p{Script=Arabic}A-Za-z\s]/gu, "")
+      .replace(/\s+/g, " ");
+  }
 
-  // Step: HAS_PREVIOUS_ID
   if (context.identityIssuanceStep === "HAS_PREVIOUS_ID") {
-    const normalized = text.trim();
-    const yesWords = ["نعم", "آه", "اه", "كان", "كانت", "ايوه"];
-    const noWords = ["لا", "أول مرة", "اول مرة", "ما", "ما كان", "ما عندي"];
+    const normalized = normalizeArabic(text);
+
+    const yesWords = [
+      "نعم",
+      "اه",
+      "آه",
+      "ايوه",
+      "كان",
+      "كانت",
+      "عندي",
+      "سبق",
+    ];
+
+    const noWords = [
+      "لا",
+      "لأ",
+      "اول مرة",
+      "أول مرة",
+      "ما",
+      "ما كان",
+      "ما كانت",
+      "ما عندي",
+      "مش",
+    ];
 
     const isYes = yesWords.some(w => normalized.includes(w));
     const isNo = noWords.some(w => normalized.includes(w));
@@ -171,7 +199,7 @@ export async function handleIdentityIssuanceFlow(
     return await respond(
       senderId,
       "SERVICE",
-      "تمام. شو السبب؟\nضاعت الهوية؟ تالفة؟ ولا بدك تعديل بيانات؟"
+      "تمام، شو السبب؟ هل الهوية ضاعت، تالفة، أو بدك تعديل بيانات؟"
     );
   }
 
@@ -182,7 +210,7 @@ export async function handleIdentityIssuanceFlow(
       return await respond(
         senderId,
         "SERVICE",
-        "بس للتأكيد، شو السبب؟ ضاعت، تالفة، ولا تعديل بيانات؟"
+        "بس للتأكيد، شو السبب؟ هل الهوية ضاعت، تالفة، أو بدك تعديل بيانات؟"
       );
     }
 

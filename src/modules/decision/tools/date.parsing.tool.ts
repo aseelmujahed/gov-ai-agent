@@ -13,7 +13,7 @@ export class DateParsingTool extends BookingTool {
     const parsedDate = parseDateFromText(text);
 
     if (!parsedDate) {
-      const message = "عذراً، ما فهمت التاريخ. ممكن تكتبه بشكل أوضح؟ (مثال: 15/1)";
+      const message = "عذراً، ما فهمت التاريخ. ممكن تحكيه أوضح؟ (مثال: 15 واحد)";
       updateContext(sessionId, { lastBotMessage: message });
       const audio = await textToSpeech(message);
       return {
@@ -30,10 +30,11 @@ export class DateParsingTool extends BookingTool {
     updateContext(sessionId, {
       date: parsedDate.date,
       stage: "TIME",
-      lastBotMessage: `تمام، التاريخ ${parsedDate.date}. إي ساعة بدك؟`
+      // lastBotMessage: `تمام، التاريخ ${parsedDate.date}. إي ساعة بدك؟`
+      lastBotMessage: `تمام، التاريخ ${parsedDate.date}. أي ساعة مناسبة؟`
     });
 
-    const message = `تمام، التاريخ ${parsedDate.date}. إي ساعة بدك؟`;
+    const message = `تمام، التاريخ ${parsedDate.date}. أي ساعة مناسبة؟`;
     const audio = await textToSpeech(message);
     return {
       success: true,
