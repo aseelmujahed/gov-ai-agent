@@ -40,6 +40,7 @@ const router = Router();
 
 const bookingAgent = new BookingAgent();
 const birthTool = new BirthRegistrationTool();
+bookingAgent.registerTool(new RestoreCitizenshipTool()); // 👈 FIRST
 bookingAgent.registerTool(birthTool);
 
 bookingAgent.registerTool(new DeathRegistrationTool());

@@ -59,8 +59,9 @@ export type ConversationContext = {
   certificateStep?: "TYPE";
 
   // Restore citizenship flow
-  restoreCitizenshipStep?: "TYPE"; // MINOR / ADULT
-
+ // restoreCitizenshipStep?: "TYPE"; // MINOR / ADULT
+  restoreCitizenshipPending?: boolean; // waiting for the user to pick minor/adult
+restoreCitizenshipResolved?: boolean; // lock so other flows don't steal it
   // Driving license replacement flow
   drivingLicenseStep?: "START" | "REASON";
 

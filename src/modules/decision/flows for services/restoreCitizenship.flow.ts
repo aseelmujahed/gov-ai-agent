@@ -4,13 +4,83 @@ import { parseInquiryType } from "../inquiry.parser";
 import { handleServiceInquiry } from "../flows/serviceInquiry.handler";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
 
-function inquiryKeyword(type: "PRICE" | "DOCUMENTS") {
+type InquiryType = "PRICE" | "DOCUMENTS";
+
+function inquiryKeyword(type: InquiryType) {
   return type === "DOCUMENTS" ? "المستندات" : "السعر";
 }
-const has = (t: string, arr: string[]) => arr.some((w) => t.includes(w));
+
+const hasAny = (t: string, arr: string[]) => arr.some((w) => t.includes(w));
+
+function normalizeArabic(text: string): string {
+  return (text ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .replace(/[٠-٩]/g, (d) => "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)])
+    .replace(/[؟?!.،,]/g, "")
+    .replace(/\s+/g, " ");
+}
 
 function isBookingRequested(ctx: any) {
+  // booking is "requested" if the user is already authenticated OR came from the booking intent
   return !!ctx.authToken || ctx.afterIdentity === "BOOK_APPOINTMENT";
+}
+
+function isRestoreIntent(normalized: string): boolean {
+  // Keep "جنسية" but be careful: you can tighten later if it collides with other intents
+  const keywords = [
+    "اعاده المواطنه",
+    "اعادة المواطنه",
+    "استرجاع المواطنه",
+    "استعاده المواطنه",
+    "اعاده الجنسيه",
+    "اعادة الجنسيه",
+    "استرجاع الجنسيه",
+    "استعادة الجنسية",
+    "restore citizenship",
+    "citizenship",
+    "مواطنة",
+    "مواطنه",
+    "جنسية",
+    "جنسيه",
+    "تجنيس",
+  ];
+  return keywords.some((k) => normalized.includes(normalizeArabic(k)));
+}
+
+function detectRestoreType(normalized: string): "MINOR" | "ADULT" | null {
+  const isMinor = hasAny(normalized, [
+    "اقل من 16",
+    "أقل من 16",
+    "تحت 16",
+    "طفل",
+    "قاصر",
+    "مولود",
+    "مواليد",
+  ]);
+
+  const isAdult = hasAny(normalized, [
+    "يحمل بطاقة",
+    "يحمل بطاقه",
+    "بطاقة هوية",
+    "بطاقه هويه",
+    "رقم وطني",
+    "بالغ",
+    "فوق 16",
+    "اكثر من 16",
+    "أكثر من 16",
+  ]);
+
+  if (isMinor && !isAdult) return "MINOR";
+  if (isAdult && !isMinor) return "ADULT";
+
+  // إذا الاثنين موجودين (نادر) → بالغ
+  if (isMinor && isAdult) return "ADULT";
+
+  return null;
 }
 
 async function finalizeRestoreService(
@@ -25,37 +95,36 @@ async function finalizeRestoreService(
   const serviceRes = await fetchServiceById(SERVICE_API_BASE_URL, serviceId);
   const serviceName = serviceRes?.service?.canonicalName ?? fallbackName;
 
-  // ✅ ثبت الخدمة + نظف الستبس
+  // Lock restore so other flows don't steal it
   updateContext(senderId, {
-    restoreCitizenshipStep: undefined,
+    restoreCitizenshipPending: false,
+    restoreCitizenshipResolved: true,
     serviceId,
     serviceName,
     stage: "SERVICE",
   });
 
-  // If the user asked about price/documents earlier, answer it first
+  // If user asked about price/documents earlier, answer it first
   if (before.inquiryType) {
-    console.log("Restore: user had inquiryType, delegating to service inquiry", { senderId, serviceId, serviceName, inquiryType: before.inquiryType });
     const inquiry = await handleServiceInquiry(senderId, inquiryKeyword(before.inquiryType));
-    console.log("Restore: inquiry handler returned", { handled: inquiry.handled, response: inquiry.response });
     if (inquiry.handled) return inquiry.response;
   }
 
-  // ✅ booking requested but not authenticated -> IDENTITY
+  // Booking requested but not authenticated -> go to IDENTITY
   if (bookingRequested && !before.authToken) {
     const message = "لحجز موعد بدنا نتحقق من هويتك. إحكيلي رقم هويتك.";
     updateContext(senderId, {
       stage: "IDENTITY",
       afterIdentity: "BOOK_APPOINTMENT",
-      bookingPrompt: undefined,
       inquiryMode: "NONE",
       inquiryType: undefined,
+      bookingPrompt: undefined,
       lastBotMessage: message,
     });
     return { ok: true, stage: "IDENTITY", message };
   }
 
-  // ✅ booking authenticated -> DATE مباشرة
+  // Booking authenticated -> DATE directly (after duplicate check)
   if (bookingRequested && before.authToken) {
     const preCheck = await hasUpcomingAppointmentForService(
       SERVICE_API_BASE_URL,
@@ -64,13 +133,16 @@ async function finalizeRestoreService(
     );
 
     if (preCheck.exists) {
-      const message =
-        "تمام، إنت حاجز موعد لهاي الخدمة بالفعل وما بزبط تحجز مرة ثانية.";
+      const message = `تمام، إنت حاجز موعد لهاي الخدمة بالفعل وما بزبط تحجز مرة ثانية.`;
       updateContext(senderId, {
         stage: "SERVICE",
-        bookingPrompt: undefined,
+        serviceId: undefined,
+        serviceName: undefined,
+        restoreCitizenshipResolved: false,
+        restoreCitizenshipPending: false,
         inquiryMode: "NONE",
         inquiryType: undefined,
+        bookingPrompt: undefined,
         lastBotMessage: message,
       });
       return { ok: true, stage: "SERVICE", message };
@@ -78,9 +150,9 @@ async function finalizeRestoreService(
 
     updateContext(senderId, {
       stage: "DATE",
-      bookingPrompt: undefined,
       inquiryMode: "NONE",
       inquiryType: undefined,
+      bookingPrompt: undefined,
     });
 
     const message = `تمام، بدنا نحجز موعد لخدمة "${serviceName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`;
@@ -88,19 +160,14 @@ async function finalizeRestoreService(
     return { ok: true, stage: "DATE", message };
   }
 
-  // ✅ Inquiry mode (مش حجز)
+  // Inquiry-only mode (not booking)
   const afterSet = getContext(senderId);
 
-  // إذا كان سأل من البداية -> جاوب فورًا
   if (afterSet.inquiryType) {
-    const inquiry = await handleServiceInquiry(
-      senderId,
-      inquiryKeyword(afterSet.inquiryType)
-    );
+    const inquiry = await handleServiceInquiry(senderId, inquiryKeyword(afterSet.inquiryType));
     if (inquiry.handled) return inquiry.response;
   }
 
-  // غير هيك -> اسأل "سعر ولا مستندات"
   updateContext(senderId, {
     inquiryMode: afterSet.inquiryType ? "NONE" : "WAITING_FOR_TYPE",
   });
@@ -116,7 +183,12 @@ export async function handleRestoreCitizenshipFlow(
   context: any,
   SERVICE_API_BASE_URL: string
 ): Promise<{ handled: boolean; response?: any }> {
-  // ✅ خزّن inquiryType مرة واحدة (لو السؤال من البداية)
+  // Do not interfere with date/time/confirm stages
+  if (["DATE", "TIME", "CONFIRM"].includes(context.stage)) return { handled: false };
+
+  const normalized = normalizeArabic(text);
+
+  // Save inquiry type once (if exists)
   if (!context.inquiryType) {
     const inferred = parseInquiryType(text);
     if (inferred) {
@@ -125,23 +197,45 @@ export async function handleRestoreCitizenshipFlow(
     }
   }
 
-  if (!context.restoreCitizenshipStep) return { handled: false };
+  const restoreIntent = isRestoreIntent(normalized);
 
-  const n = text.trim();
-  const isMinor = has(n, ["أقل من 16", "اقل من 16", "تحت 16", "مولود", "طفل", "قاصر"]);
-  const isAdult = has(n, ["يحمل بطاقة", "بطاقة هوية", "هوية", "مواطن", "بالغ", "فوق 16"]);
+  // If user is already in the restore pending state, accept type-only answers like "بالغ" / "مولود"
+  const pending = !!context.restoreCitizenshipPending;
 
-  if (!isMinor && !isAdult) {
+  // If neither intent nor pending, don't handle
+  if (!restoreIntent && !pending) return { handled: false };
+
+  // If already resolved, don't re-enter (prevents loops)
+  if (context.restoreCitizenshipResolved) return { handled: false };
+
+  const restoreType = detectRestoreType(normalized);
+
+  // If type missing -> ask clarification (ONE question)
+  if (!restoreType) {
     const message =
-      "إعادة المواطنة: لمولود أقل من 16 سنة ولا لمواطن يحمل بطاقة هوية؟";
-    updateContext(senderId, { lastBotMessage: message });
-    return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
+      "إعادة المواطنة:\nلمولود أقل من 16 سنة؟\nولا لمواطن يحمل بطاقة هوية؟";
+
+    updateContext(senderId, {
+      restoreCitizenshipPending: true,
+      restoreCitizenshipResolved: false,
+      lastBotMessage: message,
+    });
+
+    return {
+      handled: true,
+      response: { ok: true, sessionId: senderId, stage: "SERVICE", message },
+    };
   }
 
-  const serviceId = isMinor ? "RESTORE_CITIZENSHIP_MINOR" : "RESTORE_CITIZENSHIP_ADULT";
-  const fallbackName = isMinor
-    ? "إعادة المواطنة لمولود أقل من 16 سنة"
-    : "إعادة المواطنة لمواطن يحمل بطاقة هوية";
+  const serviceId =
+    restoreType === "MINOR"
+      ? "RESTORE_CITIZENSHIP_MINOR"
+      : "RESTORE_CITIZENSHIP_ADULT";
+
+  const fallbackName =
+    restoreType === "MINOR"
+      ? "إعادة المواطنة لمولود أقل من 16 سنة"
+      : "إعادة المواطنة لمواطن يحمل بطاقة هوية";
 
   const response = await finalizeRestoreService(
     senderId,
@@ -152,4 +246,3 @@ export async function handleRestoreCitizenshipFlow(
 
   return { handled: true, response };
 }
-

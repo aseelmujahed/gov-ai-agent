@@ -13,7 +13,7 @@ function isBookingRequested(ctx: any) {
   return !!ctx.authToken || ctx.afterIdentity === "BOOK_APPOINTMENT";
 }
 
-async function finalizeDrivingLicenseService(
+export async function finalizeDrivingLicenseService(
   senderId: string,
   SERVICE_API_BASE_URL: string,
   type: "LOST" | "DAMAGED"
