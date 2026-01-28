@@ -531,6 +531,12 @@ if (best.serviceId.startsWith("REGISTER_DEATH") || name.includes("تسجيل و�
     }
 
     const parsedTime = parseTimeFromText(text);
+      // 🔥 DEBUG — أهم سطر
+  console.log("🕒 PARSED TIME", {
+    input: text,
+    parsedTime,
+  });
+
     if (!parsedTime) {
       return {
         handled: true,

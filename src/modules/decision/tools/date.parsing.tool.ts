@@ -30,7 +30,6 @@ export class DateParsingTool extends BookingTool {
     updateContext(sessionId, {
       date: parsedDate.date,
       stage: "TIME",
-      // lastBotMessage: `تمام، التاريخ ${parsedDate.date}. إي ساعة بدك؟`
       lastBotMessage: `تمام، التاريخ ${parsedDate.date}. أي ساعة مناسبة؟`
     });
 

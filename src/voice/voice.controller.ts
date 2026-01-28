@@ -77,7 +77,7 @@ export async function handleSpeechToText(req: Request, res: Response) {
         }
 
         const decisionResult = await decisionResponse.json();
-        console.log("🧭 Decision:", decisionResult);
+        // console.log("🧭 Decision:", decisionResult);
         console.log("🧭 DECISION RESULT FROM STT", {
             sessionId: decisionResult.sessionId,
             stage: decisionResult.stage,

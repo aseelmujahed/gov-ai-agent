@@ -11,7 +11,18 @@ export class TimeParsingTool extends BookingTool {
   }
 
   async execute(context: ConversationContext, text: string, sessionId: string): Promise<ToolResult> {
+
     const parsedTime = parseTimeFromText(text);
+
+    // 🔥 DEBUG
+    console.log("🕒 [TIME TOOL] PARSED TIME", {
+      input: text,
+      parsedTime,
+      context: {
+        stage: context.stage,
+        serviceId: context.serviceId,
+      },
+    });
 
     if (!parsedTime) {
       const message = "عذراً، ما فهمت الساعة. ممكن تحكيها بشكل أوضح؟ (مثال: 10ونص)";
@@ -30,10 +41,14 @@ export class TimeParsingTool extends BookingTool {
     const serviceName = context.serviceName;
     const date = context.date;
     const time = parsedTime.displayTime;
+const spokenTime =
+  parsedTime.period === "PM"
+    ? `${parsedTime.displayTime} مساءً`
+    : `${parsedTime.displayTime} صباحًا`;
 
     const message =
       `الحجز لخدمة ${serviceName}.` +
-      ` بتاريخ ${date}، الساعة ${time}. ` +
+      ` بتاريخ ${date}، الساعة ${spokenTime}. ` +
       `هل أؤكد الحجز؟`;
 
     updateContext(sessionId, {
