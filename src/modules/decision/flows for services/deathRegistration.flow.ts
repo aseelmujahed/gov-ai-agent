@@ -78,7 +78,7 @@ async function finalizeDeathService(
     birthStep: undefined,
     certificateStep: undefined,
     maritalStep: undefined,
-    restoreCitizenshipStep: undefined,
+    //restoreCitizenshipStep: undefined,
     drivingLicenseStep: undefined,
     identityIssuanceStep: undefined,
   });
@@ -158,15 +158,14 @@ async function finalizeDeathService(
   updateContext(senderId, { lastBotMessage: message });
   return { ok: true, stage: "SERVICE", message };
 }
-
-// Main flow
 export async function handleDeathRegistrationFlow(
   senderId: string,
   text: string,
   context: any,
   SERVICE_API_BASE_URL: string
 ): Promise<{ handled: boolean; response?: any }> {
-  // 1) Capture inquiryType from the very first message (important)
+
+  // 1️⃣ Capture inquiryType from FIRST message
   if (!context.inquiryType) {
     const inferred = parseInquiryType(text);
     if (inferred) {
@@ -175,71 +174,167 @@ export async function handleDeathRegistrationFlow(
     }
   }
 
-  // 2) ✅ Start death flow from first message (so it doesn't fall to semantic search)
-  if (!context.deathStep && isDeathRegistrationTrigger(text)) {
-    const message = "الوفاة داخل البلاد ولا خارج البلاد؟";
+  // 2️⃣ Normalize + parse slots EARLY
+  const n = normalizeArabic(text);
+
+  const isAbroad = includesAny(n, ["خارج", "برا", "بره", "خارج البلاد", "خارج البلد"]);
+  const isLocal  = includesAny(n, ["داخل", "جوا", "هون", "داخل البلاد", "داخل البلد"]);
+
+  const isCitizen = includesAny(n, ["مواطن", "مواطنين", "محلي"]);
+  const isVisitor = includesAny(n, ["زائر", "زوار", "زائرين", "غير مواطن"]);
+
+  // 3️⃣ Not a death registration → ignore
+  if (!context.deathStep && !isDeathRegistrationTrigger(text)) {
+    return { handled: false };
+  }
+// 🔥 PRIORITY: Inquiry with enough info → finalize immediately
+if (!context.deathStep && context.inquiryType) {
+
+  // زائر داخل البلاد
+  if (isVisitor) {
+    const response = await finalizeDeathService(
+      senderId,
+      SERVICE_API_BASE_URL,
+      "REGISTER_DEATH_VISITOR",
+      "تسجيل وفاة زائر داخل البلاد"
+    );
+    return { handled: true, response };
+  }
+
+  // مواطن داخل البلاد
+  if (isCitizen) {
+    const response = await finalizeDeathService(
+      senderId,
+      SERVICE_API_BASE_URL,
+      "REGISTER_DEATH_LOCAL",
+      "تسجيل وفاة داخل البلاد (مواطنين)"
+    );
+    return { handled: true, response };
+  }
+
+  // خارج البلاد
+  if (isAbroad) {
+    const response = await finalizeDeathService(
+      senderId,
+      SERVICE_API_BASE_URL,
+      "REGISTER_DEATH_ABROAD",
+      "تسجيل وفاة مواطن خارج البلاد"
+    );
+    return { handled: true, response };
+  }
+}
+  // =========================
+  // ✅ CASE 1: خارج البلاد (direct finalize)
+  // =========================
+  if (!context.deathStep && isAbroad) {
+    const response = await finalizeDeathService(
+      senderId,
+      SERVICE_API_BASE_URL,
+      "REGISTER_DEATH_ABROAD",
+      "تسجيل وفاة مواطن خارج البلاد"
+    );
+    return { handled: true, response };
+  }
+
+  // =========================
+  // ✅ CASE 2: داخل البلاد + مواطن (direct finalize)
+  // =========================
+  if (!context.deathStep && isLocal && isCitizen) {
+    const response = await finalizeDeathService(
+      senderId,
+      SERVICE_API_BASE_URL,
+      "REGISTER_DEATH_LOCAL",
+      "تسجيل وفاة داخل البلاد (مواطنين)"
+    );
+    return { handled: true, response };
+  }
+
+  // =========================
+  // ✅ CASE 3: داخل البلاد + زائر (direct finalize)
+  // =========================
+  if (!context.deathStep && isLocal && isVisitor) {
+    const response = await finalizeDeathService(
+      senderId,
+      SERVICE_API_BASE_URL,
+      "REGISTER_DEATH_VISITOR",
+      "تسجيل وفاة زائر داخل البلاد"
+    );
+    return { handled: true, response };
+  }
+
+  // =========================
+  // ❓ CASE 4: داخل البلاد لكن النوع ناقص → اسأل مواطن/زائر
+  // =========================
+  if (!context.deathStep && isLocal && !isCitizen && !isVisitor) {
+    const message = "تمام. المتوفى مواطن ولا زائر؟";
     updateContext(senderId, {
-      deathStep: "WHERE",
-      deathWhere: undefined,
+      deathStep: "TYPE_LOCAL",
+      deathWhere: "LOCAL",
       stage: "SERVICE",
       lastBotMessage: message,
     });
-    return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
+    return { handled: true, response: { ok: true, stage: "SERVICE", message } };
   }
 
-  // If no step -> not our flow
-  if (!context.deathStep) return { handled: false };
+  // =========================
+  // ❓ CASE 5: المستخدم قال "تسجيل وفاة" بدون داخل/خارج
+  // =========================
+  if (!context.deathStep) {
+    const message = "الوفاة داخل البلاد ولا خارج البلاد؟";
+    updateContext(senderId, {
+      deathStep: "WHERE",
+      stage: "SERVICE",
+      lastBotMessage: message,
+    });
+    return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+  }
 
-  const n = normalizeArabic(text);
+  // =========================
+  // 🔁 FOLLOW-UP STEPS (existing logic)
+  // =========================
 
-  // Step: WHERE (داخل/خارج)
+  // Step: WHERE
   if (context.deathStep === "WHERE") {
-    const isAbroad = includesAny(n, ["خارج", "برا", "بره", "خارج البلاد", "خارج البلد"]);
-    const isLocal = includesAny(n, ["داخل", "جوا", "هون", "داخل البلاد", "داخل البلد", "محلي"]);
-
-    if (!isAbroad && !isLocal) {
-      const message = "الوفاة داخل البلاد ولا خارج البلاد؟";
-      updateContext(senderId, { lastBotMessage: message });
-      return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
-    }
-
     if (isAbroad) {
-      updateContext(senderId, { deathWhere: "ABROAD" as DeathWhere, deathStep: undefined });
-
       const response = await finalizeDeathService(
         senderId,
         SERVICE_API_BASE_URL,
         "REGISTER_DEATH_ABROAD",
         "تسجيل وفاة مواطن خارج البلاد"
       );
-
       return { handled: true, response };
     }
 
-    // local -> ask type (citizen/visitor)
-    updateContext(senderId, { deathWhere: "LOCAL" as DeathWhere, deathStep: "TYPE_LOCAL" });
-    const message = "تمام .المتوفى مواطن ولا زائر؟";
-    updateContext(senderId, { lastBotMessage: message });
-    return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
-  }
-
-  // Step: TYPE_LOCAL (مواطن/زائر)
-  if (context.deathStep === "TYPE_LOCAL") {
-    const isVisitor = includesAny(n, ["زائر", "زوار", "زائرين", "غير مواطن", "visitor"]);
-    const isCitizen = includesAny(n, ["مواطن", "مواطنين", "محلي", "citizen"]);
-
-    if (!isVisitor && !isCitizen) {
-      const message = "للتأكيد: المتوفى مواطن ولا زائر؟";
-      updateContext(senderId, { lastBotMessage: message });
-      return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
+    if (isLocal) {
+      const message = "تمام. المتوفى مواطن ولا زائر؟";
+      updateContext(senderId, {
+        deathStep: "TYPE_LOCAL",
+        deathWhere: "LOCAL",
+        lastBotMessage: message,
+      });
+      return { handled: true, response: { ok: true, stage: "SERVICE", message } };
     }
 
-    const serviceId = isVisitor ? "REGISTER_DEATH_VISITOR" : "REGISTER_DEATH_LOCAL";
+    const message = "الوفاة داخل البلاد ولا خارج البلاد؟";
+    updateContext(senderId, { lastBotMessage: message });
+    return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+  }
+
+  // Step: TYPE_LOCAL
+  if (context.deathStep === "TYPE_LOCAL") {
+    if (!isCitizen && !isVisitor) {
+      const message = "للتأكيد: المتوفى مواطن ولا زائر؟";
+      updateContext(senderId, { lastBotMessage: message });
+      return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+    }
+
+    const serviceId = isVisitor
+      ? "REGISTER_DEATH_VISITOR"
+      : "REGISTER_DEATH_LOCAL";
+
     const fallbackName = isVisitor
       ? "تسجيل وفاة زائرين"
       : "تسجيل وفاة داخل البلاد (مواطنين)";
-
-    updateContext(senderId, { deathStep: undefined });
 
     const response = await finalizeDeathService(
       senderId,
