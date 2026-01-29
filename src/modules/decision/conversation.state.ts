@@ -45,6 +45,14 @@ export type ConversationContext = {
   // ===== Identity issuance flow =====
   identityIssuanceStep?: "HAS_PREVIOUS_ID" | "REASON";
 
+  // ===== Passport issuance flow =====
+  passportIssuanceStep?:
+  | "HAS_PREVIOUS_PASSPORT"
+  | "FIRST_TIME_AGE"
+  | "REASON"
+  | "IS_VALID"
+  | "RENEWAL_AGE";
+
   // ===== Birth registration flow =====
   birthStep?: "WHERE" | "CITIZENSHIP";
   birthWhere?: "LOCAL" | "ABROAD";
@@ -53,15 +61,14 @@ export type ConversationContext = {
   deathStep?: "WHERE" | "TYPE_LOCAL";
   deathWhere?: "LOCAL" | "ABROAD";
   // Marital status flow
-  maritalStep?: "TYPE" | "MARRIAGE_KIND";
+  maritalStep?: "TYPE" | "MARRIAGE_KIND" | "DIVORCE_KIND";
+
 
   // Certificates flow
   certificateStep?: "TYPE";
 
   // Restore citizenship flow
- // restoreCitizenshipStep?: "TYPE"; // MINOR / ADULT
-  restoreCitizenshipPending?: boolean; // waiting for the user to pick minor/adult
-restoreCitizenshipResolved?: boolean; // lock so other flows don't steal it
+  restoreCitizenshipStep?: "AWAITING_TYPE";
   // Driving license replacement flow
   drivingLicenseStep?: "START" | "REASON";
 
@@ -71,11 +78,11 @@ restoreCitizenshipResolved?: boolean; // lock so other flows don't steal it
   authToken?: string;
   fullName?: string;
   isSignup?: boolean;
-  
+
   // ===== Booking =====
   date?: string;
   time?: string;
-    // ✅ set ONLY after appointment is successfully created
+  // ✅ set ONLY after appointment is successfully created
   confirmedAppointmentId?: string;
 
   inquiryMode?: InquiryMode;

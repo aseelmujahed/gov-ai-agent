@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { ConversationContext, getContext, updateContext, UserIntent } from "./conversation.state";
+import { ConversationContext, getContext, updateContext } from "./conversation.state";
 import { BookingAgent } from "./agent/booking.agent";
 import { ServiceSelectionTool } from "./tools/service.selection.tool";
 import { DateParsingTool } from "./tools/date.parsing.tool";
@@ -33,6 +33,7 @@ import { InquiryServiceSelectionTool } from "./tools/InquiryServiceSelectionTool
 import { handleDeathRegistrationFlow } from "./flows for services/deathRegistration.flow";
 import { mapRasaIntent } from "./intent.mapper";
 import { handleBirthRegistrationFlow } from "./flows for services/birthRegistration.flow";
+import { handlePassportIssuanceFlow } from "./flows for services/passportIssuance.flow";
 
 //decision.router.ts
 const SERVICE_API_BASE_URL = "http://localhost:4000";
@@ -40,7 +41,7 @@ const router = Router();
 
 const bookingAgent = new BookingAgent();
 const birthTool = new BirthRegistrationTool();
-bookingAgent.registerTool(new RestoreCitizenshipTool()); // 👈 FIRST
+bookingAgent.registerTool(new RestoreCitizenshipTool());
 bookingAgent.registerTool(birthTool);
 
 bookingAgent.registerTool(new DeathRegistrationTool());
@@ -315,15 +316,15 @@ router.post("/next", async (req, res) => {
     const repeatWords = ["عيد", "عيدي", "كرر", "ما سمعت", "اعيدي"];
     if (repeatWords.some((w) => text.includes(w))) {
       if (context.lastBotMessage) {
-    const audio = await textToSpeech(context.lastBotMessage);
-    return res.json({
-      ok: true,
-      sessionId,
-      stage: context.stage,
-      message: context.lastBotMessage,
-      audioBase64: audio.toString("base64"),
-    });
-  }
+        const audio = await textToSpeech(context.lastBotMessage);
+        return res.json({
+          ok: true,
+          sessionId,
+          stage: context.stage,
+          message: context.lastBotMessage,
+          audioBase64: audio.toString("base64"),
+        });
+      }
       const message = "تمام، شو بدك أعيد بالضبط؟";
       updateContext(senderId, { lastBotMessage: message });
       return res.json({ ok: true, stage: context.stage ?? "SERVICE", message, sessionId });
@@ -649,6 +650,7 @@ router.post("/next", async (req, res) => {
       context.inquiryType &&
       !context.serviceId
     ) {
+      // 1️⃣ Identity Issuance
       const identityIssuance = await handleIdentityIssuanceFlow(
         senderId,
         text,
@@ -658,7 +660,7 @@ router.post("/next", async (req, res) => {
 
       context = getContext(senderId);
 
-      // ✅ إذا انحلت الخدمة وصار في serviceId → جاوبي على السعر فورًا
+      // إذا الهوية حددت خدمة
       if (context.serviceId && context.inquiryType === "PRICE") {
         const inquiryResponse = await inquiryAgent.processMessage(senderId, text);
 
@@ -678,7 +680,6 @@ router.post("/next", async (req, res) => {
         });
       }
 
-      // إذا الفلو جاوب برسالة مباشرة
       if (identityIssuance.handled && identityIssuance.response) {
         const audio = await textToSpeech(identityIssuance.response.message);
         return res.json({
@@ -687,8 +688,45 @@ router.post("/next", async (req, res) => {
           audioBase64: audio.toString("base64"),
         });
       }
-    }
 
+      // 2️⃣ Passport 
+      const passportIssuance = await handlePassportIssuanceFlow(
+        senderId,
+        text,
+        context,
+        SERVICE_API_BASE_URL
+      );
+
+      context = getContext(senderId);
+
+      if (context.serviceId && context.inquiryType === "PRICE") {
+        const inquiryResponse = await inquiryAgent.processMessage(senderId, text);
+
+        updateContext(senderId, {
+          lastBotMessage: inquiryResponse.message,
+          inquiryMode: "NONE",
+        });
+
+        const audio = await textToSpeech(inquiryResponse.message);
+
+        return res.json({
+          ok: true,
+          sessionId,
+          stage: "SERVICE",
+          message: inquiryResponse.message,
+          audioBase64: audio.toString("base64"),
+        });
+      }
+
+      if (passportIssuance.handled && passportIssuance.response) {
+        const audio = await textToSpeech(passportIssuance.response.message);
+        return res.json({
+          ...passportIssuance.response,
+          sessionId,
+          audioBase64: audio.toString("base64"),
+        });
+      }
+    }
     // 🔴 IDENTITY ISSUANCE — ONLY IF NOT PURE INQUIRY
     if (!context.inquiryType) {
       const identityIssuance = await handleIdentityIssuanceFlow(
@@ -701,29 +739,19 @@ router.post("/next", async (req, res) => {
       if (identityIssuance.handled) {
         return res.json(identityIssuance.response);
       }
+
+      // 🟠 PASSPORT ISSUANCE — SAME PATTERN
+      const passportIssuance = await handlePassportIssuanceFlow(
+        senderId,
+        text,
+        context,
+        SERVICE_API_BASE_URL
+      );
+
+      if (passportIssuance.handled) {
+        return res.json(passportIssuance.response);
+      }
     }
-    // // ✅ PRICE inquiry has absolute priority (no identity / booking)
-    // if (
-    //   context.stage === "SERVICE" &&
-    //   context.inquiryType === "PRICE"
-    // ) {
-    //   const inquiryResponse = await inquiryAgent.processMessage(senderId, text);
-
-    //   updateContext(senderId, {
-    //     lastBotMessage: inquiryResponse.message,
-    //     inquiryMode: "NONE",
-    //   });
-
-    //   const audio = await textToSpeech(inquiryResponse.message);
-
-    //   return res.json({
-    //     ok: true,
-    //     sessionId,
-    //     stage: "SERVICE",
-    //     message: inquiryResponse.message,
-    //     audioBase64: audio.toString("base64"),
-    //   });
-    // }
 
     // 🔴 MODIFY without auth → IDENTITY
     if (
@@ -867,10 +895,6 @@ router.post("/next", async (req, res) => {
             audioBase64: audio.toString("base64")
           });
         }
-
-        // ✅ ما في موعد مسبق - نكمل عادي
-        console.log("✅ [DUPLICATE CHECK] No existing appointment, proceeding with booking");
-
       } catch (error) {
         console.error("❌ [DUPLICATE CHECK] Error:", error);
       }

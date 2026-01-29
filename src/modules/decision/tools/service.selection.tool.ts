@@ -32,12 +32,22 @@ export class ServiceSelectionTool extends BookingTool {
     return (
       t.includes("تسجيل وفاة") ||
       t.includes("وفاة") ||
+
       t.includes("تسجيل مولود") ||
       t.includes("مولود") ||
+
       t.includes("حالة اجتماعيه") ||
       t.includes("زواج") ||
+
       t.includes("هوية") ||
-      t.includes("اصدار هوية")
+      t.includes("اصدار هوية") ||
+
+      t.includes("جواز") ||
+      t.includes("جواز سفر") ||
+      t.includes("اصدار جواز") ||
+      t.includes("إصدار جواز") ||
+      t.includes("تجديد جواز") ||
+      t.includes("بدل جواز")
     );
   }
 
