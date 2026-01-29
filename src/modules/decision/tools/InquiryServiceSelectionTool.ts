@@ -36,15 +36,34 @@ function inferInquiryType(text: string): "PRICE" | "DOCUMENTS" | null {
 export class InquiryServiceSelectionTool extends InquiryTool {
     name = "InquiryServiceSelectionTool";
 
-    canHandle(context: ConversationContext, _text: string): boolean {
-        return (
-            context.stage === "SERVICE" &&
-            !context.serviceId &&
-            !!context.inquiryType &&
-            context.inquiryMode !== "WAITING_FOR_TYPE" && !context.deathStep // 🔥 امنعيه إذا فلو وفاة شغّال 
-        );
-    }
+    // canHandle(context: ConversationContext, _text: string): boolean {
+    //     return (
+    //         context.stage === "SERVICE" &&
+    //         !context.serviceId &&
+    //         !!context.inquiryType &&
+    //         context.inquiryMode !== "WAITING_FOR_TYPE" && !context.deathStep // 🔥 امنعيه إذا فلو وفاة شغّال 
+    //     );
+    // }
+     canHandle(context: ConversationContext, text: string): boolean {
+    if (context.birthStep) return false;
 
+    const normalized = text.replace(/\s+/g, " ").trim();
+
+    const isBirthRelated =
+      normalized.includes("تسجيل مولود") ||
+      (normalized.includes("تسجيل") && normalized.includes("مولود")) ||
+      normalized.includes("مولود");
+
+    if (isBirthRelated) return false; // 🚫 ممنوع تختاري خدمة هون
+
+    return (
+      context.stage === "SERVICE" &&
+      !context.serviceId &&
+      !!context.inquiryType &&
+      context.inquiryMode !== "WAITING_FOR_TYPE" &&
+      !context.deathStep
+    );
+  }
     async execute(
         context: ConversationContext,
         text: string,

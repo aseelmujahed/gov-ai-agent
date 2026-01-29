@@ -123,7 +123,7 @@ function selectAgent(context: ConversationContext) {
 
   // Inquiry (ONLY in SERVICE)
   if (
-    context.stage === "SERVICE" &&
+    context.stage === "SERVICE" && !context.birthStep && 
     (
       context.intent === "INQUIRY" ||
       context.intent === "UNKNOWN" ||
@@ -371,6 +371,27 @@ router.post("/next", async (req, res) => {
         sessionId
       });
     }
+    // 🟣 SPECIAL FLOW: Birth Registration — ABSOLUTE PRIORITY
+if (
+  (text.includes("مولود") || context.birthStep) &&
+  !context.confirmedAppointmentId
+) {
+  const birthFlow = await handleBirthRegistrationFlow(
+    senderId,
+    text,
+    context,
+    SERVICE_API_BASE_URL
+  );
+
+  if (birthFlow.handled && birthFlow.response) {
+    const audio = await textToSpeech(birthFlow.response.message);
+    return res.json({
+      ...birthFlow.response,
+      sessionId,
+      audioBase64: audio.toString("base64"),
+    });
+  }
+}
     // 🟡 INQUIRY INTERRUPT DURING DATE / TIME (PRIORITY OVER STRUCTURED INPUT)
     if (
       (context.stage === "DATE" || context.stage === "TIME") &&
@@ -739,7 +760,6 @@ router.post("/next", async (req, res) => {
       if (identityIssuance.handled) {
         return res.json(identityIssuance.response);
       }
-
       // 🟠 PASSPORT ISSUANCE — SAME PATTERN
       const passportIssuance = await handlePassportIssuanceFlow(
         senderId,
@@ -820,23 +840,6 @@ router.post("/next", async (req, res) => {
 
       context = getContext(senderId); // Refresh context
     }
-    // // 🟣 SPECIAL FLOW: Birth Registration (EVEN FOR INQUIRY)
-    // const birthFlow = await handleBirthRegistrationFlow(
-    //   senderId,
-    //   text,
-    //   context,
-    //   SERVICE_API_BASE_URL
-    // );
-
-    // if (birthFlow.handled && birthFlow.response) {
-    //   const audio = await textToSpeech(birthFlow.response.message);
-    //   return res.json({
-    //     ...birthFlow.response,
-    //     sessionId,
-    //     audioBase64: audio.toString("base64"),
-    //   });
-    // }
-
     // 🟣 SPECIAL FLOW: Death Registration (EVEN FOR INQUIRY)
     const deathFlow = await handleDeathRegistrationFlow(
       senderId,
