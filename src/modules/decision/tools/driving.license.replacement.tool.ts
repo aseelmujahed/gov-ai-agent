@@ -100,6 +100,8 @@ export class DrivingLicenseReplacementTool extends BookingTool {
     if (!context.drivingLicenseStep) {
       updateContext(sessionId, {
         drivingLicenseStep: "REASON",
+            serviceLocked: true,
+
       });
 
       const message =

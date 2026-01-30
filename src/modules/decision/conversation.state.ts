@@ -90,6 +90,8 @@ export type ConversationContext = {
   bookingPrompt?: BookingPrompt;
 
   afterIdentity?: "MODIFY_APPOINTMENT" | "BOOK_APPOINTMENT" | "CANCEL_APPOINTMENT";
+    serviceLocked?: boolean;
+
 
   // ===== Modify flow =====
   modifyFlow?: {

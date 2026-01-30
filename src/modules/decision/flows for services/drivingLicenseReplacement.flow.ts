@@ -43,6 +43,9 @@ export async function finalizeDrivingLicenseService(
     serviceName,
     stage: "SERVICE",
   });
+    updateContext(senderId, {
+  serviceLocked: true,
+});
 
   // If the user asked about price/documents earlier, answer it first
   if (before.inquiryType) {
@@ -92,8 +95,10 @@ export async function finalizeDrivingLicenseService(
       bookingPrompt: undefined,
       inquiryMode: "NONE",
       inquiryType: undefined,
+       // 🔓 فك القفل بعد ما ثبتنا الخدمة ودخلنا structured input
+  serviceLocked: undefined,
     });
-
+  
     const message = `تمام، بدنا نحجز موعد لخدمة "${serviceName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`;
     updateContext(senderId, { lastBotMessage: message });
     return { ok: true, stage: "DATE", message };

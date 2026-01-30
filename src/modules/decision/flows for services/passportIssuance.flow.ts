@@ -67,6 +67,9 @@ export async function handlePassportIssuanceFlow(
   context: any,
   SERVICE_API_BASE_URL: string
 ) {
+   if (context.serviceLocked || context.drivingLicenseStep) {
+  return { handled: false as const };
+}
   // Guards
   if (context.stage === "IDENTITY") return { handled: false as const };
   if (["DATE", "TIME", "CONFIRM"].includes(context.stage))
@@ -80,9 +83,39 @@ export async function handlePassportIssuanceFlow(
       context = { ...context, inquiryType: inferred, inquiryMode: "NONE" };
     }
   }
+  
+  const t = normalize(text);
 
+// 🚫 إذا النص يدل على رخصة → هذا مش جواز سفر
+if (
+  t.includes("رخصه") ||
+  t.includes("رخصة") ||
+  t.includes("سائق") ||
+  t.includes("قياده") ||
+  t.includes("قيادة")
+) {
+  return { handled: false as const };
+}
   const reason = detectPassportIssuanceReason(text);
+// 🔴 HARD FALLBACK: explicit renew wording
+const isExplicitRenew =
+  t.includes("اجدد") ||
+  t.includes("تجديد") ||
+  t.includes("تجدد");
 
+if (!context.passportIssuanceStep && !reason && isExplicitRenew) {
+  updateContext(senderId, {
+    passportIssuanceStep: "IS_VALID",
+      serviceLocked: true, // 🔒 block BookingAgent
+
+  });
+
+  return await respond(
+    senderId,
+    "SERVICE",
+    "هل جواز السفر ساري المفعول حالياً؟ نعم أو لا."
+  );
+}
   if (reason === "DIPLOMATIC") {
     updateContext(senderId, {
       passportIssuanceStep: undefined,
@@ -205,6 +238,8 @@ export async function handlePassportIssuanceFlow(
 if (!context.passportIssuanceStep && reason === "RENEW") {
   updateContext(senderId, {
     passportIssuanceStep: "IS_VALID",
+          serviceLocked: true, // 🔒 block BookingAgent
+
   });
 
   return await respond(

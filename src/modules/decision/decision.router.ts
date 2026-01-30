@@ -73,6 +73,10 @@ inquiryAgent.registerTool(new FetchServiceInfoTool());
 inquiryAgent.registerTool(new ConfirmBookingAfterInquiryTool());
 
 function selectAgent(context: ConversationContext) {
+   // 🔒 ANY ACTIVE SPECIAL SERVICE FLOW HAS ABSOLUTE PRIORITY
+  if (context.drivingLicenseStep) {
+    return bookingAgent;
+  }
   if (context.stage === "IDENTITY") {
     return null;
   }
@@ -294,6 +298,11 @@ router.post("/next", async (req, res) => {
     const sessionId = req.body.sessionId.trim();
     const senderId = sessionId;
     let context = getContext(senderId);
+        // 🛑 BLOCK IDENTITY JUMP WHILE SERVICE FLOW IS ACTIVE
+if (context.serviceLocked && !context.serviceId) {
+  updateContext(senderId, { intent: undefined });
+  context = getContext(senderId); // مهم جدًا
+}
 
     console.log("🧠 DECISION CONTEXT", {
       sessionId,
@@ -347,6 +356,8 @@ router.post("/next", async (req, res) => {
         time: undefined,
         afterIdentity: undefined, // ✅ Clear afterIdentity to allow intent parsing
         // Keep confirmedAppointmentId to indicate there's an active appointment
+                 // 🔓 فك قفل الخدمة
+  serviceLocked: undefined,
       });
 
       context = getContext(senderId); // Refresh context
@@ -466,7 +477,8 @@ if (
           inquiryType: undefined,
           inquiryMode: "NONE",
           intent: undefined,
-          cancelFlow: undefined
+          cancelFlow: undefined,
+            serviceLocked: undefined,
         });
 
         const message = "تمام، ألغينا العملية. إذا حابة نبدأ من جديد احكيلي.";
