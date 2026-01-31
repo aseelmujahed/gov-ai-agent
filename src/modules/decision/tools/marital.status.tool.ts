@@ -1,6 +1,5 @@
-import { updateContext, type ConversationContext } from "../conversation.state";
+import { type ConversationContext } from "../conversation.state";
 import { handleMaritalStatusFlow } from "../flows for services/maritalStatus.flow";
-import { textToSpeech } from "../../../voice/textToSpeech";
 import { BookingTool, type ToolResult } from "../agent/booking.agent";
 
 export class MaritalStatusTool extends BookingTool {
@@ -8,35 +7,52 @@ export class MaritalStatusTool extends BookingTool {
   name = "MaritalStatusTool";
 
   canHandle(context: ConversationContext, text: string): boolean {
-    // Only handle if in SERVICE stage and not yet in marital status flow
-    if (context.stage !== "SERVICE" || context.maritalStep) return false;
+    // ✅ نفس الهوية: فقط في SERVICE
+    if (context.stage !== "SERVICE") return false;
 
     const normalizedText = this.normalize(text);
-    
-    // Marital status triggers
+
+    // 🔴 لا تمسك deny / yes / no
+    const genericReplies = ["نعم", "لا", "اه", "ايوه", "مش", "ما"];
+    if (genericReplies.some(w => normalizedText === this.normalize(w))) {
+      return false;
+    }
+
+    // 🔑 marital keywords (مثل identityKeywords)
     const maritalKeywords = [
       "حالة اجتماعية",
       "زواج",
-      "أرمل",
+      "طلاق",
       "ارمل",
-      "مطلق",
-      "شهادة زواج",
-      "وثيقة زواج",
-      "marriage",
-      "marital",
-      "تصريح زواج",
-      "عقد زواج"
+      "ارمله",
+      "توثيق",
+      "تصديق",
+      "عقد زواج",
+      "عقد طلاق"
     ];
 
-    // Don't match if user is asking about other services
+    // ❌ خدمات ثانية (مثل otherServices في الهوية)
     const otherServices = [
-      "ولادة", "مولود", "وفاة", "هوية", "إصدار", "شهادة", 
-      "رخصة", "بدل", "مواطنة", "إعادة", "ميت", "متوفى"
+      "هوية",
+      "مولود",
+      "ولادة",
+      "وفاة",
+      "شهادة",
+      "رخصة",
+      "مواطنة",
+      "جنسية",
+      "اعادة"
     ];
 
-    const hasOtherService = otherServices.some(kw => normalizedText.includes(this.normalize(kw)));
-    
-    return maritalKeywords.some(kw => normalizedText.includes(this.normalize(kw))) && !hasOtherService;
+    const hasOtherService = otherServices.some(k =>
+      normalizedText.includes(this.normalize(k))
+    );
+
+    return (
+      maritalKeywords.some(k =>
+        normalizedText.includes(this.normalize(k))
+      ) && !hasOtherService
+    );
   }
 
   private normalize(text: string): string {
@@ -46,52 +62,34 @@ export class MaritalStatusTool extends BookingTool {
       .replace(/[أإآ]/g, "ا")
       .replace(/ة/g, "ه")
       .replace(/ى/g, "ي")
-      .replace(/[٠-٩]/g, (d) => "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)])
+      .replace(/[٠-٩]/g, (d) =>
+        "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)]
+      )
       .replace(/[؟?!.،,]/g, "")
       .replace(/\s+/g, " ");
   }
 
-  async execute(context: ConversationContext, text: string, sessionId: string): Promise<ToolResult> {
-    try {
-      const SERVICE_API_BASE_URL = "http://localhost:4000";
-      
-      const result = await handleMaritalStatusFlow(
-        sessionId,
-        text,
-        context,
-        SERVICE_API_BASE_URL
-      );
+  async execute(
+    context: ConversationContext,
+    text: string,
+    sessionId: string
+  ): Promise<ToolResult> {
+    const SERVICE_API_BASE_URL = "http://localhost:4000";
 
-      if (result.handled && result.response) {
-        const message = result.response.message || "حدث خطأ غير متوقع.";
-        updateContext(sessionId, { lastBotMessage: message });
-        const audio = await textToSpeech(message);
-        
-        return {
-          success: true,
-          response: {
-            message,
-            stage: result.response.stage || context.stage,
-            audioBase64: audio.toString("base64")
-          }
-        };
-      }
+    const result = await handleMaritalStatusFlow(
+      sessionId,
+      text,
+      context,
+      SERVICE_API_BASE_URL
+    );
 
-      return { success: false };
-    } catch (error) {
-      console.error("[MaritalStatusTool] Error:", error);
-      const message = "عذراً، حدث خطأ. يرجى المحاولة مرة أخرى.";
-      updateContext(sessionId, { lastBotMessage: message });
-      const audio = await textToSpeech(message);
-      
+    if (result.handled === true) {
       return {
         success: true,
-        response: {
-          message,
-          stage: context.stage,
-          audioBase64: audio.toString("base64")
-        }
+        response: result.response,
       };
     }
+    
+    return { success: false };
   }
 }

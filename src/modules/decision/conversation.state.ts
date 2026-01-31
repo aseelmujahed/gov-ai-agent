@@ -60,9 +60,14 @@ export type ConversationContext = {
   // ===== Death registration flow =====
   deathStep?: "WHERE" | "TYPE_LOCAL";
   deathWhere?: "LOCAL" | "ABROAD";
-  // Marital status flow
-  maritalStep?: "TYPE" | "MARRIAGE_KIND" | "DIVORCE_KIND";
 
+  // ===== Marital status flow =====
+  maritalStep?:
+  | "ASK_TYPE"        // زواج / طلاق / أرمل / توثيق
+  | "ASK_KIND"        // مواطنين / مختلط
+  | "DONE";
+  maritalType?: "MARRIAGE" | "DIVORCE" | "WIDOW" | "ATTESTATION";
+  maritalKind?: "CITIZENS" | "MIXED";
 
   // Certificates flow
   certificateStep?: "TYPE";

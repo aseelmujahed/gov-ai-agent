@@ -1,184 +1,327 @@
+// maritalStatus.flow.ts
 import { getContext, updateContext } from "../conversation.state";
 import { fetchServiceById } from "../service.api";
-import { parseInquiryType } from "../inquiry.parser";
-import { handleServiceInquiry } from "../flows/serviceInquiry.handler";
+import { textToSpeech } from "../../../voice/textToSpeech";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
+import { handleServiceInquiry } from "../flows/serviceInquiry.handler";
 
-function inquiryKeyword(type: "PRICE" | "DOCUMENTS") {
-  return type === "DOCUMENTS" ? "المستندات" : "السعر";
+// ---------- Helpers ----------
+async function respond(senderId: string, stage: string, message: string) {
+  const audio = await textToSpeech(message);
+
+  updateContext(senderId, { lastBotMessage: message });
+
+  return {
+    handled: true as const,
+    response: {
+      ok: true,
+      sessionId: senderId,
+      stage,
+      message,
+      audioBase64: audio.toString("base64"),
+    },
+  };
 }
-const has = (t: string, arr: string[]) => arr.some((w) => t.includes(w));
 
-function isBookingRequested(ctx: any) {
-  return !!ctx.authToken || ctx.afterIdentity === "BOOK_APPOINTMENT";
+function normalize(text: string): string {
+  return (text ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي");
 }
 
-async function finalizeMaritalService(
-  senderId: string,
-  SERVICE_API_BASE_URL: string,
-  serviceId: string,
-  fallbackName: string
-) {
-  const before = getContext(senderId);
-  const bookingRequested = isBookingRequested(before);
+function hasAny(text: string, keywords: string[]) {
+  return keywords.some((k) => text.includes(normalize(k)));
+}
+
+// ---------- Detection ----------
+type InquiryType = "PRICE" | "DOCUMENTS";
+
+function detectInquiryType(text: string): InquiryType | null {
+  const t = normalize(text);
+  if (["كم", "قديش", "سعر", "رسوم", "تكلفه", "تكلفة"].some(w => t.includes(w))) return "PRICE";
+  if (["اوراق", "مستندات", "وثائق", "شو لازم", "شو بدي اجيب"].some(w => t.includes(w))) return "DOCUMENTS";
+  return null;
+}
+
+type MaritalType = "MARRIAGE" | "DIVORCE" | "WIDOW" | "ATTESTATION";
+
+function detectMaritalType(text: string): MaritalType | null {
+  const n = normalize(text);
+
+  if (hasAny(n, ["لزواج", "للزواج", "الى زواج", "إلى زواج"])) {
+    return "MARRIAGE";
+  }
+
+  if (hasAny(n, ["لطلاق", "للطلاق", "الى طلاق", "إلى طلاق"])) {
+    return "DIVORCE";
+  }
+
+  const mentionsMarriage = hasAny(n, ["زواج", "متزوج", "عقد زواج"]);
+  const mentionsDivorce = hasAny(n, ["طلاق", "مطلق"]);
+
+  if (mentionsMarriage && !mentionsDivorce) return "MARRIAGE";
+  if (mentionsDivorce && !mentionsMarriage) return "DIVORCE";
+
+  if (hasAny(n, ["ارمل", "ارمله", "ترمل"])) return "WIDOW";
+  if (hasAny(n, ["توثيق", "تصديق"])) return "ATTESTATION";
+
+  return null;
+}
+
+type MaritalKind = "CITIZENS" | "MIXED";
+
+function detectKind(text: string): MaritalKind | null {
+  const n = normalize(text);
+
+  if (hasAny(n, ["طرفين مواطنين", "اثنين مواطنين", "كلاهما مواطن", "مواطنين"])) return "CITIZENS";
+  if (hasAny(n, ["احدهما مواطن", "واحد مواطن", "غير مواطن"])) return "MIXED";
+
+  return null;
+}
+
+async function finalizeService(params: {
+  senderId: string;
+  context: any;
+  SERVICE_API_BASE_URL: string;
+  serviceId: string;
+}) {
+  const { senderId, SERVICE_API_BASE_URL, serviceId } = params;
+
+  const ctxBefore = getContext(senderId);
 
   const serviceRes = await fetchServiceById(SERVICE_API_BASE_URL, serviceId);
-  const serviceName = serviceRes?.service?.canonicalName ?? fallbackName;
+  if (!serviceRes?.service) {
+    updateContext(senderId, {
+      maritalStep: undefined,
+      maritalType: undefined,
+      maritalKind: undefined,
+    });
+    return await respond(senderId, "SERVICE", "صار في مشكلة وأنا بجيب معلومات الخدمة.");
+  }
 
+  const serviceName = serviceRes.service.canonicalName;
+
+  // 1) ثبّت الخدمة أولاً (مهم عشان handleServiceInquiry يعرف شو الخدمة)
   updateContext(senderId, {
-    maritalStep: undefined,
     serviceId,
     serviceName,
-    stage: "SERVICE",
+    maritalStep: "DONE",
   });
 
-  // If the user had an inquiryType (price/documents), answer it first
-  if (before.inquiryType) {
-    console.log("Marital: user had inquiryType, delegating to service inquiry", { senderId, serviceId, serviceName, inquiryType: before.inquiryType });
-    const inquiry = await handleServiceInquiry(senderId, inquiryKeyword(before.inquiryType));
-    console.log("Marital: inquiry handler returned", { handled: inquiry.handled, response: inquiry.response });
-    if (inquiry.handled) return inquiry.response;
-  }
+  // 2) ✅ إذا المستخدم من البداية سأل مستندات/سعر → جاوبه فوراً + اسأله بدك حجز؟
+  if (ctxBefore.inquiryType) {
+    const q = ctxBefore.inquiryType === "DOCUMENTS" ? "المستندات" : "السعر";
+    const inquiry = await handleServiceInquiry(senderId, q);
 
-  // ✅ booking requested but not authenticated -> IDENTITY
-  if (bookingRequested && !before.authToken) {
-    const message = "لحجز موعد بدنا نتحقق من هويتك. إحكيلي رقم هويتك.";
-    updateContext(senderId, {
-      stage: "IDENTITY",
-      afterIdentity: "BOOK_APPOINTMENT",
-      bookingPrompt: undefined,
-      inquiryMode: "NONE",
-      inquiryType: undefined,
-      lastBotMessage: message,
-    });
-    return { ok: true, stage: "IDENTITY", message };
-  }
+    if (inquiry?.handled && inquiry.response?.message) {
+      const msg =
+        `${inquiry.response.message}`;
 
-  // ✅ booking authenticated -> DATE مباشرة
-  if (bookingRequested && before.authToken) {
-    const preCheck = await hasUpcomingAppointmentForService(
-      SERVICE_API_BASE_URL,
-      serviceId,
-      before.authToken
-    );
-
-    if (preCheck.exists) {
-      const message =
-        "تمام، إنت حاجز موعد لهاي الخدمة بالفعل وما بزبط تحجز مرة ثانية.";
       updateContext(senderId, {
-        stage: "SERVICE",
-        bookingPrompt: undefined,
-        inquiryMode: "NONE",
         inquiryType: undefined,
-        lastBotMessage: message,
+        inquiryMode: "NONE",
+        bookingPrompt: "WAITING_CONFIRM",
+        lastBotMessage: msg,
+        stage: "SERVICE",
       });
-      return { ok: true, stage: "SERVICE", message };
+
+      return await respond(senderId, "SERVICE", msg);
     }
 
-    updateContext(senderId, {
-      stage: "DATE",
-      bookingPrompt: undefined,
-      inquiryMode: "NONE",
-      inquiryType: undefined,
-    });
-
-    const message = `تمام، بدنا نحجز موعد لخدمة "${serviceName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`;
-    updateContext(senderId, { lastBotMessage: message });
-    return { ok: true, stage: "DATE", message };
+    // لو الاستفسار فشل لأي سبب
+    updateContext(senderId, { inquiryType: undefined });
+    return await respond(senderId, "SERVICE", "تمام. بس ما قدرت أجيب تفاصيل الاستفسار هسا.");
   }
 
-  // ✅ Inquiry mode (مش حجز)
-  const afterSet = getContext(senderId);
+  const bookingRequested = ctxBefore.afterIdentity === "BOOK_APPOINTMENT";
 
-  // إذا كان سأل من البداية -> جاوب فورًا
-  if (afterSet.inquiryType) {
-    const inquiry = await handleServiceInquiry(
-      senderId,
-      inquiryKeyword(afterSet.inquiryType)
+  // 3) Duplicate booking guard (للحجز فقط)
+  if (bookingRequested && ctxBefore.authToken) {
+    const check = await hasUpcomingAppointmentForService(
+      SERVICE_API_BASE_URL,
+      serviceId,
+      ctxBefore.authToken
     );
-    if (inquiry.handled) return inquiry.response;
+
+    if (check.exists) {
+      updateContext(senderId, {
+        maritalStep: "ASK_TYPE",
+        maritalType: undefined,
+        maritalKind: undefined,
+        serviceId: undefined,
+        serviceName: undefined,
+        stage: "SERVICE",
+        inquiryMode: "NONE",
+      });
+
+      return await respond(
+        senderId,
+        "SERVICE",
+        "عندك موعد قادم لهذه الخدمة بالفعل، وما بتقدر تحجز موعد ثاني."
+      );
+    }
   }
 
-  // غير هيك -> اسأل "سعر ولا مستندات"
-  updateContext(senderId, {
-    inquiryMode: afterSet.inquiryType ? "NONE" : "WAITING_FOR_TYPE",
-  });
+  // 4) inquiry-mode (بدون inquiryType من البداية)
+  if (!bookingRequested) {
+    return await respond(
+      senderId,
+      "SERVICE",
+      `تمام. هاي خدمة "${serviceName}".\nبدك تعرف السعر ولا المستندات المطلوبة؟`
+    );
+  }
 
-  const message = `تمام. خدمة ${serviceName}.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
-  updateContext(senderId, { lastBotMessage: message, inquiryMode: "WAITING_FOR_TYPE" });
-  return { ok: true, stage: "SERVICE", message };
+  // 5) booking-mode
+  updateContext(senderId, { stage: "DATE", inquiryMode: "NONE" });
+  return await respond(
+    senderId,
+    "DATE",
+    `تمام، بدنا نحجز موعد لخدمة "${serviceName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`
+  );
 }
 
+export type FlowResult =
+  | {
+    handled: true;
+    response: {
+      ok: boolean;
+      sessionId: string;
+      stage: string;
+      message: string;
+      audioBase64: string;
+    };
+  }
+  | {
+    handled: false;
+  };
+
+// ---------- Main Flow ----------
 export async function handleMaritalStatusFlow(
   senderId: string,
   text: string,
   context: any,
   SERVICE_API_BASE_URL: string
-): Promise<{ handled: boolean; response?: any }> {
+): Promise<FlowResult> {
+
+  if (context.stage === "IDENTITY") return { handled: false };
+  if (["DATE", "TIME", "CONFIRM"].includes(context.stage)) return { handled: false };
+
+  if (!context.maritalStep) {
+    const n = normalize(text);
+    const hasMaritalKeyword = [
+      "حالة اجتماعية",
+      "زواج",
+      "طلاق",
+      "ارمل",
+      "ارمله",
+      "توثيق"
+    ].some(k => n.includes(normalize(k)));
+
+    if (!hasMaritalKeyword) {
+      return { handled: false };
+    }
+  }
+
+  // 🚪 Identity-style exit: deny after inquiry
+  if (
+    context.serviceId &&
+    context.inquiryType &&
+    context.intent === "deny"
+  ) {
+    // لا نمسك هذا input داخل الفلو
+    return { handled: false };
+  }
+
   if (!context.inquiryType) {
-    const inferred = parseInquiryType(text);
+    const inferred = detectInquiryType(text);
     if (inferred) {
-      updateContext(senderId, { inquiryType: inferred, inquiryMode: "NONE" });
-      context = { ...context, inquiryType: inferred, inquiryMode: "NONE" };
+      updateContext(senderId, {
+        inquiryType: inferred,
+        inquiryMode: "NONE"
+      });
+      context = getContext(senderId);
     }
   }
 
-  if (!context.maritalStep) return { handled: false };
+  let step = context.maritalStep;
 
-  const n = text.trim();
+  if (!step) {
+    updateContext(senderId, { maritalStep: "ASK_TYPE", stage: "SERVICE" });
+    step = "ASK_TYPE";
+  }
 
-  // TYPE: زواج/أرمل
-  if (context.maritalStep === "TYPE") {
-    const isWidow = has(n, ["أرمل", "ارمل", "أرملة", "ارملة", "ترمل", "ترمّل"]);
-    const isMarriage = has(n, ["زواج", "متزوج", "عقد", "تزويج"]);
-
-    if (!isWidow && !isMarriage) {
-      const message = "تغيير حالة اجتماعية: بدك (زواج) ولا (أرمل)؟";
-      updateContext(senderId, { lastBotMessage: message });
-      return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
-    }
-
-    if (isWidow) {
-      const response = await finalizeMaritalService(
+  // STEP: TYPE
+  if (step === "ASK_TYPE") {
+    const type = detectMaritalType(text);
+    if (!type) {
+      return await respond(
         senderId,
-        SERVICE_API_BASE_URL,
-        "MARITAL_STATUS_WIDOW",
-        "تغيير حالة اجتماعية (أرمل)"
+        "SERVICE",
+        "بدك تغيير حالة اجتماعية.\nهل (زواج)، (طلاق)، (أرمل) ولا (توثيق)؟"
       );
-      return { handled: true, response };
     }
 
-    // زواج -> اسأل نوع الزواج
-    updateContext(senderId, { maritalStep: "MARRIAGE_KIND" });
-    const message = "تمام. للزواج: الطرفين مواطنين ولا أحدهما مواطن؟";
-    updateContext(senderId, { lastBotMessage: message });
-    return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
+    updateContext(senderId, {
+      maritalType: type,
+      maritalStep: type === "MARRIAGE" || type === "DIVORCE" ? "ASK_KIND" : undefined,
+    });
+    context = getContext(senderId);
+
+
+    if (type === "MARRIAGE" || type === "DIVORCE") {
+      return await respond(
+        senderId,
+        "SERVICE",
+        "تمام. الطرفين مواطنين ولا أحدهما مواطن؟"
+      );
+    }
+
+    return await finalizeService({
+      senderId,
+      context,
+      SERVICE_API_BASE_URL,
+      serviceId:
+        type === "WIDOW"
+          ? "MARITAL_STATUS_WIDOW"
+          : "MARRIAGE_DIVORCE_ATTESTATION",
+    });
   }
 
-  // MARRIAGE_KIND
-  if (context.maritalStep === "MARRIAGE_KIND") {
-    const citizens = has(n, ["مواطنين", "طرفين مواطنين", "كلاهما مواطن", "اثنينهم مواطنين"]);
-    const mixed = has(n, ["أحدهما مواطن", "احدهما مواطن", "واحد مواطن", "مختلط", "غير مواطن"]);
-
-    if (!citizens && !mixed) {
-      const message = "للتأكيد: الطرفين مواطنين ولا أحدهما مواطن؟";
-      updateContext(senderId, { lastBotMessage: message });
-      return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
+  // STEP: KIND
+  if (step === "ASK_KIND") {
+    const kind = detectKind(text);
+    if (!kind) {
+      return await respond(
+        senderId,
+        "SERVICE",
+        "للتأكيد: الطرفين مواطنين ولا أحدهما مواطن؟"
+      );
     }
 
-    const serviceId = citizens ? "MARITAL_STATUS_CITIZENS" : "MARITAL_STATUS_MIXED";
-    const fallbackName = citizens
-      ? "تغيير حالة اجتماعية (زواج) لمواطنين"
-      : "تغيير حالة اجتماعية (زواج) أحدهما مواطن";
+    updateContext(senderId, { maritalKind: kind });
+    context = getContext(senderId);
+    const type = context.maritalType as MaritalType;
 
-    const response = await finalizeMaritalService(
+    const serviceId =
+      type === "MARRIAGE"
+        ? kind === "CITIZENS"
+          ? "MARITAL_STATUS_CITIZENS"
+          : "MARITAL_STATUS_MIXED"
+        : kind === "CITIZENS"
+          ? "CHANGE_MARITAL_STATUS_DIVORCE_CITIZENS"
+          : "CHANGE_MARITAL_STATUS_DIVORCE_ONE_CITIZEN";
+
+    context = getContext(senderId);
+
+    return await finalizeService({
       senderId,
+      context,
       SERVICE_API_BASE_URL,
       serviceId,
-      fallbackName
-    );
-
-    return { handled: true, response };
+    });
   }
 
   return { handled: false };

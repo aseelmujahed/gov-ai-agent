@@ -34,6 +34,7 @@ import { handleDeathRegistrationFlow } from "./flows for services/deathRegistrat
 import { mapRasaIntent } from "./intent.mapper";
 import { handleBirthRegistrationFlow } from "./flows for services/birthRegistration.flow";
 import { handlePassportIssuanceFlow } from "./flows for services/passportIssuance.flow";
+import { handleMaritalStatusFlow } from "./flows for services/maritalStatus.flow";
 
 //decision.router.ts
 const SERVICE_API_BASE_URL = "http://localhost:4000";
@@ -73,7 +74,7 @@ inquiryAgent.registerTool(new FetchServiceInfoTool());
 inquiryAgent.registerTool(new ConfirmBookingAfterInquiryTool());
 
 function selectAgent(context: ConversationContext) {
-   // 🔒 ANY ACTIVE SPECIAL SERVICE FLOW HAS ABSOLUTE PRIORITY
+  // 🔒 ANY ACTIVE SPECIAL SERVICE FLOW HAS ABSOLUTE PRIORITY
   if (context.drivingLicenseStep) {
     return bookingAgent;
   }
@@ -127,7 +128,7 @@ function selectAgent(context: ConversationContext) {
 
   // Inquiry (ONLY in SERVICE)
   if (
-    context.stage === "SERVICE" && !context.birthStep && 
+    context.stage === "SERVICE" && !context.birthStep &&
     (
       context.intent === "INQUIRY" ||
       context.intent === "UNKNOWN" ||
@@ -298,11 +299,11 @@ router.post("/next", async (req, res) => {
     const sessionId = req.body.sessionId.trim();
     const senderId = sessionId;
     let context = getContext(senderId);
-        // 🛑 BLOCK IDENTITY JUMP WHILE SERVICE FLOW IS ACTIVE
-if (context.serviceLocked && !context.serviceId) {
-  updateContext(senderId, { intent: undefined });
-  context = getContext(senderId); // مهم جدًا
-}
+    // 🛑 BLOCK IDENTITY JUMP WHILE SERVICE FLOW IS ACTIVE
+    if (context.serviceLocked && !context.serviceId) {
+      updateContext(senderId, { intent: undefined });
+      context = getContext(senderId); 
+    }
 
     console.log("🧠 DECISION CONTEXT", {
       sessionId,
@@ -356,8 +357,8 @@ if (context.serviceLocked && !context.serviceId) {
         time: undefined,
         afterIdentity: undefined, // ✅ Clear afterIdentity to allow intent parsing
         // Keep confirmedAppointmentId to indicate there's an active appointment
-                 // 🔓 فك قفل الخدمة
-  serviceLocked: undefined,
+        // 🔓 فك قفل الخدمة
+        serviceLocked: undefined,
       });
 
       context = getContext(senderId); // Refresh context
@@ -383,26 +384,26 @@ if (context.serviceLocked && !context.serviceId) {
       });
     }
     // 🟣 SPECIAL FLOW: Birth Registration — ABSOLUTE PRIORITY
-if (
-  (text.includes("مولود") || context.birthStep) &&
-  !context.confirmedAppointmentId
-) {
-  const birthFlow = await handleBirthRegistrationFlow(
-    senderId,
-    text,
-    context,
-    SERVICE_API_BASE_URL
-  );
+    if (
+      (text.includes("مولود") || context.birthStep) &&
+      !context.confirmedAppointmentId
+    ) {
+      const birthFlow = await handleBirthRegistrationFlow(
+        senderId,
+        text,
+        context,
+        SERVICE_API_BASE_URL
+      );
 
-  if (birthFlow.handled && birthFlow.response) {
-    const audio = await textToSpeech(birthFlow.response.message);
-    return res.json({
-      ...birthFlow.response,
-      sessionId,
-      audioBase64: audio.toString("base64"),
-    });
-  }
-}
+      if (birthFlow.handled && birthFlow.response) {
+        const audio = await textToSpeech(birthFlow.response.message);
+        return res.json({
+          ...birthFlow.response,
+          sessionId,
+          audioBase64: audio.toString("base64"),
+        });
+      }
+    }
     // 🟡 INQUIRY INTERRUPT DURING DATE / TIME (PRIORITY OVER STRUCTURED INPUT)
     if (
       (context.stage === "DATE" || context.stage === "TIME") &&
@@ -478,10 +479,10 @@ if (
           inquiryMode: "NONE",
           intent: undefined,
           cancelFlow: undefined,
-            serviceLocked: undefined,
+          serviceLocked: undefined,
         });
 
-        const message = "تمام، ألغينا العملية. إذا حابة نبدأ من جديد احكيلي.";
+        const message = "تمام، ألغينا العملية.";
         updateContext(senderId, { lastBotMessage: message });
 
         const audio = await textToSpeech(message);
@@ -722,6 +723,25 @@ if (
         });
       }
 
+      //  Marital Status
+      const maritalStatus = await handleMaritalStatusFlow(
+        senderId,
+        text,
+        context,
+        SERVICE_API_BASE_URL
+      );
+
+      context = getContext(senderId);
+
+if (maritalStatus && maritalStatus.handled && maritalStatus.response) {
+        const audio = await textToSpeech(maritalStatus.response.message);
+        return res.json({
+          ...maritalStatus.response,
+          sessionId,
+          audioBase64: audio.toString("base64"),
+        });
+      }
+
       // 2️⃣ Passport 
       const passportIssuance = await handlePassportIssuanceFlow(
         senderId,
@@ -868,6 +888,21 @@ if (
         audioBase64: audio.toString("base64"),
       });
     }
+
+    // 🟣 SPECIAL FLOW: Marital Status 
+    const maritalStatus = await handleMaritalStatusFlow(
+      senderId,
+      text,
+      context,
+      SERVICE_API_BASE_URL
+    );
+
+if (maritalStatus && maritalStatus.handled && maritalStatus.response) {
+      return res.json({
+        ...maritalStatus.response,
+        sessionId,
+      });
+    }
     // 3) Delegate to appropriate agent
     const selectedAgent = selectAgent(context);
     if (
@@ -887,7 +922,6 @@ if (
         );
 
         if (check.exists) {
-          // 🛑 عند اليوزر موعد مسبق - نمنع الحجز
           const serviceName = check.serviceName || context.serviceName || "هذه الخدمة";
           const message = `عذراً، لديك موعد قادم لخدمة ${serviceName} بالفعل. لا يمكنك حجز موعد آخر لنفس الخدمة.`;
 

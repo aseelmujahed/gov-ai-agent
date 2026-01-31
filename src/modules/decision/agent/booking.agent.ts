@@ -49,13 +49,13 @@ export class BookingAgent {
 
     // // Execute exactly one action
     // const result = await this.executeAction(action, context, text, sessionId);
-let context = getContext(sessionId);
+    let context = getContext(sessionId);
 
-const action = await this.decideNextAction(context, text);
-const result = await this.executeAction(action, context, text, sessionId);
+    const action = await this.decideNextAction(context, text);
+    const result = await this.executeAction(action, context, text, sessionId);
 
-// 🔁 IMPORTANT: re-read context after tool execution
-context = getContext(sessionId);
+    // 🔁 IMPORTANT: re-read context after tool execution
+    context = getContext(sessionId);
     if (!result.success) {
       // Fallback response
       const message = "عذراً، حدث خطأ. يرجى المحاولة مرة أخرى.";
@@ -72,9 +72,9 @@ context = getContext(sessionId);
   }
 
   private async decideNextAction(context: ConversationContext, text: string): Promise<AgentAction> {
-if (context.restoreCitizenshipPending) {
-  return "HANDLE_SPECIAL_SERVICE";
-}
+    if (context.restoreCitizenshipPending) {
+      return "HANDLE_SPECIAL_SERVICE";
+    }
     // 🔴 CONTINUE SPECIAL FLOW IF STEP EXISTS
     if (
       context.deathStep ||
@@ -105,11 +105,10 @@ if (context.restoreCitizenshipPending) {
       // case "CONFIRM":
       //   return "CONFIRM_BOOKING";
       case "CONFIRM":
-  // 🛑 إذا نحن في تعديل موعد → لا تنشئ موعد جديد
-  if (context.modifyFlow) {
-    return "HANDLE_SPECIAL_SERVICE";
-  }
-  return "CONFIRM_BOOKING";
+        if (context.modifyFlow) {
+          return "HANDLE_SPECIAL_SERVICE";
+        }
+        return "CONFIRM_BOOKING";
 
       default:
         return "RESPOND_MESSAGE";
@@ -149,7 +148,6 @@ if (context.restoreCitizenshipPending) {
       };
     }
 
-
     // if (action === "HANDLE_SPECIAL_SERVICE") {
     //   for (const tool of this.tools) {
     //     if (tool.isSpecialFlow && tool.canHandle(context, text)) {
@@ -157,77 +155,70 @@ if (context.restoreCitizenshipPending) {
     //       return await tool.execute(context, text, sessionId);
     //     }
     //   }
-
     //   // fallback → SELECT_SERVICE
     //   return this.executeAction("SELECT_SERVICE", context, text, sessionId);
     // }
+    //     if (action === "HANDLE_SPECIAL_SERVICE") {
+    //   // 🔒 HARD LOCK: Restore Citizenship pending
+    //   if (context.restoreCitizenshipPending) {
+    //     const restoreTool = this.tools.find(
+    //       t => t.name === "RestoreCitizenshipTool"
+    //     );
+    //     if (restoreTool && restoreTool.canHandle(context, text)) {
+    //       console.log("🔒 [LOCKED FLOW] RestoreCitizenshipTool ONLY");
+    //       return await restoreTool.execute(context, text, sessionId);
+    //     }
+    //     return {
+    //       success: true,
+    //       response: {
+    //         message: context.lastBotMessage ?? "اختاري أحد الخيارين من فضلك.",
+    //         stage: context.stage
+    //       }
+    //     };
+    //   }
+    //   // 🟡 normal special-flow resolution
+    //   for (const tool of this.tools) {
+    //     if (tool.isSpecialFlow && tool.canHandle(context, text)) {
+    //       console.log("[SPECIAL FLOW MATCHED]", tool.name);
+    //       return await tool.execute(context, text, sessionId);
+    //     }
+    //   }
 
-//     if (action === "HANDLE_SPECIAL_SERVICE") {
+    //   return this.executeAction("SELECT_SERVICE", context, text, sessionId);
+    // }
+    if (action === "HANDLE_SPECIAL_SERVICE") {
 
-//   // 🔒 HARD LOCK: Restore Citizenship pending
-//   if (context.restoreCitizenshipPending) {
-//     const restoreTool = this.tools.find(
-//       t => t.name === "RestoreCitizenshipTool"
-//     );
+      // 🔒 HARD LOCK: Restore Citizenship flow
+      if (context.restoreCitizenshipPending) {
+        const restoreTool = this.tools.find(
+          t => t.name === "RestoreCitizenshipTool"
+        );
 
-//     if (restoreTool && restoreTool.canHandle(context, text)) {
-//       console.log("🔒 [LOCKED FLOW] RestoreCitizenshipTool ONLY");
-//       return await restoreTool.execute(context, text, sessionId);
-//     }
+        if (restoreTool) {
+          console.log("🔒 [LOCKED FLOW] RestoreCitizenshipTool ONLY");
+          return await restoreTool.execute(context, text, sessionId);
+        }
 
-//     // لا تسمح لأي فلو ثاني
-//     return {
-//       success: true,
-//       response: {
-//         message: context.lastBotMessage ?? "اختاري أحد الخيارين من فضلك.",
-//         stage: context.stage
-//       }
-//     };
-//   }
-
-//   // 🟡 normal special-flow resolution
-//   for (const tool of this.tools) {
-//     if (tool.isSpecialFlow && tool.canHandle(context, text)) {
-//       console.log("[SPECIAL FLOW MATCHED]", tool.name);
-//       return await tool.execute(context, text, sessionId);
-//     }
-//   }
-
-//   return this.executeAction("SELECT_SERVICE", context, text, sessionId);
-// }
-if (action === "HANDLE_SPECIAL_SERVICE") {
-
-  // 🔒 HARD LOCK: Restore Citizenship flow
-  if (context.restoreCitizenshipPending) {
-    const restoreTool = this.tools.find(
-      t => t.name === "RestoreCitizenshipTool"
-    );
-
-    if (restoreTool) {
-      console.log("🔒 [LOCKED FLOW] RestoreCitizenshipTool ONLY");
-      return await restoreTool.execute(context, text, sessionId);
-    }
-
-    // fallback safety (نادر جدًا)
-    return {
-      success: true,
-      response: {
-        message: context.lastBotMessage ?? "اختاري أحد الخيارين من فضلك.",
-        stage: context.stage
+        // fallback safety (نادر جدًا)
+        return {
+          success: true,
+          response: {
+            message: context.lastBotMessage ?? "اختاري أحد الخيارين من فضلك.",
+            stage: context.stage
+          }
+        };
       }
-    };
-  }
 
-  // 🟡 باقي special flows (الوضع الطبيعي)
-  for (const tool of this.tools) {
-    if (tool.isSpecialFlow && tool.canHandle(context, text)) {
-      console.log("[SPECIAL FLOW MATCHED]", tool.name);
-      return await tool.execute(context, text, sessionId);
+      // 🟡 باقي special flows (الوضع الطبيعي)
+      for (const tool of this.tools) {
+        if (tool.isSpecialFlow && tool.canHandle(context, text)) {
+          console.log("[SPECIAL FLOW MATCHED]", tool.name);
+          return await tool.execute(context, text, sessionId);
+        }
+      }
+
+      return this.executeAction("SELECT_SERVICE", context, text, sessionId);
     }
-  }
-
-  return this.executeAction("SELECT_SERVICE", context, text, sessionId);
-}
 
     const toolName = actionToToolMap[action];
     const tool = this.tools.find(t => t.name === toolName);
@@ -260,6 +251,41 @@ if (action === "HANDLE_SPECIAL_SERVICE") {
           message: "كيف يمكنني مساعدتك في حجز الموعد؟",
           stage: context.stage
         }
+      };
+    }
+    // ✅ HARD GUARD: never execute a tool that cannot handle the current state
+    if (!tool.canHandle(context, text)) {
+      console.log("🛑 [TOOL EXECUTION] BLOCKED BY canHandle", {
+        sessionId,
+        agent: "BookingAgent",
+        action,
+        toolName,
+        stage: context.stage,
+        inputText: text,
+      });
+
+      // Fallback: route by stage (safe + deterministic)
+      if (context.stage === "DATE") {
+        return await this.executeAction("PARSE_DATE", context, text, sessionId);
+      }
+      if (context.stage === "TIME") {
+        return await this.executeAction("PARSE_TIME", context, text, sessionId);
+      }
+      if (context.stage === "CONFIRM") {
+        return await this.executeAction("CONFIRM_BOOKING", context, text, sessionId);
+      }
+
+      // If we are in SERVICE but tool rejected, try special flows first
+      if (context.stage === "SERVICE") {
+        return await this.executeAction("HANDLE_SPECIAL_SERVICE", context, text, sessionId);
+      }
+
+      return {
+        success: true,
+        response: {
+          message: context.lastBotMessage ?? "ممكن توضحي أكثر؟",
+          stage: context.stage,
+        },
       };
     }
 

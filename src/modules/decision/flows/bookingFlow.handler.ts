@@ -36,7 +36,7 @@ export async function handleBookingFlow(
 if (t.includes("إعادة المواطنة") || t.includes("اعادة المواطنة") || t.includes("استعادة المواطنة")) {
   updateContext(senderId, {
     stage: "SERVICE",
-    restoreCitizenshipStep: "TYPE",
+    restoreCitizenshipStep: "AWAITING_TYPE",
     serviceId: undefined,
     serviceName: undefined,
     inquiryMode: undefined,
@@ -159,7 +159,7 @@ if (t.includes("تسجيل وفاة") || t.includes("وفاة")) {
   if (t.includes("حالة اجتماعية") || t.includes("زواج") || t.includes("أرمل") || t.includes("ارمل")) {
     updateContext(senderId, {
       stage: "SERVICE",
-      maritalStep: "TYPE",
+      maritalStep: "ASK_TYPE",
       serviceId: undefined,
       serviceName: undefined,
       inquiryMode: undefined,

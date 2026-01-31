@@ -333,11 +333,12 @@ if (!context.passportIssuanceStep && reason === "RENEW") {
           "لديك موعد قادم لهذه الخدمة بالفعل، ولا يمكنك الحجز مرة أخرى."
         );
       }
-    } else {
-      console.debug("⚠️ [PASSPORT BOOKING CHECK] skipped", {
-        reason: !booking ? "not booking flow" : "missing auth token",
-      });
-    }
+     } 
+    // else {
+    //    console.debug("⚠️ [PASSPORT BOOKING CHECK] skipped", {
+    //      reason: !booking ? "not booking flow" : "missing auth token",
+    //    });
+    //  }
 
     updateContext(senderId, {
       passportIssuanceStep: undefined,
