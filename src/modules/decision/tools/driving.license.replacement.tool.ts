@@ -20,19 +20,18 @@ export class DrivingLicenseReplacementTool extends BookingTool {
 
     // Driving license replacement triggers
     const drivingKeywords = [
-      "رخصة",
-      "رخصة سائق",
-      "رخصة قيادة",
-      "بدل فاقد",
-      "بدل تالف",
-      "بدل",
-      "رخصة مفقودة",
-      "license",
-      "driving",
-      "تجديد رخصة",
-      "استخراج رخصة"
-    ];
-
+  "رخصة",
+  "رخصة سائق",
+  "رخصة قيادة",
+  "بدل فاقد",
+  "بدل تالف",
+  "اصدار",
+  "استخراج",
+  "اول مرة",
+  "رخصة جديدة",
+  "license",
+  "driving"
+];
     // Don't match if user is asking about other services
     const otherServices = [
       "ولادة", "مولود", "وفاة", "هوية", "حالة اجتماعية", "زواج", "شهادة",
@@ -74,54 +73,67 @@ export class DrivingLicenseReplacementTool extends BookingTool {
       normalized.includes("مفقود") ||
       normalized.includes("انسرقت");
 
-    // ✅ 2. إذا النوع واضح من البداية → لا تسأل
-    if (!context.drivingLicenseStep && (isDamaged || isLost)) {
-      const result = await finalizeDrivingLicenseService(
-        sessionId,
-        SERVICE_API_BASE_URL,
-        isLost ? "LOST" : "DAMAGED"
-      );
+// ✅ NEW LICENSE — FIRST TIME
+const isNew =
+  normalized.includes("اول مره") ||
+  normalized.includes("أول مرة") ||
+  normalized.includes("اول مرة") ||
+  normalized.includes("لاول مره") ||
+  normalized.includes("لأول مرة") ||
+  normalized.includes("رخصة جديدة") ||
+  normalized.includes("رخصه جديده");
 
-      const message = result.message;
-      updateContext(sessionId, { lastBotMessage: message });
-      const audio = await textToSpeech(message);
+  // ✅ 1) Explicit type from first message → finalize directly
+if (!context.drivingLicenseStep && (isLost || isDamaged || isNew)) {
+  const result = await finalizeDrivingLicenseService(
+    sessionId,
+    SERVICE_API_BASE_URL,
+    isLost ? "LOST" : isDamaged ? "DAMAGED" : "NEW"
+  );
 
-      return {
-        success: true,
-        response: {
-          message,
-          stage: result.stage,
-          audioBase64: audio.toString("base64"),
-        },
-      };
-    }
+  const message = result.message;
+  updateContext(sessionId, { lastBotMessage: message });
+  const audio = await textToSpeech(message);
 
-    // ✅ 3. إذا النوع مش موجود → ابدأ الفلو واسأل
-    if (!context.drivingLicenseStep) {
-      updateContext(sessionId, {
-        drivingLicenseStep: "REASON",
-            serviceLocked: true,
-
-      });
-
-      const message =
-        "إصدار رخصة سائق: بدك بدل فاقد ولا بدل تالف؟";
-
-      updateContext(sessionId, { lastBotMessage: message });
-      const audio = await textToSpeech(message);
-
-      return {
-        success: true,
-        response: {
-          message,
-          stage: "SERVICE",
-          audioBase64: audio.toString("base64"),
-        },
-      };
-    }
+  return {
+    success: true,
+    response: {
+      message,
+      stage: result.stage,
+      audioBase64: audio.toString("base64"),
+    },
+  };
+}
+const isChange =
+  normalized.includes("تغيير") ||
+  normalized.includes("تبديل") ||
+  normalized.includes("بدل");
 
 
-    const result = await handleDrivingLicenseReplacementFlow(
+// ✅ 2) Generic "إصدار رخصة" → ask clarification
+if (!context.drivingLicenseStep) {
+  updateContext(sessionId, {
+    drivingLicenseStep: "REASON",
+    serviceLocked: true,
+  });
+
+  const message = isChange
+    ? "تمام. تغيير رخصة سياقة: بدك بدل فاقد ولا بدل تالف؟"
+    : "تمام. إصدار رخصة سياقة: بدك لأول مرة، ولا بدل فاقد، ولا بدل تالف؟";
+
+  updateContext(sessionId, { lastBotMessage: message });
+  const audio = await textToSpeech(message);
+
+  return {
+    success: true,
+    response: {
+      message,
+      stage: "SERVICE",
+      audioBase64: audio.toString("base64"),
+    },
+  };
+}
+  const result = await handleDrivingLicenseReplacementFlow(
         sessionId,
         text,
         context,

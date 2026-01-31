@@ -73,7 +73,7 @@ inquiryAgent.registerTool(new ParseInquiryTypeTool());
 inquiryAgent.registerTool(new FetchServiceInfoTool());
 inquiryAgent.registerTool(new ConfirmBookingAfterInquiryTool());
 
-function selectAgent(context: ConversationContext) {
+function selectAgent(context: ConversationContext,text?: string) {
   // 🔒 ANY ACTIVE SPECIAL SERVICE FLOW HAS ABSOLUTE PRIORITY
   if (context.drivingLicenseStep) {
     return bookingAgent;
@@ -125,6 +125,20 @@ function selectAgent(context: ConversationContext) {
     }
     return bookingAgent;
   }
+// 🟢 DRIVING LICENSE (NEW / LOST / DAMAGED) — BEFORE INQUIRY
+if (
+  context.stage === "SERVICE" &&
+  !context.serviceId &&
+  text &&
+  (
+    text.includes("رخصة") ||
+    text.includes("سياقة") ||
+    text.includes("قيادة")
+  )
+) {
+  return bookingAgent;
+}
+
 
   // Inquiry (ONLY in SERVICE)
   if (
@@ -516,7 +530,7 @@ router.post("/next", async (req, res) => {
     // 🟢 STRUCTURED INPUT HAS ABSOLUTE PRIORITY (DATE / TIME)
     if (context.stage === "DATE" || context.stage === "TIME" ||
       context.stage === "CONFIRM") {
-      const selectedAgent = selectAgent(context);
+      const selectedAgent = selectAgent(context, text);
 
       if (selectedAgent) {
         console.log("📅 [STRUCTURED INPUT] Delegating to bookingAgent", {
@@ -904,7 +918,7 @@ if (maritalStatus && maritalStatus.handled && maritalStatus.response) {
       });
     }
     // 3) Delegate to appropriate agent
-    const selectedAgent = selectAgent(context);
+    const selectedAgent = selectAgent(context,text);
     if (
       context.stage === "SERVICE" &&
       context.serviceId &&

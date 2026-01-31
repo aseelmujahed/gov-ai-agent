@@ -16,26 +16,41 @@ function isBookingRequested(ctx: any) {
 export async function finalizeDrivingLicenseService(
   senderId: string,
   SERVICE_API_BASE_URL: string,
-  type: "LOST" | "DAMAGED"
+  type: "LOST" | "DAMAGED"|"NEW"
 ) {
   const before = getContext(senderId);
   const bookingRequested = isBookingRequested(before);
 
+  // const serviceId =
+  //   type === "LOST"
+  //     ? "DRIVING_LICENSE_LOST"
+  //     : "DRIVING_LICENSE_DAMAGED";
   const serviceId =
-    type === "LOST"
-      ? "DRIVING_LICENSE_LOST"
-      : "DRIVING_LICENSE_DAMAGED";
+  type === "LOST"
+    ? "DRIVING_LICENSE_LOST"
+    : type === "DAMAGED"
+    ? "DRIVING_LICENSE_DAMAGED"
+    : "ISSUE_NEW_DRIVING_LICENSE";
+
 
   const serviceRes = await fetchServiceById(
     SERVICE_API_BASE_URL,
     serviceId
   );
 
+  // const serviceName =
+  //   serviceRes?.service?.canonicalName ??
+  //   (type === "LOST"
+  //     ? "إصدار رخصة سائق بدل فاقد"
+  //     : "إصدار رخصة سائق بدل تالف");
   const serviceName =
-    serviceRes?.service?.canonicalName ??
-    (type === "LOST"
-      ? "إصدار رخصة سائق بدل فاقد"
-      : "إصدار رخصة سائق بدل تالف");
+  serviceRes?.service?.canonicalName ??
+  (type === "LOST"
+    ? "إصدار رخصة سائق بدل فاقد"
+    : type === "DAMAGED"
+    ? "إصدار رخصة سائق بدل تالف"
+    : "إصدار رخصة سياقة جديدة");
+
 
   updateContext(senderId, {
     drivingLicenseStep: undefined,
@@ -149,6 +164,31 @@ export async function handleDrivingLicenseReplacementFlow(
   const n = text.trim();
   const isLost = has(n, ["فاقد", "ضاع", "ضاعت", "مفقود", "انسرقت", "سرقة"]);
   const isDamaged = has(n, ["تالف", "تالفة", "مكسور", "مكسورة", "ممزق", "ممزقة"]);
+  const isNew = has(n, [
+  "اول مره",
+  "أول مرة",
+  "جديدة",
+  "اصدار",
+  "استخراج"
+]);
+// ✅ NEW LICENSE — from first message (Inquiry or Booking)
+if (!context.drivingLicenseStep && isNew) {
+  const response = await finalizeDrivingLicenseService(
+    senderId,
+    SERVICE_API_BASE_URL,
+    "NEW"
+  );
+  return { handled: true, response };
+}
+
+if (isNew) {
+  const response = await finalizeDrivingLicenseService(
+    senderId,
+    SERVICE_API_BASE_URL,
+    "NEW"
+  );
+  return { handled: true, response };
+}
 
   if (!isLost && !isDamaged) {
     const message = "إصدار رخصة سائق بدل فاقد/تالف: بدك بدل فاقد ولا بدل تالف؟";

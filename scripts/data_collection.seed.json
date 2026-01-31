@@ -289,6 +289,18 @@
       "is_active": true
     },
     {
+  "id": "ISSUE_NEW_DRIVING_LICENSE",
+  "canonical_name": "إصدار رخصة سياقة جديدة",
+  "category": "رخص السياقة",
+  "categoryKey": "DRIVING_LICENSE",
+  "description": "إصدار رخصة سياقة جديدة بعد استكمال الفحص الطبي وتقديم الوثائق المطلوبة.",
+"search_text": "إصدار رخصة سياقة جديدة إصدار رخصة لأول مرة رخصة قيادة أول مرة استخراج رخصة قيادة",
+  "voice_text": "خدمة إصدار رخصة سياقة جديدة بعد استكمال الفحص الطبي وتقديم الوثائق المطلوبة.",
+  "price": 82,
+  "currency": "ILS",
+  "is_active": true
+  },
+   {
       "id": "ISSUE_ID_FIRST_TIME",
       "canonical_name": "اصدار هوية لأول مرة",
       "category": "الهوية",
@@ -758,6 +770,26 @@
       "is_required": true,
       "sort_order": 2
     },
+     {
+    "id": "DOC_ISSUE_NEW_DL_01",
+    "service_id": "ISSUE_NEW_DRIVING_LICENSE",
+    "document_name": "فحص نظر وفحص طبي",
+    "document_type": "OTHER",
+    "description": "فحص نظر أو فحص طبي صادر عن مديرية الصحة على النموذج المعتمد، مرفق بصورة شخصية.",
+    "voice_text": "يجب إحضار فحص نظر أو فحص طبي من مديرية الصحة على النموذج المعتمد مع صورة شخصية.",
+    "is_required": true,
+    "sort_order": 1
+  },
+  {
+    "id": "DOC_ISSUE_NEW_DL_02",
+    "service_id": "ISSUE_NEW_DRIVING_LICENSE",
+    "document_name": "صورة عن الهوية الشخصية أو جواز السفر",
+    "document_type": "OTHER",
+    "description": "صورة عن الهوية الشخصية أو جواز السفر الفلسطيني لمقدم الطلب.",
+    "voice_text": "يجب إحضار صورة عن الهوية الشخصية أو جواز السفر الفلسطيني.",
+    "is_required": true,
+    "sort_order": 2
+  },
     {
       "id": "DOC_BIRTH_CERTIFICATE_01",
       "service_id": "BIRTH_CERTIFICATE",
