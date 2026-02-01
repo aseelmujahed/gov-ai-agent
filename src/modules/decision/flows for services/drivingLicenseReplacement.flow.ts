@@ -16,7 +16,7 @@ function isBookingRequested(ctx: any) {
 export async function finalizeDrivingLicenseService(
   senderId: string,
   SERVICE_API_BASE_URL: string,
-  type: "LOST" | "DAMAGED"|"NEW"
+  type: "LOST" | "DAMAGED" | "NEW"
 ) {
   const before = getContext(senderId);
   const bookingRequested = isBookingRequested(before);
@@ -26,11 +26,11 @@ export async function finalizeDrivingLicenseService(
   //     ? "DRIVING_LICENSE_LOST"
   //     : "DRIVING_LICENSE_DAMAGED";
   const serviceId =
-  type === "LOST"
-    ? "DRIVING_LICENSE_LOST"
-    : type === "DAMAGED"
-    ? "DRIVING_LICENSE_DAMAGED"
-    : "ISSUE_NEW_DRIVING_LICENSE";
+    type === "LOST"
+      ? "DRIVING_LICENSE_LOST"
+      : type === "DAMAGED"
+        ? "DRIVING_LICENSE_DAMAGED"
+        : "ISSUE_NEW_DRIVING_LICENSE";
 
 
   const serviceRes = await fetchServiceById(
@@ -44,12 +44,12 @@ export async function finalizeDrivingLicenseService(
   //     ? "إصدار رخصة سائق بدل فاقد"
   //     : "إصدار رخصة سائق بدل تالف");
   const serviceName =
-  serviceRes?.service?.canonicalName ??
-  (type === "LOST"
-    ? "إصدار رخصة سائق بدل فاقد"
-    : type === "DAMAGED"
-    ? "إصدار رخصة سائق بدل تالف"
-    : "إصدار رخصة سياقة جديدة");
+    serviceRes?.service?.canonicalName ??
+    (type === "LOST"
+      ? "إصدار رخصة سائق بدل فاقد"
+      : type === "DAMAGED"
+        ? "إصدار رخصة سائق بدل تالف"
+        : "إصدار رخصة سياقة جديدة");
 
 
   updateContext(senderId, {
@@ -58,9 +58,9 @@ export async function finalizeDrivingLicenseService(
     serviceName,
     stage: "SERVICE",
   });
-    updateContext(senderId, {
-  serviceLocked: true,
-});
+  updateContext(senderId, {
+    serviceLocked: true,
+  });
 
   // If the user asked about price/documents earlier, answer it first
   if (before.inquiryType) {
@@ -110,11 +110,11 @@ export async function finalizeDrivingLicenseService(
       bookingPrompt: undefined,
       inquiryMode: "NONE",
       inquiryType: undefined,
-       // 🔓 فك القفل بعد ما ثبتنا الخدمة ودخلنا structured input
-  serviceLocked: undefined,
+      // 🔓 فك القفل بعد ما ثبتنا الخدمة ودخلنا structured input
+      serviceLocked: undefined,
     });
-  
-    const message = `تمام، بدنا نحجز موعد لخدمة "${serviceName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`;
+
+    const message = `تمام. بدنا نحجز موعد لخدمة ${serviceName}. احكيلي تاريخ الموعد، اليوم والشهر.`;
     updateContext(senderId, { lastBotMessage: message });
     return { ok: true, stage: "DATE", message };
   }
@@ -165,30 +165,30 @@ export async function handleDrivingLicenseReplacementFlow(
   const isLost = has(n, ["فاقد", "ضاع", "ضاعت", "مفقود", "انسرقت", "سرقة"]);
   const isDamaged = has(n, ["تالف", "تالفة", "مكسور", "مكسورة", "ممزق", "ممزقة"]);
   const isNew = has(n, [
-  "اول مره",
-  "أول مرة",
-  "جديدة",
-  "اصدار",
-  "استخراج"
-]);
-// ✅ NEW LICENSE — from first message (Inquiry or Booking)
-if (!context.drivingLicenseStep && isNew) {
-  const response = await finalizeDrivingLicenseService(
-    senderId,
-    SERVICE_API_BASE_URL,
-    "NEW"
-  );
-  return { handled: true, response };
-}
+    "اول مره",
+    "أول مرة",
+    "جديدة",
+    "اصدار",
+    "استخراج"
+  ]);
+  // ✅ NEW LICENSE — from first message (Inquiry or Booking)
+  if (!context.drivingLicenseStep && isNew) {
+    const response = await finalizeDrivingLicenseService(
+      senderId,
+      SERVICE_API_BASE_URL,
+      "NEW"
+    );
+    return { handled: true, response };
+  }
 
-if (isNew) {
-  const response = await finalizeDrivingLicenseService(
-    senderId,
-    SERVICE_API_BASE_URL,
-    "NEW"
-  );
-  return { handled: true, response };
-}
+  if (isNew) {
+    const response = await finalizeDrivingLicenseService(
+      senderId,
+      SERVICE_API_BASE_URL,
+      "NEW"
+    );
+    return { handled: true, response };
+  }
 
   if (!isLost && !isDamaged) {
     const message = "إصدار رخصة سائق بدل فاقد/تالف: بدك بدل فاقد ولا بدل تالف؟";

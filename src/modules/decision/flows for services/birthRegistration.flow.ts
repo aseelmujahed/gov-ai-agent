@@ -82,7 +82,7 @@ async function finalizeBirthService(
       return { ok: true, stage: "SERVICE", message };
     }
 
-    const message = `تمام، بدنا نحجز موعد لخدمة "${serviceName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`;
+    const message = `تمام. بدنا نحجز موعد لخدمة ${serviceName}. احكيلي تاريخ الموعد، اليوم والشهر.`;
     updateContext(senderId, { lastBotMessage: message });
     return { ok: true, stage: "DATE", message };
   }
@@ -97,38 +97,38 @@ async function finalizeBirthService(
 }
 
 export async function handleBirthRegistrationFlow(
-  
+
   senderId: string,
   text: string,
   context: any,
   SERVICE_API_BASE_URL: string
 ): Promise<{ handled: boolean; response?: any }> {
   // 🛑 إذا كنا بمرحلة تأكيد الحجز، لا تدخل birth flow
-if (context.bookingPrompt === "WAITING_CONFIRM") {
-  return { handled: false };
-}
+  if (context.bookingPrompt === "WAITING_CONFIRM") {
+    return { handled: false };
+  }
 
- // ✅ 0) Capture inquiry intent from the FIRST message (before asking داخل/خارج)
-if (!context.inquiryType) {
-const inferred = parseInquiryType(text);
-if (inferred) {
-updateContext(senderId, { inquiryType: inferred, inquiryMode: "NONE" });
-context = { ...context, inquiryType: inferred, inquiryMode: "NONE" };
-}
-}
-
-
-// ✅ 1) Start flow (ask داخل/خارج)
-if (!context.birthStep) {
-updateContext(senderId, { birthStep: "WHERE" });
+  // ✅ 0) Capture inquiry intent from the FIRST message (before asking داخل/خارج)
+  if (!context.inquiryType) {
+    const inferred = parseInquiryType(text);
+    if (inferred) {
+      updateContext(senderId, { inquiryType: inferred, inquiryMode: "NONE" });
+      context = { ...context, inquiryType: inferred, inquiryMode: "NONE" };
+    }
+  }
 
 
-const message = "تمام. تسجيل مولود: داخل البلاد ولا خارج البلاد؟";
-updateContext(senderId, { lastBotMessage: message });
+  // ✅ 1) Start flow (ask داخل/خارج)
+  if (!context.birthStep) {
+    updateContext(senderId, { birthStep: "WHERE" });
 
 
-return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
-}
+    const message = "تمام. تسجيل مولود: داخل البلاد ولا خارج البلاد؟";
+    updateContext(senderId, { lastBotMessage: message });
+
+
+    return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
+  }
 
   // ✅ خزّن inquiryType من أي رسالة ضمن الفلو (مرة واحدة)
   const inferred = context.inquiryType ? null : parseInquiryType(text);

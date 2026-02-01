@@ -65,18 +65,18 @@ export async function handleIdentityIssuanceFlow(
       context = { ...context, inquiryType: inferred, inquiryMode: "NONE" };
     }
   }
-// 🟡 Generic identity change → ask for specific reason (NO service binding)
-if (!context.identityIssuanceStep && isGenericChange(text)) {
-  updateContext(senderId, {
-    identityIssuanceStep: "REASON",
-  });
+  // 🟡 Generic identity change → ask for specific reason (NO service binding)
+  if (!context.identityIssuanceStep && isGenericChange(text)) {
+    updateContext(senderId, {
+      identityIssuanceStep: "REASON",
+    });
 
-  return await respond(
-    senderId,
-    "SERVICE",
-"تمام. تغيير الهوية ممكن يكون لسببين: تالفة أو تعديل بيانات. شو السبب؟"
-  );
-}
+    return await respond(
+      senderId,
+      "SERVICE",
+      "تمام. تغيير الهوية ممكن يكون لسببين: تالفة أو تعديل بيانات. شو السبب؟"
+    );
+  }
 
   // Shortcut: reason mentioned directly
   if (!context.identityIssuanceStep) {
@@ -84,10 +84,10 @@ if (!context.identityIssuanceStep && isGenericChange(text)) {
       return { handled: false as const };
     }
 
-  const reason = detectIdentityIssuanceReason(text);
+    const reason = detectIdentityIssuanceReason(text);
 
-// 🚫 UPDATE is NOT a valid shortcut if text is generic
-if (reason && !(reason === "UPDATE" && isGenericChange(text))) {
+    // 🚫 UPDATE is NOT a valid shortcut if text is generic
+    if (reason && !(reason === "UPDATE" && isGenericChange(text))) {
 
       let serviceId: string;
       if (reason === "LOST") serviceId = "ISSUE_ID_LOST";
@@ -123,36 +123,36 @@ if (reason && !(reason === "UPDATE" && isGenericChange(text))) {
       .replace(/\s+/g, " ");
   }
   function isGenericChange(text: string): boolean {
-  const t = text.trim();
+    const t = text.trim();
 
-  // كلمات عامة ما بتحدد سبب فعلي
-  const genericPhrases = [
-    "تغيير الهوية",
-    "تغيير هوية",
-    "بدي اغير الهوية",
-    "شو المستندات لتغيير الهوية",
-  ];
+    // كلمات عامة ما بتحدد سبب فعلي
+    const genericPhrases = [
+      "تغيير الهوية",
+      "تغيير هوية",
+      "بدي اغير الهوية",
+      "شو المستندات لتغيير الهوية",
+    ];
 
-  return genericPhrases.some(p => t.includes(p));
-}
+    return genericPhrases.some(p => t.includes(p));
+  }
 
-// 🔵 RENEW ID shortcut (تجديد هوية)
-const isRenewIdentity =
-  text.includes("تجديد") ||
-  text.includes("منتهية") ||
-  text.includes("انتهت");
+  // 🔵 RENEW ID shortcut (تجديد هوية)
+  const isRenewIdentity =
+    text.includes("تجديد") ||
+    text.includes("منتهية") ||
+    text.includes("انتهت");
 
-if (!context.identityIssuanceStep && isRenewIdentity) {
-  updateContext(senderId, {
-    identityIssuanceStep: "REASON",
-  });
+  if (!context.identityIssuanceStep && isRenewIdentity) {
+    updateContext(senderId, {
+      identityIssuanceStep: "REASON",
+    });
 
-  return await respond(
-    senderId,
-    "SERVICE",
-"تمام. تجديد الهوية ممكن يكون لعدة أسباب. شو السبب؟ الهوية ضاعت، الهوية تالفة، ولا بدك تعديل بيانات؟"
-  );
-}
+    return await respond(
+      senderId,
+      "SERVICE",
+      "تمام. تجديد الهوية ممكن يكون لعدة أسباب. شو السبب؟ الهوية ضاعت، الهوية تالفة، ولا بدك تعديل بيانات؟"
+    );
+  }
 
   if (context.identityIssuanceStep === "HAS_PREVIOUS_ID") {
     const normalized = normalizeArabic(text);
@@ -229,7 +229,7 @@ if (!context.identityIssuanceStep && isRenewIdentity) {
       }
 
       const message = booking
-        ? `تمام، بدنا نحجز موعد لخدمة "إصدار هوية لأول مرة".\nاحكيلي تاريخ الموعد: اليوم والشهر.`
+        ? `تمام، بدنا نحجز موعد لخدمة "إصدار هوية لأول مرة".احكيلي تاريخ الموعد: اليوم والشهر.`
         : context.inquiryType
           ? `تمام. خدمة إصدار هوية لأول مرة.`
           : `تمام. خدمة إصدار هوية لأول مرة.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
@@ -237,17 +237,17 @@ if (!context.identityIssuanceStep && isRenewIdentity) {
       return await respond(senderId, booking ? "DATE" : "SERVICE", message);
     }
 
-   // YES → ask reason (ONLY in booking flow)
-if (isBookingFlow(context)) {
-  updateContext(senderId, { identityIssuanceStep: "REASON" });
+    // YES → ask reason (ONLY in booking flow)
+    if (isBookingFlow(context)) {
+      updateContext(senderId, { identityIssuanceStep: "REASON" });
 
-  return await respond(
-    senderId,
-    "SERVICE",
-    "تمام، شو السبب؟ هل الهوية ضاعت، تالفة، أو بدك تعديل بيانات؟"
-  );
-}
-}
+      return await respond(
+        senderId,
+        "SERVICE",
+        "تمام، شو السبب؟ هل الهوية ضاعت، تالفة، أو بدك تعديل بيانات؟"
+      );
+    }
+  }
   // Step: REASON
   if (context.identityIssuanceStep === "REASON") {
     const reason = detectIdentityIssuanceReason(text);
@@ -301,14 +301,14 @@ if (isBookingFlow(context)) {
       serviceId,
       serviceName: serviceRes.service.canonicalName,
       stage: booking ? "DATE" : "SERVICE",
-inquiryMode: "NONE",
+      inquiryMode: "NONE",
     });
-if (!booking && context.inquiryType === "DOCUMENTS") {
-  return { handled: false as const };
-}
+    if (!booking && context.inquiryType === "DOCUMENTS") {
+      return { handled: false as const };
+    }
 
     const message = booking
-      ? `تمام، بدنا نحجز موعد لخدمة "${serviceRes.service.canonicalName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`
+      ? `تمام، بدنا نحجز موعد لخدمة "${serviceRes.service.canonicalName}".احكيلي تاريخ الموعد: اليوم والشهر.`
       : context.inquiryType
         ? `تمام. خدمة ${serviceRes.service.canonicalName}.`
         : `تمام. خدمة ${serviceRes.service.canonicalName}.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
@@ -364,11 +364,11 @@ if (!booking && context.inquiryType === "DOCUMENTS") {
       inquiryMode: booking ? "NONE" : "WAITING_FOR_TYPE",
     });
 
-   const message = booking
-  ? `تمام، بدنا نحجز موعد لخدمة "إصدار هوية لأول مرة".\nاحكيلي تاريخ الموعد: اليوم والشهر.`
-  : context.inquiryType
-    ? `تمام. خدمة إصدار هوية لأول مرة.`
-    : `تمام. خدمة إصدار هوية لأول مرة.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
+    const message = booking
+      ? `تمام، بدنا نحجز موعد لخدمة "إصدار هوية لأول مرة".احكيلي تاريخ الموعد: اليوم والشهر.`
+      : context.inquiryType
+        ? `تمام. خدمة إصدار هوية لأول مرة.`
+        : `تمام. خدمة إصدار هوية لأول مرة.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
 
     return await respond(senderId, booking ? "DATE" : "SERVICE", message);
   }

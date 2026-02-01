@@ -32,184 +32,184 @@ export async function handleBookingFlow(
       };
     }
     const t = text.trim();
-// ✅ Restore citizenship trigger
-if (t.includes("إعادة المواطنة") || t.includes("اعادة المواطنة") || t.includes("استعادة المواطنة")) {
-  updateContext(senderId, {
-    stage: "SERVICE",
-    restoreCitizenshipStep: "AWAITING_TYPE",
-    serviceId: undefined,
-    serviceName: undefined,
-    inquiryMode: undefined,
-    inquiryType: undefined,
-    bookingPrompt: undefined,
-  });
+    // ✅ Restore citizenship trigger
+    if (t.includes("إعادة المواطنة") || t.includes("اعادة المواطنة") || t.includes("استعادة المواطنة")) {
+      updateContext(senderId, {
+        stage: "SERVICE",
+        restoreCitizenshipStep: "AWAITING_TYPE",
+        serviceId: undefined,
+        serviceName: undefined,
+        inquiryMode: undefined,
+        inquiryType: undefined,
+        bookingPrompt: undefined,
+      });
 
-  const message = "إعادة المواطنة: لمولود أقل من 16 سنة ولا لمواطن يحمل بطاقة هوية؟";
-  updateContext(senderId, { lastBotMessage: message });
+      const message = "إعادة المواطنة: لمولود أقل من 16 سنة ولا لمواطن يحمل بطاقة هوية؟";
+      updateContext(senderId, { lastBotMessage: message });
 
-  return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
-}
+      return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
+    }
 
-// ✅ Driving license replacement trigger
-if (
-  t.includes("رخصة") ||
-  t.includes("رخصة سائق") ||
-  t.includes("رخصة قيادة") ||
-  t.includes("بدل فاقد") ||
-  t.includes("بدل تالف")
-) {
-  updateContext(senderId, {
-    stage: "SERVICE",
-    drivingLicenseStep: "REASON",
-    serviceId: undefined,
-    serviceName: undefined,
-    inquiryMode: undefined,
-    inquiryType: undefined,
-    bookingPrompt: undefined,
-  });
+    // ✅ Driving license replacement trigger
+    if (
+      t.includes("رخصة") ||
+      t.includes("رخصة سائق") ||
+      t.includes("رخصة قيادة") ||
+      t.includes("بدل فاقد") ||
+      t.includes("بدل تالف")
+    ) {
+      updateContext(senderId, {
+        stage: "SERVICE",
+        drivingLicenseStep: "REASON",
+        serviceId: undefined,
+        serviceName: undefined,
+        inquiryMode: undefined,
+        inquiryType: undefined,
+        bookingPrompt: undefined,
+      });
 
-  // If the user already specified lost/damaged in the same message, delegate immediately to the flow
-  if (
-    t.includes("بدل فاقد") ||
-    t.includes("فاقد") ||
-    t.includes("ضاع") ||
-    t.includes("ضاعت") ||
-    t.includes("مفقود") ||
-    t.includes("انسرقت") ||
-    t.includes("سرقة") ||
-    t.includes("بدل تالف") ||
-    t.includes("تالف") ||
-    t.includes("مكسور") ||
-    t.includes("ممزق")
-  ) {
-    const fresh = getContext(senderId);
-    const dlHandled = await handleDrivingLicenseReplacementFlow(senderId, text, fresh, SERVICE_API_BASE_URL);
-    if (dlHandled.handled) return { handled: true, response: dlHandled.response };
-  }
+      // If the user already specified lost/damaged in the same message, delegate immediately to the flow
+      if (
+        t.includes("بدل فاقد") ||
+        t.includes("فاقد") ||
+        t.includes("ضاع") ||
+        t.includes("ضاعت") ||
+        t.includes("مفقود") ||
+        t.includes("انسرقت") ||
+        t.includes("سرقة") ||
+        t.includes("بدل تالف") ||
+        t.includes("تالف") ||
+        t.includes("مكسور") ||
+        t.includes("ممزق")
+      ) {
+        const fresh = getContext(senderId);
+        const dlHandled = await handleDrivingLicenseReplacementFlow(senderId, text, fresh, SERVICE_API_BASE_URL);
+        if (dlHandled.handled) return { handled: true, response: dlHandled.response };
+      }
 
-  const message = "بدك بدل فاقد ولا بدل تالف؟";
-  updateContext(senderId, { lastBotMessage: message });
+      const message = "بدك بدل فاقد ولا بدل تالف؟";
+      updateContext(senderId, { lastBotMessage: message });
 
-  return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
-}
+      return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
+    }
 
-// ✅ Shortcut without embeddings (no Azure call)
-if (t.includes("تسجيل مولود") || t.includes("مولود")) {
-  updateContext(senderId, {
-    stage: "SERVICE",
-    birthStep: "WHERE",
-    serviceId: undefined,
-    serviceName: undefined,
-    inquiryMode: undefined,
-    inquiryType: undefined,
-    bookingPrompt: undefined,
-  });
+    // ✅ Shortcut without embeddings (no Azure call)
+    if (t.includes("تسجيل مولود") || t.includes("مولود")) {
+      updateContext(senderId, {
+        stage: "SERVICE",
+        birthStep: "WHERE",
+        serviceId: undefined,
+        serviceName: undefined,
+        inquiryMode: undefined,
+        inquiryType: undefined,
+        bookingPrompt: undefined,
+      });
 
-  const message = "تمام. تسجيل مولود: داخل البلاد ولا خارج البلاد؟";
-  updateContext(senderId, { lastBotMessage: message });
+      const message = "تمام. تسجيل مولود: داخل البلاد ولا خارج البلاد؟";
+      updateContext(senderId, { lastBotMessage: message });
 
-  return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
-}
+      return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
+    }
 
-// ✅ Identity issuance shortcut (no embeddings)
-if (
-  t.includes("هوية") ||
-  t.includes("اصدار هوية") ||
-  t.includes("إصدار هوية") ||
-  t.includes("اسال عن اصدار") ||
-  t.includes("اسأل عن اصدار") ||
-  t.includes("سؤال عن اصدار") ||
-  t.includes("اسال عن إصدار") ||
-  t.includes("بدي اسال عن اصدار") ||
-  t.includes("بدي اسال عن إصدار")
-) {
-  updateContext(senderId, {
-    stage: "SERVICE",
-    identityIssuanceStep: "HAS_PREVIOUS_ID",
-    serviceId: undefined,
-    serviceName: undefined,
-    inquiryMode: undefined,
-    inquiryType: undefined,
-    bookingPrompt: undefined,
-  });
+    // ✅ Identity issuance shortcut (no embeddings)
+    if (
+      t.includes("هوية") ||
+      t.includes("اصدار هوية") ||
+      t.includes("إصدار هوية") ||
+      t.includes("اسال عن اصدار") ||
+      t.includes("اسأل عن اصدار") ||
+      t.includes("سؤال عن اصدار") ||
+      t.includes("اسال عن إصدار") ||
+      t.includes("بدي اسال عن اصدار") ||
+      t.includes("بدي اسال عن إصدار")
+    ) {
+      updateContext(senderId, {
+        stage: "SERVICE",
+        identityIssuanceStep: "HAS_PREVIOUS_ID",
+        serviceId: undefined,
+        serviceName: undefined,
+        inquiryMode: undefined,
+        inquiryType: undefined,
+        bookingPrompt: undefined,
+      });
 
-  const message = "تمام، بس قبل ما نكمل: هل كان عندك هوية من قبل؟ نعم أو لا.";
-  updateContext(senderId, { lastBotMessage: message });
+      const message = "تمام، بس قبل ما نكمل: هل كان عندك هوية من قبل؟ نعم أو لا.";
+      updateContext(senderId, { lastBotMessage: message });
 
-  return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
-}
+      return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
+    }
 
-if (t.includes("تسجيل وفاة") || t.includes("وفاة")) {
-  updateContext(senderId, {
-    stage: "SERVICE",
-    deathStep: "WHERE",
-    serviceId: undefined,
-    serviceName: undefined,
-    inquiryMode: undefined,
-    inquiryType: undefined,
-    bookingPrompt: undefined,
-  });
+    if (t.includes("تسجيل وفاة") || t.includes("وفاة")) {
+      updateContext(senderId, {
+        stage: "SERVICE",
+        deathStep: "WHERE",
+        serviceId: undefined,
+        serviceName: undefined,
+        inquiryMode: undefined,
+        inquiryType: undefined,
+        bookingPrompt: undefined,
+      });
 
-  const message = "تمام. تسجيل وفاة: داخل البلاد ولا خارج البلاد؟";
-  updateContext(senderId, { lastBotMessage: message });
+      const message = "تمام. تسجيل وفاة: داخل البلاد ولا خارج البلاد؟";
+      updateContext(senderId, { lastBotMessage: message });
 
-  return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
-}
-// ✅ Shortcut: Marital status
-  if (t.includes("حالة اجتماعية") || t.includes("زواج") || t.includes("أرمل") || t.includes("ارمل")) {
-    updateContext(senderId, {
-      stage: "SERVICE",
-      maritalStep: "ASK_TYPE",
-      serviceId: undefined,
-      serviceName: undefined,
-      inquiryMode: undefined,
-      inquiryType: undefined,
-      bookingPrompt: undefined,
-    });
+      return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
+    }
+    // ✅ Shortcut: Marital status
+    if (t.includes("حالة اجتماعية") || t.includes("زواج") || t.includes("أرمل") || t.includes("ارمل")) {
+      updateContext(senderId, {
+        stage: "SERVICE",
+        maritalStep: "ASK_TYPE",
+        serviceId: undefined,
+        serviceName: undefined,
+        inquiryMode: undefined,
+        inquiryType: undefined,
+        bookingPrompt: undefined,
+      });
 
-    const message = "تغيير حالة اجتماعية: بدك (زواج) ولا (أرمل)؟";
-    updateContext(senderId, { lastBotMessage: message });
+      const message = "تغيير حالة اجتماعية: بدك (زواج) ولا (أرمل)؟";
+      updateContext(senderId, { lastBotMessage: message });
 
-    return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
-  }
+      return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
+    }
 
-  // ✅ Shortcut: Certificates
-  if (t.includes("شهادة") && (t.includes("ميلاد") || t.includes("وفاة"))) {
-    const inferred = parseInquiryType(t);
-    updateContext(senderId, {
-      stage: "SERVICE",
-      certificateStep: "TYPE",
-      serviceId: undefined,
-      serviceName: undefined,
-      inquiryMode: inferred ? "NONE" : undefined,
-      inquiryType: inferred ?? undefined,
-      bookingPrompt: undefined,
-    });
+    // ✅ Shortcut: Certificates
+    if (t.includes("شهادة") && (t.includes("ميلاد") || t.includes("وفاة"))) {
+      const inferred = parseInquiryType(t);
+      updateContext(senderId, {
+        stage: "SERVICE",
+        certificateStep: "TYPE",
+        serviceId: undefined,
+        serviceName: undefined,
+        inquiryMode: inferred ? "NONE" : undefined,
+        inquiryType: inferred ?? undefined,
+        bookingPrompt: undefined,
+      });
 
-    const message = "إصدار شهادة: بدك شهادة ميلاد ولا شهادة وفاة؟";
-    updateContext(senderId, { lastBotMessage: message });
+      const message = "إصدار شهادة: بدك شهادة ميلاد ولا شهادة وفاة؟";
+      updateContext(senderId, { lastBotMessage: message });
 
-    return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
-  }
+      return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
+    }
 
-  // (اختياري) لو قال "إصدار شهادة" بدون تحديد
-  if (t.includes("إصدار شهادة") || (t.includes("شهادة") && !t.includes("مدرسية"))) {
-    const inferred = parseInquiryType(t);
-    updateContext(senderId, {
-      stage: "SERVICE",
-      certificateStep: "TYPE",
-      serviceId: undefined,
-      serviceName: undefined,
-      inquiryMode: inferred ? "NONE" : undefined,
-      inquiryType: inferred ?? undefined,
-      bookingPrompt: undefined,
-    });
+    // (اختياري) لو قال "إصدار شهادة" بدون تحديد
+    if (t.includes("إصدار شهادة") || (t.includes("شهادة") && !t.includes("مدرسية"))) {
+      const inferred = parseInquiryType(t);
+      updateContext(senderId, {
+        stage: "SERVICE",
+        certificateStep: "TYPE",
+        serviceId: undefined,
+        serviceName: undefined,
+        inquiryMode: inferred ? "NONE" : undefined,
+        inquiryType: inferred ?? undefined,
+        bookingPrompt: undefined,
+      });
 
-    const message = "إصدار شهادة: بدك شهادة ميلاد ولا شهادة وفاة؟";
-    updateContext(senderId, { lastBotMessage: message });
+      const message = "إصدار شهادة: بدك شهادة ميلاد ولا شهادة وفاة؟";
+      updateContext(senderId, { lastBotMessage: message });
 
-    return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
-  }
+      return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
+    }
 
     const results = await semanticSearchServices({
       query: text,
@@ -267,73 +267,73 @@ if (t.includes("تسجيل وفاة") || t.includes("وفاة")) {
     const isBookingFlow = !!context.authToken;
 
     // ✅ Identity Issuance routing: إذا الخدمة فيها "هوية" روح لفلو الهوية
-const canonical = (best.canonicalName || "").trim();
-const serviceLooksLikeIdentity =
-  canonical.includes("هوية") ||
-  best.serviceId.startsWith("ISSUE_ID") ||
-  best.serviceId === "ID_APPENDIX";
+    const canonical = (best.canonicalName || "").trim();
+    const serviceLooksLikeIdentity =
+      canonical.includes("هوية") ||
+      best.serviceId.startsWith("ISSUE_ID") ||
+      best.serviceId === "ID_APPENDIX";
 
-if (serviceLooksLikeIdentity) {
-  // فعّل فلو الهوية بدل DATE/INQUIRY العادي
-  updateContext(senderId, {
-    stage: "SERVICE",
-    identityIssuanceStep: "HAS_PREVIOUS_ID",
+    if (serviceLooksLikeIdentity) {
+      // فعّل فلو الهوية بدل DATE/INQUIRY العادي
+      updateContext(senderId, {
+        stage: "SERVICE",
+        identityIssuanceStep: "HAS_PREVIOUS_ID",
 
-    // نظافة (اختياري)
-    serviceId: undefined,
-    serviceName: undefined,
-    inquiryMode: undefined,
-    inquiryType: undefined,
-    bookingPrompt: undefined,
-  });
+        // نظافة (اختياري)
+        serviceId: undefined,
+        serviceName: undefined,
+        inquiryMode: undefined,
+        inquiryType: undefined,
+        bookingPrompt: undefined,
+      });
 
-  const message = "تمام، بس قبل ما نكمل: هل كان عندك هوية من قبل؟ نعم أو لا.";
-  updateContext(senderId, { lastBotMessage: message });
+      const message = "تمام، بس قبل ما نكمل: هل كان عندك هوية من قبل؟ نعم أو لا.";
+      updateContext(senderId, { lastBotMessage: message });
 
-  return {
-    handled: true,
-    response: { ok: true, stage: "SERVICE", message },
-  };
-}
-const name = (best.canonicalName || "").trim();
+      return {
+        handled: true,
+        response: { ok: true, stage: "SERVICE", message },
+      };
+    }
+    const name = (best.canonicalName || "").trim();
 
-// ✅ Birth trigger
-if (best.serviceId.startsWith("REGISTER_BIRTH") || name.includes("تسجيل مولود")) {
-  updateContext(senderId, {
-    stage: "SERVICE",
-    birthStep: "WHERE",
-    // تنظيف
-    serviceId: undefined,
-    serviceName: undefined,
-    inquiryMode: undefined,
-    inquiryType: undefined,
-    bookingPrompt: undefined,
-  });
+    // ✅ Birth trigger
+    if (best.serviceId.startsWith("REGISTER_BIRTH") || name.includes("تسجيل مولود")) {
+      updateContext(senderId, {
+        stage: "SERVICE",
+        birthStep: "WHERE",
+        // تنظيف
+        serviceId: undefined,
+        serviceName: undefined,
+        inquiryMode: undefined,
+        inquiryType: undefined,
+        bookingPrompt: undefined,
+      });
 
-  const message = "تمام. تسجيل مولود: داخل البلاد ولا خارج البلاد؟";
-  updateContext(senderId, { lastBotMessage: message });
+      const message = "تمام. تسجيل مولود: داخل البلاد ولا خارج البلاد؟";
+      updateContext(senderId, { lastBotMessage: message });
 
-  return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
-}
+      return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
+    }
 
-// ✅ Death trigger
-if (best.serviceId.startsWith("REGISTER_DEATH") || name.includes("تسجيل وفاة")) {
-  updateContext(senderId, {
-    stage: "SERVICE",
-    deathStep: "WHERE",
-    // تنظيف
-    serviceId: undefined,
-    serviceName: undefined,
-    inquiryMode: undefined,
-    inquiryType: undefined,
-    bookingPrompt: undefined,
-  });
+    // ✅ Death trigger
+    if (best.serviceId.startsWith("REGISTER_DEATH") || name.includes("تسجيل وفاة")) {
+      updateContext(senderId, {
+        stage: "SERVICE",
+        deathStep: "WHERE",
+        // تنظيف
+        serviceId: undefined,
+        serviceName: undefined,
+        inquiryMode: undefined,
+        inquiryType: undefined,
+        bookingPrompt: undefined,
+      });
 
-  const message = "تمام. تسجيل وفاة: داخل البلاد ولا خارج البلاد؟";
-  updateContext(senderId, { lastBotMessage: message });
+      const message = "تمام. تسجيل وفاة: داخل البلاد ولا خارج البلاد؟";
+      updateContext(senderId, { lastBotMessage: message });
 
-  return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
-}
+      return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
+    }
 
     // =========================
     // AUTHENTICATED -> BOOKING
@@ -393,7 +393,7 @@ if (best.serviceId.startsWith("REGISTER_DEATH") || name.includes("تسجيل و�
         response: {
           ok: true,
           stage: "DATE",
-          message: `تمام بدنا نحجز موعد لخدمة "${best.canonicalName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`,
+          message: `تمام بدنا نحجز موعد لخدمة "${best.canonicalName}".احكيلي تاريخ الموعد: اليوم والشهر.`,
         },
       };
     }
@@ -485,7 +485,7 @@ if (best.serviceId.startsWith("REGISTER_DEATH") || name.includes("تسجيل و�
         response: {
           ok: true,
           stage: "DATE",
-          message: `تمام بدنا نحجز موعد لخدمة "${context.serviceName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`,
+          message: `تمام بدنا نحجز موعد لخدمة "${context.serviceName}".احكيلي تاريخ الموعد: اليوم والشهر.`,
         },
       };
     }
@@ -531,11 +531,11 @@ if (best.serviceId.startsWith("REGISTER_DEATH") || name.includes("تسجيل و�
     }
 
     const parsedTime = parseTimeFromText(text);
-      // 🔥 DEBUG — أهم سطر
-  console.log("🕒 PARSED TIME", {
-    input: text,
-    parsedTime,
-  });
+    // 🔥 DEBUG — أهم سطر
+    console.log("🕒 PARSED TIME", {
+      input: text,
+      parsedTime,
+    });
 
     if (!parsedTime) {
       return {

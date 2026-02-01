@@ -112,7 +112,7 @@ async function finalizeCertificateService(
       inquiryType: undefined,
     });
 
-    const message = `تمام، بدنا نحجز موعد لخدمة "${serviceName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`;
+    const message = `تمام. بدنا نحجز موعد لخدمة ${serviceName}. احكيلي تاريخ الموعد، اليوم والشهر.`;
     updateContext(senderId, { lastBotMessage: message });
     return { ok: true, stage: "DATE", message };
   }

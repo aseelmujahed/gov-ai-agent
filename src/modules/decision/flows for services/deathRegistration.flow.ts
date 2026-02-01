@@ -139,13 +139,13 @@ async function finalizeDeathService(
       bookingPrompt: undefined,
       inquiryMode: "NONE",
       inquiryType: undefined,
-      lastBotMessage: `تمام، بدنا نحجز موعد لخدمة "${serviceName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`,
+      lastBotMessage: `تمام، بدنا نحجز موعد لخدمة "${serviceName}".احكيلي تاريخ الموعد: اليوم والشهر.`,
     });
 
     return {
       ok: true,
       stage: "DATE",
-      message: `تمام، بدنا نحجز موعد لخدمة "${serviceName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`,
+      message: `تمام، بدنا نحجز موعد لخدمة "${serviceName}".احكيلي تاريخ الموعد: اليوم والشهر.`,
     };
   }
 

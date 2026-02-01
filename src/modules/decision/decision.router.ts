@@ -483,8 +483,8 @@ router.post("/next", async (req, res) => {
 
       const resumeText =
         resumeStage === "TIME"
-          ? "\n\nخلينا نكمل الحجز — إيش الساعة المناسبة؟"
-          : "\n\nخلينا نكمل الحجز — أي تاريخ بناسبك؟";
+          ? "تمام. خلّينا نكمّل الحجز. إي ساعة بتناسبك؟"
+          : "تمام. خلّينا نكمّل الحجز. أي تاريخ بناسبك؟";
 
       const finalMessage = inquiryResponse.message + resumeText;
 

@@ -186,7 +186,7 @@ async function finalizeService(params: {
   return await respond(
     senderId,
     "DATE",
-    `تمام، بدنا نحجز موعد لخدمة "${serviceName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`
+    `تمام، بدنا نحجز موعد لخدمة "${serviceName}".احكيلي تاريخ الموعد: اليوم والشهر.`
   );
 }
 

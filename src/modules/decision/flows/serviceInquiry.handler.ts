@@ -197,7 +197,7 @@ export async function handleServiceInquiry(
         bookingPrompt: undefined
       });
 
-      const message = `تمام، بدنا نحجز موعد لخدمة "${context.serviceName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`;
+      const message = `تمام. بدنا نحجز موعد لخدمة ${context.serviceName}. احكيلي تاريخ الموعد، اليوم والشهر.`;
 
       updateContext(senderId, {
         lastBotMessage: message,

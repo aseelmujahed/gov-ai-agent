@@ -106,7 +106,7 @@ async function finalizeRenewService(
   }
 
   const message = booking
-    ? `تمام، بدنا نحجز موعد لخدمة "${serviceRes.service.canonicalName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`
+    ? `تمام، بدنا نحجز موعد لخدمة "${serviceRes.service.canonicalName}".احكيلي تاريخ الموعد: اليوم والشهر.`
     : `تمام. خدمة ${serviceRes.service.canonicalName}.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
 
   return await respond(senderId, booking ? "DATE" : "SERVICE", message);
@@ -261,7 +261,7 @@ export async function handlePassportIssuanceFlow(
     if (!booking && context.inquiryType) return { handled: false as const };
 
     const message = booking
-      ? `تمام، بدنا نحجز موعد لخدمة "إصدار جواز سفر لأول مرة".\nاحكيلي تاريخ الموعد: اليوم والشهر.`
+      ? `تمام، بدنا نحجز موعد لخدمة "إصدار جواز سفر لأول مرة".احكيلي تاريخ الموعد: اليوم والشهر.`
       : context.inquiryType
         ? `تمام. خدمة إصدار جواز سفر لأول مرة.`
         : `تمام. خدمة إصدار جواز سفر لأول مرة.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
@@ -424,7 +424,7 @@ export async function handlePassportIssuanceFlow(
     }
 
     const message = booking
-      ? `تمام، بدنا نحجز موعد لخدمة "${serviceRes.service.canonicalName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`
+      ? `تمام، بدنا نحجز موعد لخدمة "${serviceRes.service.canonicalName}".احكيلي تاريخ الموعد: اليوم والشهر.`
       : context.inquiryType
         ? `تمام. خدمة ${serviceRes.service.canonicalName}.`
         : `تمام. خدمة ${serviceRes.service.canonicalName}.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
@@ -505,7 +505,7 @@ export async function handlePassportIssuanceFlow(
     if (!booking && context.inquiryType) return { handled: false as const };
 
     const message = booking
-      ? `تمام، بدنا نحجز موعد لخدمة "${serviceRes.service.canonicalName}".\nاحكيلي تاريخ الموعد: اليوم والشهر.`
+      ? `تمام، بدنا نحجز موعد لخدمة "${serviceRes.service.canonicalName}".احكيلي تاريخ الموعد: اليوم والشهر.`
       : context.inquiryType
         ? `تمام. خدمة ${serviceRes.service.canonicalName}.`
         : `تمام. خدمة ${serviceRes.service.canonicalName}.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;

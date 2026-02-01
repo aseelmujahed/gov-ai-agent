@@ -66,11 +66,9 @@ export async function handleCancelAppointmentFlow(
             stage: "CONFIRM",
         });
 
-        const message = `هل أنت متأكد إنك بدك تلغي موعد:
-"${appointment.service.canonicalName}" بتاريخ ${new Date(
+        const message = `هل أنت متأكد إنك بدك تلغي موعد خدمة ${appointment.service.canonicalName} بتاريخ ${new Date(
             appointment.appointmentDate
-        ).toLocaleDateString("ar-EG")}؟
-(نعم / لا)`;
+        ).toLocaleDateString("ar-EG")}؟ احكي نعم أو لا.`;
 
         updateContext(senderId, { lastBotMessage: message });
 
@@ -152,23 +150,23 @@ export async function startCancelAppointment(
         }
     );
 
- const data = await resAppointments.json();
+    const data = await resAppointments.json();
 
-if (!data.upcoming?.length) {
-  updateContext(senderId, {
-    stage: "SERVICE",
-    afterIdentity: undefined,
-    cancelFlow: undefined,
-    appointments: undefined,
-  });
+    if (!data.upcoming?.length) {
+        updateContext(senderId, {
+            stage: "SERVICE",
+            afterIdentity: undefined,
+            cancelFlow: undefined,
+            appointments: undefined,
+        });
 
-  const message = "لا يوجد مواعيد قادمة للإلغاء.";
-  updateContext(senderId, { lastBotMessage: message });
+        const message = "لا يوجد مواعيد قادمة للإلغاء.";
+        updateContext(senderId, { lastBotMessage: message });
 
-  return { ok: true, stage: "SERVICE", message };
-}
+        return { ok: true, stage: "SERVICE", message };
+    }
 
- const upcoming = data.upcoming as UpcomingAppointment[];
+    const upcoming = data.upcoming as UpcomingAppointment[];
     // موعد واحد
     if (upcoming.length === 1) {
         const appointment = upcoming[0];
@@ -181,11 +179,9 @@ if (!data.upcoming?.length) {
             stage: "CONFIRM",
         });
 
-        const message = `هل أنت متأكد إنك بدك تلغي موعد:
-"${appointment.service.canonicalName}" بتاريخ ${new Date(
+        const message = `هل أنت متأكد إنك بدك تلغي موعد خدمة ${appointment.service.canonicalName} بتاريخ ${new Date(
             appointment.appointmentDate
-        ).toLocaleDateString("ar-EG")}؟
-(نعم / لا)`;
+        ).toLocaleDateString("ar-EG")}؟ احكي نعم أو لا.`;
 
         updateContext(senderId, { lastBotMessage: message });
 

@@ -225,7 +225,7 @@ export async function handleIdentityFlow(senderId: string, text: string, context
           afterIdentity: undefined,
         });
 
-        const message = `تمام بدنا نحجز موعد لخدمة "${fresh.serviceName}".\nإحكيلي تاريخ الموعد: اليوم والشهر.`;
+        const message = `تمام. بدنا نحجز موعد لخدمة ${fresh.serviceName}. احكيلي تاريخ الموعد، اليوم والشهر.`;
         updateContext(senderId, { lastBotMessage: message });
 
         return {
