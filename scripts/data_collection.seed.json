@@ -289,18 +289,18 @@
       "is_active": true
     },
     {
-  "id": "ISSUE_NEW_DRIVING_LICENSE",
-  "canonical_name": "إصدار رخصة سياقة جديدة",
-  "category": "رخص السياقة",
-  "categoryKey": "DRIVING_LICENSE",
-  "description": "إصدار رخصة سياقة جديدة بعد استكمال الفحص الطبي وتقديم الوثائق المطلوبة.",
-"search_text": "إصدار رخصة سياقة جديدة إصدار رخصة لأول مرة رخصة قيادة أول مرة استخراج رخصة قيادة",
-  "voice_text": "خدمة إصدار رخصة سياقة جديدة بعد استكمال الفحص الطبي وتقديم الوثائق المطلوبة.",
-  "price": 82,
-  "currency": "ILS",
-  "is_active": true
-  },
-   {
+      "id": "ISSUE_NEW_DRIVING_LICENSE",
+      "canonical_name": "إصدار رخصة سياقة جديدة",
+      "category": "رخص السياقة",
+      "categoryKey": "DRIVING_LICENSE",
+      "description": "إصدار رخصة سياقة جديدة بعد استكمال الفحص الطبي وتقديم الوثائق المطلوبة.",
+      "search_text": "إصدار رخصة سياقة جديدة إصدار رخصة لأول مرة رخصة قيادة أول مرة استخراج رخصة قيادة",
+      "voice_text": "خدمة إصدار رخصة سياقة جديدة بعد استكمال الفحص الطبي وتقديم الوثائق المطلوبة.",
+      "price": 82,
+      "currency": "ILS",
+      "is_active": true
+    },
+    {
       "id": "ISSUE_ID_FIRST_TIME",
       "canonical_name": "اصدار هوية لأول مرة",
       "category": "الهوية",
@@ -495,6 +495,18 @@
       "search_text": "إصدار جواز سفر دبلوماسي لموظفي السلك الدبلوماسي",
       "voice_text": "خدمة إصدار جواز سفر دبلوماسي لموظفي السلك الدبلوماسي ومن تنطبق عليهم الشروط القانونية",
       "price": 70,
+      "currency": "JOD",
+      "is_active": true
+    },
+    {
+      "id": "RENEW_PASSPORT",
+      "canonical_name": "تجديد جواز سفر ساري المفعول",
+      "category": "جوازات السفر",
+      "categoryKey": "PASSPORT",
+      "description": "تجديد جواز سفر فلسطيني ساري المفعول لمواطن بسبب معين.",
+      "search_text": "تجديد جواز سفر ساري المفعول تجديد جواز فلسطيني سبب التجديد",
+      "voice_text": "خدمة تجديد جواز سفر ساري المفعول للمواطن.",
+      "price": 35.00,
       "currency": "JOD",
       "is_active": true
     }
@@ -770,26 +782,26 @@
       "is_required": true,
       "sort_order": 2
     },
-     {
-    "id": "DOC_ISSUE_NEW_DL_01",
-    "service_id": "ISSUE_NEW_DRIVING_LICENSE",
-    "document_name": "فحص نظر وفحص طبي",
-    "document_type": "OTHER",
-    "description": "فحص نظر أو فحص طبي صادر عن مديرية الصحة على النموذج المعتمد، مرفق بصورة شخصية.",
-    "voice_text": "يجب إحضار فحص نظر أو فحص طبي من مديرية الصحة على النموذج المعتمد مع صورة شخصية.",
-    "is_required": true,
-    "sort_order": 1
-  },
-  {
-    "id": "DOC_ISSUE_NEW_DL_02",
-    "service_id": "ISSUE_NEW_DRIVING_LICENSE",
-    "document_name": "صورة عن الهوية الشخصية أو جواز السفر",
-    "document_type": "OTHER",
-    "description": "صورة عن الهوية الشخصية أو جواز السفر الفلسطيني لمقدم الطلب.",
-    "voice_text": "يجب إحضار صورة عن الهوية الشخصية أو جواز السفر الفلسطيني.",
-    "is_required": true,
-    "sort_order": 2
-  },
+    {
+      "id": "DOC_ISSUE_NEW_DL_01",
+      "service_id": "ISSUE_NEW_DRIVING_LICENSE",
+      "document_name": "فحص نظر وفحص طبي",
+      "document_type": "OTHER",
+      "description": "فحص نظر أو فحص طبي صادر عن مديرية الصحة على النموذج المعتمد، مرفق بصورة شخصية.",
+      "voice_text": "يجب إحضار فحص نظر أو فحص طبي من مديرية الصحة على النموذج المعتمد مع صورة شخصية.",
+      "is_required": true,
+      "sort_order": 1
+    },
+    {
+      "id": "DOC_ISSUE_NEW_DL_02",
+      "service_id": "ISSUE_NEW_DRIVING_LICENSE",
+      "document_name": "صورة عن الهوية الشخصية أو جواز السفر",
+      "document_type": "OTHER",
+      "description": "صورة عن الهوية الشخصية أو جواز السفر الفلسطيني لمقدم الطلب.",
+      "voice_text": "يجب إحضار صورة عن الهوية الشخصية أو جواز السفر الفلسطيني.",
+      "is_required": true,
+      "sort_order": 2
+    },
     {
       "id": "DOC_BIRTH_CERTIFICATE_01",
       "service_id": "BIRTH_CERTIFICATE",
@@ -1789,6 +1801,46 @@
       "voice_text": "يجب إحضار الجواز الأصلي.",
       "is_required": true,
       "sort_order": 7
+    },
+    {
+      "id": "DOC_RENEW_PASSPORT_01",
+      "service_id": "RENEW_PASSPORT",
+      "document_name": "تعبئة نموذج سبب تجديد جواز السفر وتوقيعه من المواطن",
+      "document_type": "FORM",
+      "description": "تعبئة نموذج سبب تجديد جواز السفر وتوقيع المواطن.",
+      "voice_text": "يجب تعبئة نموذج سبب تجديد جواز السفر وتوقيعه من المواطن.",
+      "is_required": true,
+      "sort_order": 1
+    },
+    {
+      "id": "DOC_RENEW_PASSPORT_02",
+      "service_id": "RENEW_PASSPORT",
+      "document_name": "أربع صور شخصية حديثة بخلفية زرقاء",
+      "document_type": "PHOTO",
+      "description": "أربع صور شخصية حديثة بخلفية زرقاء حسب الشروط المعتمدة.",
+      "voice_text": "يجب إحضار أربع صور شخصية حديثة بخلفية زرقاء.",
+      "is_required": true,
+      "sort_order": 2
+    },
+    {
+      "id": "DOC_RENEW_PASSPORT_03",
+      "service_id": "RENEW_PASSPORT",
+      "document_name": "إثبات المهنة",
+      "document_type": "CERTIFICATE",
+      "description": "وثيقة رسمية تثبت مهنة مقدم الطلب.",
+      "voice_text": "يجب إحضار إثبات رسمي للمهنة.",
+      "is_required": true,
+      "sort_order": 3
+    },
+    {
+      "id": "DOC_RENEW_PASSPORT_04",
+      "service_id": "RENEW_PASSPORT",
+      "document_name": "جواز السفر السابق",
+      "document_type": "PASSPORT",
+      "description": "جواز السفر السابق لإلغائه عند إصدار الجواز الجديد.",
+      "voice_text": "يجب إحضار جواز السفر السابق لإلغائه.",
+      "is_required": true,
+      "sort_order": 4
     }
   ],
   "service_fees": [

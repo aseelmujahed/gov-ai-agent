@@ -33,6 +33,15 @@ export type ConversationContext = {
 
   lastBotMessage?: string;
 
+  // 🆕 Question-Answer Binding
+  // Tracks which flow owns the next user input to prevent routing conflicts
+  pendingQuestion?: {
+    flowOwner: "passport" | "identity" | "marital" | "birth" | "death" | "booking";
+    questionType: string;  // e.g., "IS_VALID", "AGE", "REASON"
+    expectedAnswerType: "yes_no" | "reason" | "age" | "date" | "free_text";
+    askedAt: Date;
+  };
+
   // ===== Appointments list (modify / cancel) =====
   appointments?: Array<{
     id: string;
@@ -51,7 +60,8 @@ export type ConversationContext = {
   | "FIRST_TIME_AGE"
   | "REASON"
   | "IS_VALID"
-  | "RENEWAL_AGE";
+  | "RENEWAL_AGE"
+  |"RENEWAL_VALIDITY_PERIOD";
 
   // ===== Birth registration flow =====
   birthStep?: "WHERE" | "CITIZENSHIP";
@@ -95,7 +105,7 @@ export type ConversationContext = {
   bookingPrompt?: BookingPrompt;
 
   afterIdentity?: "MODIFY_APPOINTMENT" | "BOOK_APPOINTMENT" | "CANCEL_APPOINTMENT";
-    serviceLocked?: boolean;
+  serviceLocked?: boolean;
 
 
   // ===== Modify flow =====

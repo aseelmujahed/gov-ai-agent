@@ -50,6 +50,15 @@ export const PASSPORT_ISSUANCE_KEYWORDS = {
     "بدل تجديد",
   ],
 
+  CHANGE: [
+    "تغيير",
+    "بدل",
+    "استبدال",
+    "بدّل",
+    "تبديل",
+    "غيّر",
+  ],
+
   FIRST_TIME: [
     "اول مرة",
     "أول مرة",

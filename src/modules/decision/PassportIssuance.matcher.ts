@@ -22,6 +22,9 @@ export function detectPassportIssuanceReason(
   if (contains(PASSPORT_ISSUANCE_KEYWORDS.LOST)) return "LOST";
   if (contains(PASSPORT_ISSUANCE_KEYWORDS.DAMAGED)) return "DAMAGED";
   if (contains(PASSPORT_ISSUANCE_KEYWORDS.EXPIRED)) return "EXPIRED";
+
+  // 🆕 CHANGE semantically maps to RENEW (user has passport and wants to update it)
+  if (contains(PASSPORT_ISSUANCE_KEYWORDS.CHANGE)) return "RENEW";
   if (contains(PASSPORT_ISSUANCE_KEYWORDS.RENEW)) return "RENEW";
 
   return null;
