@@ -197,25 +197,25 @@ export async function startModifyAppointment(
   );
 
   const data = await resAppointments.json();
- 
-if (!data.upcoming?.length) {
-  updateContext(senderId, {
-    stage: "SERVICE",
-    afterIdentity: undefined,
-    modifyFlow: undefined,
-    appointments: undefined,
-    serviceId: undefined,
-  serviceName: undefined,
-  inquiryMode: undefined,
-  inquiryType: undefined,
-  bookingPrompt: undefined,
-  });
 
-  const message = "ما عندك أي مواعيد قادمة للتعديل. إذا بدك احجز موعد جديد احكيلي";
-  updateContext(senderId, { lastBotMessage: message });
+  if (!data.upcoming?.length) {
+    updateContext(senderId, {
+      stage: "SERVICE",
+      afterIdentity: undefined,
+      modifyFlow: undefined,
+      appointments: undefined,
+      serviceId: undefined,
+      serviceName: undefined,
+      inquiryMode: undefined,
+      inquiryType: undefined,
+      bookingPrompt: "WAITING_CONFIRM", // ✅ Set flag to help detect booking intent
+    });
 
-  return { ok: true, stage: "SERVICE", message };
-}
+    const message = "ما عندك أي مواعيد قادمة للتعديل. إذا بدك احجز موعد جديد احكيلي";
+    updateContext(senderId, { lastBotMessage: message });
+
+    return { ok: true, stage: "SERVICE", message };
+  }
 
   const upcoming = data.upcoming as UpcomingAppointment[];
 
@@ -248,21 +248,21 @@ if (!data.upcoming?.length) {
     stage: "SERVICE",
   });
 
-const message = `أي موعد بدك تعدله؟
+  const message = `أي موعد بدك تعدله؟
 احكيلي رقم الموعد من القائمة:
 
 ${upcoming
-  .map(
-    (a, i) =>
-      `${i + 1}. ${a.service.canonicalName} بتاريخ ${new Date(
-        a.appointmentDate
-      ).toLocaleDateString("ar-EG", {
-        day: "numeric",
-        month: "numeric",
-      })}`
-  )
-  .join("\n")}`;
-  
+      .map(
+        (a, i) =>
+          `${i + 1}. ${a.service.canonicalName} بتاريخ ${new Date(
+            a.appointmentDate
+          ).toLocaleDateString("ar-EG", {
+            day: "numeric",
+            month: "numeric",
+          })}`
+      )
+      .join("\n")}`;
+
   updateContext(senderId, { lastBotMessage: message });
 
   return { ok: true, stage: "SERVICE", message };

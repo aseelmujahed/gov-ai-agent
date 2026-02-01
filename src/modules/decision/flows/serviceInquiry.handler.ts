@@ -87,7 +87,7 @@ export async function handleServiceInquiry(
       const price =
         service.price != null
           ? `${service.price} ${service.currency ?? ""}`
-          : "الخدمة مجانية";
+          : "مجانية";
 
       updateContext(senderId, {
         inquiryType: undefined,

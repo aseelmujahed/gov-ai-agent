@@ -59,6 +59,32 @@ export class ServiceSelectionTool extends BookingTool {
 
     const embeddingProvider = new AzureEmbeddingProvider();
 
+    // 🟢 Detect affirmative-only responses (no service details)
+    // If user just says "yes I want to book" without specifying a service,
+    // prompt them to specify which service instead of doing semantic search
+    const normalizedText = text.trim().toLowerCase();
+    const affirmativeOnlyPatterns = [
+      /^(اه|نعم|أيوه|ايوه)\s*(بدي|بدك)?\s*(احجز|حجز|موعد)?\s*$/,
+      /^(بدي|بدك)\s*(احجز|حجز|موعد)\s*$/,
+      /^(احجز|حجز)\s*(موعد)?\s*$/
+    ];
+
+    const isAffirmativeOnly = affirmativeOnlyPatterns.some(pattern => pattern.test(normalizedText));
+
+    if (isAffirmativeOnly) {
+      const message = "تمام. احكيلي أي خدمة بدك تحجز؟";
+      updateContext(sessionId, { lastBotMessage: message });
+      const audio = await textToSpeech(message);
+      return {
+        success: true,
+        response: {
+          message,
+          stage: "SERVICE",
+          audioBase64: audio.toString("base64")
+        }
+      };
+    }
+
     if (text.trim().length < 4) {
       const message = "تمام، أي خدمة بدك نحجزها؟";
       updateContext(sessionId, { lastBotMessage: message });

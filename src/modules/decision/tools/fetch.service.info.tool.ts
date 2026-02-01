@@ -37,7 +37,7 @@ export class FetchServiceInfoTool extends InquiryTool {
       const price =
         service.price != null
           ? `${service.price} ${service.currency ?? ""}`
-          : "الخدمة مجانية";
+          : "مجانية";
 
       updateContext(sessionId, {
         inquiryType: undefined,

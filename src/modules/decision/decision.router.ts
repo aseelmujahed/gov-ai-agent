@@ -73,22 +73,54 @@ inquiryAgent.registerTool(new ParseInquiryTypeTool());
 inquiryAgent.registerTool(new FetchServiceInfoTool());
 inquiryAgent.registerTool(new ConfirmBookingAfterInquiryTool());
 
-function selectAgent(context: ConversationContext,text?: string) {
-  // 🔒 ANY ACTIVE SPECIAL SERVICE FLOW HAS ABSOLUTE PRIORITY
-  if (context.drivingLicenseStep) {
-    return bookingAgent;
+function selectAgent(context: ConversationContext, text?: string) {
+  // 🔴 LEVEL 0: PENDING QUESTION HAS ABSOLUTE PRIORITY
+  // If a flow has asked a question and is waiting for an answer, route back to that flow
+  if (context.pendingQuestion) {
+    console.log("🔒 [PENDING QUESTION LOCK]", {
+      flowOwner: context.pendingQuestion.flowOwner,
+      questionType: context.pendingQuestion.questionType,
+      expectedAnswerType: context.pendingQuestion.expectedAnswerType
+    });
+    // Return null to route to the flow-specific handler
+    return null;
   }
+
+  // 🔒 LEVEL 1: IDENTITY FLOW HAS ABSOLUTE PRIORITY
   if (context.stage === "IDENTITY") {
     return null;
   }
-  // 🟢 MODIFY FLOW HAS ABSOLUTE PRIORITY
+
+  // 🔒 LEVEL 2: ACTIVE SERVICE FLOWS HAVE PRIORITY
+  // These flows must complete their question-answer sequences without interruption
+  if (context.passportIssuanceStep) {
+    console.log("🔒 [PASSPORT FLOW LOCK]", { step: context.passportIssuanceStep });
+    return null; // Route to passport flow handler
+  }
+  if (context.identityIssuanceStep) {
+    console.log("🔒 [IDENTITY ISSUANCE FLOW LOCK]", { step: context.identityIssuanceStep });
+    return null; // Route to identity issuance flow handler
+  }
+  if (context.maritalStep && context.maritalStep !== "DONE") {
+    console.log("🔒 [MARITAL STATUS FLOW LOCK]", { step: context.maritalStep });
+    return null; // Route to marital status flow handler
+  }
+  if (context.birthStep) {
+    return null; // Route to birth registration flow handler
+  }
+  if (context.drivingLicenseStep) {
+    return bookingAgent;
+  }
+
+  // 🟢 LEVEL 3: MODIFY/CANCEL FLOWS
   if (context.modifyFlow) {
     return modifyAgent;
   }
-  // 🛑 CANCEL FLOW HAS PRIORITY
-  if (context.cancelFlow?.step === "CONFIRM_CANCEL") {
+  if (context.cancelFlow) {
     return cancelAgent;
   }
+
+  // 🟢 LEVEL 4: STRUCTURED STAGES (DATE/TIME/CONFIRM)
   if (
     context.stage === "DATE" ||
     context.stage === "TIME" ||
@@ -96,11 +128,12 @@ function selectAgent(context: ConversationContext,text?: string) {
   ) {
     return bookingAgent;
   }
-
+  // 🔵 LEVEL 5: INQUIRY CONTINUATION
   // Inquiry continuation
   if (
     context.inquiryMode === "WAITING_FOR_TYPE" ||
-    (context.serviceId && context.inquiryType)
+    (context.serviceId && context.inquiryType) ||
+    (context.serviceId && context.bookingPrompt === "WAITING_CONFIRM")
   ) {
     return inquiryAgent;
   }
@@ -125,20 +158,19 @@ function selectAgent(context: ConversationContext,text?: string) {
     }
     return bookingAgent;
   }
-// 🟢 DRIVING LICENSE (NEW / LOST / DAMAGED) — BEFORE INQUIRY
-if (
-  context.stage === "SERVICE" &&
-  !context.serviceId &&
-  text &&
-  (
-    text.includes("رخصة") ||
-    text.includes("سياقة") ||
-    text.includes("قيادة")
-  )
-) {
-  return bookingAgent;
-}
-
+  // 🟢 DRIVING LICENSE (NEW / LOST / DAMAGED) — BEFORE INQUIRY
+  if (
+    context.stage === "SERVICE" &&
+    !context.serviceId &&
+    text &&
+    (
+      text.includes("رخصة") ||
+      text.includes("سياقة") ||
+      text.includes("قيادة")
+    )
+  ) {
+    return bookingAgent;
+  }
 
   // Inquiry (ONLY in SERVICE)
   if (
@@ -316,7 +348,7 @@ router.post("/next", async (req, res) => {
     // 🛑 BLOCK IDENTITY JUMP WHILE SERVICE FLOW IS ACTIVE
     if (context.serviceLocked && !context.serviceId) {
       updateContext(senderId, { intent: undefined });
-      context = getContext(senderId); 
+      context = getContext(senderId);
     }
 
     console.log("🧠 DECISION CONTEXT", {
@@ -627,6 +659,22 @@ router.post("/next", async (req, res) => {
         if (ctx.cancelFlow?.step) return false;
         if (ctx.inquiryType) return false;
         if (ctx.inquiryMode === "WAITING_FOR_TYPE") return false;
+
+        // 🔒 Skip intent parsing if any service flow step is active
+        if (
+          ctx.identityIssuanceStep ||
+          ctx.passportIssuanceStep ||
+          (ctx.maritalStep && ctx.maritalStep !== "DONE") ||
+          ctx.birthStep ||
+          ctx.deathStep ||
+          ctx.certificateStep ||
+          ctx.restoreCitizenshipStep ||
+          ctx.drivingLicenseStep ||
+          ctx.pendingQuestion
+        ) {
+          return false;
+        }
+
         return true;
       }
       // 🛑 HARD INQUIRY OVERRIDE (BEFORE INTENT)
@@ -648,8 +696,11 @@ router.post("/next", async (req, res) => {
         context = getContext(senderId);
         console.log("🧠 HARD INQUIRY OVERRIDE: PRICE");
       }
-
-      if (shouldParseIntent(context)) {
+      // 🔒 OPTION 2: Inquiry does NOT change intent
+      if (context.inquiryType && context.serviceId) {
+        console.log("🔒 Inquiry active — intent parsing skipped");
+        // بس نمنع intent parsing، مش نوقف الطلب
+      } else if (shouldParseIntent(context)) {
         const parsed = await parseIntent(text);
         updateContext(senderId, {
           intent: mapRasaIntent(parsed.name),
@@ -665,6 +716,32 @@ router.post("/next", async (req, res) => {
         error: error instanceof Error ? error.message : String(error),
         inputText: text
       });
+    }
+
+    // 🟢 BOOKING PROMPT DETECTION — After modify flow found no appointments
+    // If the system just told the user they have no appointments and suggested booking,
+    // detect affirmative responses and set booking intent
+    if (
+      context.bookingPrompt === "WAITING_CONFIRM" &&
+      context.stage === "SERVICE" &&
+      !context.serviceId
+    ) {
+      const normalizedText = text.toLowerCase().trim();
+      const affirmativeWords = ["اه", "نعم", "أيوه", "احجز", "بدي احجز", "حجز"];
+
+      if (affirmativeWords.some(word => normalizedText.includes(word))) {
+        console.log("🟢 [BOOKING PROMPT] Affirmative response detected, setting BOOK_APPOINTMENT intent", {
+          sessionId,
+          text: normalizedText
+        });
+
+        updateContext(senderId, {
+          intent: "BOOK_APPOINTMENT",
+          bookingPrompt: undefined,
+        });
+
+        context = getContext(senderId);
+      }
     }
 
     // 🔴 BOOKING intent without auth → force IDENTITY
@@ -693,7 +770,13 @@ router.post("/next", async (req, res) => {
       });
     }
     // 🟣 SPECIAL SERVICE RESOLUTION BEFORE INQUIRY
+    // ⚠️ CRITICAL: Skip if pendingQuestion or active flow steps exist
+    // Those should be handled by flow continuation code first
     if (
+      !context.pendingQuestion &&
+      !context.passportIssuanceStep &&
+      !context.identityIssuanceStep &&
+      !context.maritalStep &&
       context.stage === "SERVICE" &&
       context.inquiryType &&
       !context.serviceId
@@ -709,7 +792,7 @@ router.post("/next", async (req, res) => {
       context = getContext(senderId);
 
       // إذا الهوية حددت خدمة
-      if (context.serviceId && context.inquiryType === "PRICE") {
+      if (context.serviceId && context.inquiryType) {
         const inquiryResponse = await inquiryAgent.processMessage(senderId, text);
 
         updateContext(senderId, {
@@ -747,7 +830,7 @@ router.post("/next", async (req, res) => {
 
       context = getContext(senderId);
 
-if (maritalStatus && maritalStatus.handled && maritalStatus.response) {
+      if (maritalStatus && maritalStatus.handled && maritalStatus.response) {
         const audio = await textToSpeech(maritalStatus.response.message);
         return res.json({
           ...maritalStatus.response,
@@ -766,7 +849,7 @@ if (maritalStatus && maritalStatus.handled && maritalStatus.response) {
 
       context = getContext(senderId);
 
-      if (context.serviceId && context.inquiryType === "PRICE") {
+      if (context.serviceId && context.inquiryType) {
         const inquiryResponse = await inquiryAgent.processMessage(senderId, text);
 
         updateContext(senderId, {
@@ -795,7 +878,14 @@ if (maritalStatus && maritalStatus.handled && maritalStatus.response) {
       }
     }
     // 🔴 IDENTITY ISSUANCE — ONLY IF NOT PURE INQUIRY
-    if (!context.inquiryType) {
+    // ⚠️ CRITICAL: Skip if pendingQuestion or active flow steps exist
+    if (
+      !context.pendingQuestion &&
+      !context.passportIssuanceStep &&
+      !context.identityIssuanceStep &&
+      !context.maritalStep &&
+      !context.inquiryType
+    ) {
       const identityIssuance = await handleIdentityIssuanceFlow(
         senderId,
         text,
@@ -822,7 +912,8 @@ if (maritalStatus && maritalStatus.handled && maritalStatus.response) {
     // 🔴 MODIFY without auth → IDENTITY
     if (
       context.intent === "MODIFY_APPOINTMENT" &&
-      !context.authToken
+      !context.authToken &&
+      !context.inquiryType   // 🔒 أثناء inquiry تجاهل intent
     ) {
       updateContext(senderId, {
         stage: "IDENTITY",
@@ -911,14 +1002,206 @@ if (maritalStatus && maritalStatus.handled && maritalStatus.response) {
       SERVICE_API_BASE_URL
     );
 
-if (maritalStatus && maritalStatus.handled && maritalStatus.response) {
+    if (maritalStatus && maritalStatus.handled && maritalStatus.response) {
       return res.json({
         ...maritalStatus.response,
         sessionId,
       });
     }
     // 3) Delegate to appropriate agent
-    const selectedAgent = selectAgent(context,text);
+    const selectedAgent = selectAgent(context, text);
+
+    // 🔴 FLOW CONTINUATION — NO AGENT BUT ACTIVE FLOW
+    if (!selectedAgent) {
+
+      // 1️⃣ Pending question MUST be answered by its flow
+      if (context.pendingQuestion) {
+        switch (context.pendingQuestion.flowOwner) {
+
+          case "passport": {
+            const result = await handlePassportIssuanceFlow(
+              senderId,
+              text,
+              context,
+              SERVICE_API_BASE_URL
+            );
+
+            if (result?.handled && result.response) {
+              const audio = await textToSpeech(result.response.message);
+              return res.json({
+                ...result.response,
+                sessionId,
+                audioBase64: audio.toString("base64"),
+              });
+            }
+
+            // ✅ If flow resolved service for inquiry, handle it
+            const refreshedContext = getContext(senderId);
+            if (refreshedContext.serviceId && refreshedContext.inquiryType) {
+              const inquiryResponse = await inquiryAgent.processMessage(senderId, text);
+
+              updateContext(senderId, {
+                lastBotMessage: inquiryResponse.message,
+                inquiryMode: "NONE",
+              });
+
+              const audio = await textToSpeech(inquiryResponse.message);
+
+              return res.json({
+                ok: true,
+                sessionId,
+                stage: "SERVICE",
+                message: inquiryResponse.message,
+                audioBase64: audio.toString("base64"),
+              });
+            }
+
+            break;
+          }
+
+          case "identity": {
+            const result = await handleIdentityFlow(
+              senderId,
+              text,
+              context,
+              SERVICE_API_BASE_URL
+            );
+
+            if (result?.handled) {
+              const audio = await textToSpeech(result.response.message);
+              return res.json({
+                ...result.response,
+                sessionId,
+                audioBase64: audio.toString("base64"),
+              });
+            }
+            break;
+          }
+
+          case "marital": {
+            const result = await handleMaritalStatusFlow(
+              senderId,
+              text,
+              context,
+              SERVICE_API_BASE_URL
+            );
+
+            if (result?.handled && result.response) {
+              const audio = await textToSpeech(result.response.message);
+              return res.json({
+                ...result.response,
+                sessionId,
+                audioBase64: audio.toString("base64"),
+              });
+            }
+
+            // ✅ If flow resolved service for inquiry, handle it
+            const refreshedContext = getContext(senderId);
+            if (refreshedContext.serviceId && refreshedContext.inquiryType) {
+              const inquiryResponse = await inquiryAgent.processMessage(senderId, text);
+
+              updateContext(senderId, {
+                lastBotMessage: inquiryResponse.message,
+                inquiryMode: "NONE",
+              });
+
+              const audio = await textToSpeech(inquiryResponse.message);
+
+              return res.json({
+                ok: true,
+                sessionId,
+                stage: "SERVICE",
+                message: inquiryResponse.message,
+                audioBase64: audio.toString("base64"),
+              });
+            }
+
+            break;
+          }
+        }
+      }
+
+      // 2️⃣ Even without pendingQuestion, active steps must continue
+      if (context.passportIssuanceStep) {
+        const result = await handlePassportIssuanceFlow(
+          senderId,
+          text,
+          context,
+          SERVICE_API_BASE_URL
+        );
+
+        if (result?.handled && result.response) {
+          const audio = await textToSpeech(result.response.message);
+          return res.json({
+            ...result.response,
+            sessionId,
+            audioBase64: audio.toString("base64"),
+          });
+        }
+
+        // ✅ If flow resolved service for inquiry, handle it
+        const refreshedContext = getContext(senderId);
+        if (refreshedContext.serviceId && refreshedContext.inquiryType) {
+          const inquiryResponse = await inquiryAgent.processMessage(senderId, text);
+
+          updateContext(senderId, {
+            lastBotMessage: inquiryResponse.message,
+            inquiryMode: "NONE",
+          });
+
+          const audio = await textToSpeech(inquiryResponse.message);
+
+          return res.json({
+            ok: true,
+            sessionId,
+            stage: "SERVICE",
+            message: inquiryResponse.message,
+            audioBase64: audio.toString("base64"),
+          });
+        }
+      }
+
+      // 3️⃣ Identity Issuance flow continuation
+      if (context.identityIssuanceStep) {
+        const result = await handleIdentityIssuanceFlow(
+          senderId,
+          text,
+          context,
+          SERVICE_API_BASE_URL
+        );
+
+        if (result?.handled && result.response) {
+          const audio = await textToSpeech(result.response.message);
+          return res.json({
+            ...result.response,
+            sessionId,
+            audioBase64: audio.toString("base64"),
+          });
+        }
+
+        // ✅ If flow resolved service for inquiry, handle it
+        const refreshedContext = getContext(senderId);
+        if (refreshedContext.serviceId && refreshedContext.inquiryType) {
+          const inquiryResponse = await inquiryAgent.processMessage(senderId, text);
+
+          updateContext(senderId, {
+            lastBotMessage: inquiryResponse.message,
+            inquiryMode: "NONE",
+          });
+
+          const audio = await textToSpeech(inquiryResponse.message);
+
+          return res.json({
+            ok: true,
+            sessionId,
+            stage: "SERVICE",
+            message: inquiryResponse.message,
+            audioBase64: audio.toString("base64"),
+          });
+        }
+      }
+    }
+
     if (
       context.stage === "SERVICE" &&
       context.serviceId &&

@@ -6,7 +6,7 @@ export function mapRasaIntent(name: string): UserIntent {
   switch (name) {
     case "book_appointment":
       return "BOOK_APPOINTMENT";
-    case "inquiry":
+    case "ask_information":
       return "INQUIRY";
     case "modify_appointment":
       return "MODIFY_APPOINTMENT";

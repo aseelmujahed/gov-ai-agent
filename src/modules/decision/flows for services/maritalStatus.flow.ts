@@ -108,7 +108,7 @@ async function finalizeService(params: {
   updateContext(senderId, {
     serviceId,
     serviceName,
-    maritalStep: "DONE",
+    maritalStep: undefined,
   });
 
   // 2) ✅ إذا المستخدم من البداية سأل مستندات/سعر → جاوبه فوراً + اسأله بدك حجز؟
@@ -175,7 +175,14 @@ async function finalizeService(params: {
   }
 
   // 5) booking-mode
-  updateContext(senderId, { stage: "DATE", inquiryMode: "NONE" });
+  // ✅ Clear marital flow state to allow booking agent to handle DATE/TIME
+  updateContext(senderId, {
+    stage: "DATE",
+    inquiryMode: "NONE",
+    maritalStep: undefined,
+    maritalType: undefined,
+    maritalKind: undefined
+  });
   return await respond(
     senderId,
     "DATE",
