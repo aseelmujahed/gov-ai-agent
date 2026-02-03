@@ -4,6 +4,7 @@ import { textToSpeech } from "../../../voice/textToSpeech";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
 import { detectPassportIssuanceReason } from "../PassportIssuance.matcher";
 import { fetchServiceById } from "../service.api";
+import { parseInquiryType } from "../inquiry.parser";
 
 //   Helper: unified response
 async function respond(senderId: string, stage: string, message: string) {
@@ -39,16 +40,7 @@ function isBookingFlow(ctx: any) {
 }
 
 // Inquiry detection (زي الهوية)
-function detectInquiryType(text: string): "PRICE" | "DOCUMENTS" | null {
-  const t = (text ?? "").toLowerCase();
 
-  const price = ["كم", "قديش", "السعر", "رسوم"];
-  const docs = ["مستندات", "اوراق", "أوراق", "شو لازم", "شو بدي اجيب", "شو بدي أجيب", "المستندات"];
-
-  if (price.some(w => t.includes(w))) return "PRICE";
-  if (docs.some(w => t.includes(w))) return "DOCUMENTS";
-  return null;
-}
 
 //Age detection
 function detectAge(text: string): "UNDER_18" | "OVER_18" | null {
@@ -129,7 +121,7 @@ export async function handlePassportIssuanceFlow(
 
   /* ===== Remember inquiry early (زي الهوية) ===== */
   if (!context.inquiryType) {
-    const inferred = detectInquiryType(text);
+    const inferred = parseInquiryType(text);
     if (inferred) {
       updateContext(senderId, { inquiryType: inferred, inquiryMode: "NONE" });
       context = { ...context, inquiryType: inferred, inquiryMode: "NONE" };

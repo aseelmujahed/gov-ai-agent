@@ -35,6 +35,7 @@ import { mapRasaIntent } from "./intent.mapper";
 import { handleBirthRegistrationFlow } from "./flows for services/birthRegistration.flow";
 import { handlePassportIssuanceFlow } from "./flows for services/passportIssuance.flow";
 import { handleMaritalStatusFlow } from "./flows for services/maritalStatus.flow";
+import { parseInquiryType } from "./inquiry.parser";
 
 //decision.router.ts
 const SERVICE_API_BASE_URL = "http://localhost:4000";
@@ -613,39 +614,17 @@ router.post("/next", async (req, res) => {
         console.log("🧠 SERVICE INFERRED", matchedService);
       }
     }
-    // 🧠 INQUIRY INFERENCE (PRICE / DOCUMENTS)
     if (context.stage === "SERVICE" && context.serviceId && !context.inquiryType) {
-      const inquiryText = text.toLowerCase();
+      const inquiry = parseInquiryType(text);
 
-      if (
-        inquiryText.includes("كم") ||
-        inquiryText.includes("قديش") ||
-        inquiryText.includes("السعر") ||
-        inquiryText.includes("سعر") ||
-        inquiryText.includes("رسوم")
-      ) {
+      if (inquiry) {
         updateContext(senderId, {
-          inquiryType: "PRICE",
+          inquiryType: inquiry,
           inquiryMode: "NONE",
         });
 
         context = getContext(senderId);
-        console.log("🧠 INQUIRY INFERRED: PRICE");
-      }
-
-      if (
-        inquiryText.includes("مستندات") ||
-        inquiryText.includes("أوراق") ||
-        inquiryText.includes("شو لازم") ||
-        inquiryText.includes("شو بدي أجيب")
-      ) {
-        updateContext(senderId, {
-          inquiryType: "DOCUMENTS",
-          inquiryMode: "NONE",
-        });
-
-        context = getContext(senderId);
-        console.log("🧠 INQUIRY INFERRED: DOCUMENTS");
+        console.log("🧠 INQUIRY INFERRED:", inquiry);
       }
     }
     // 🔹 INTENT PARSING — SINGLE SOURCE OF TRUTH
@@ -679,22 +658,18 @@ router.post("/next", async (req, res) => {
       }
       // 🛑 HARD INQUIRY OVERRIDE (BEFORE INTENT)
       if (
-        context.stage === "SERVICE" &&
-        (
-          text.includes("كم") ||
-          text.includes("قديش") ||
-          text.includes("السعر") ||
-          text.includes("سعر") ||
-          text.includes("رسوم")
-        )
+        context.stage === "SERVICE" && !context.inquiryType
       ) {
-        updateContext(senderId, {
-          inquiryType: "PRICE",
-          inquiryMode: "NONE",
-        });
+        const inquiry = parseInquiryType(text);
+        if (inquiry) {
+          updateContext(senderId, {
+            inquiryType: inquiry,
+            inquiryMode: "NONE",
+          });
 
-        context = getContext(senderId);
-        console.log("🧠 HARD INQUIRY OVERRIDE: PRICE");
+          context = getContext(senderId);
+          console.log("🧠 HARD INQUIRY OVERRIDE:", inquiry);
+        }
       }
       // 🔒 OPTION 2: Inquiry does NOT change intent
       if (context.inquiryType && context.serviceId) {

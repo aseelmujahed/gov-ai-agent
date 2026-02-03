@@ -82,6 +82,31 @@ export async function handleServiceInquiry(
 
     const service = serviceRes.service;
 
+    // Both
+    if (context.inquiryType === "BOTH") {
+      const price = service.price != null ? `${service.price} ${service.currency ?? ""}` : "مجانية";
+      const docs = service.documents ?? [];
+      const docsText = docs.length > 0 ? docs.map((d: any) => d.voiceText).join(" ") : "ما في مستندات مطلوبة.";
+
+const message = `تمام، سعر الخدمة هو ${price}، والمستندات المطلوبة هي: ${docsText}. بدك أحجزلك موعد؟`;
+
+      updateContext(senderId, {
+        inquiryType: undefined,
+        inquiryMode: "NONE",
+        bookingPrompt: "WAITING_CONFIRM",
+        lastBotMessage: message,
+      });
+
+      return {
+        handled: true,
+        response: {
+          ok: true,
+          stage: "SERVICE",
+          message,
+        },
+      };
+    }
+
     // PRICE
     if (context.inquiryType === "PRICE") {
       const price =
@@ -143,31 +168,17 @@ export async function handleServiceInquiry(
     }
   }
 
-  // // 🚫 Inquiry has priority over booking
-  // if (context.stage === "SERVICE" && context.inquiryType) {
-  //   // let handleServiceInquiry answer it
-  //   return { handled: false };
-  // }
-  if (context.stage === "SERVICE" && context.inquiryType) {
-    return { handled: true };
-  }
-
   // 3️⃣ Confirm booking after inquiry
   if (
     context.stage === "SERVICE" &&
     context.serviceId &&
-    (context.inquiryMode === "NONE" || !context.inquiryMode) &&  // ✅ هنا
+    (context.inquiryMode === "NONE" || !context.inquiryMode) &&
     !context.inquiryType &&
     context.bookingPrompt === "WAITING_CONFIRM"
-
   ) {
     const confirm = parseConfirmation(text);
-    console.log("Service inquiry - parsing confirmation:", { text, confirm, bookingPrompt: context.bookingPrompt });
 
     if (confirm === "YES") {
-      console.log("Confirmation YES - checking authentication");
-
-      // If user is not authenticated, start identity verification flow
       if (!context.authToken) {
         updateContext(senderId, {
           stage: "IDENTITY",
@@ -176,9 +187,7 @@ export async function handleServiceInquiry(
         });
 
         const message = "لحجز موعد بدنا نتحقق من هويتك.إحكيلي رقم هويتك.";
-        updateContext(senderId, {
-          lastBotMessage: message,
-        });
+        updateContext(senderId, { lastBotMessage: message });
 
         return {
           handled: true,
@@ -190,18 +199,13 @@ export async function handleServiceInquiry(
         };
       }
 
-      // User is authenticated - proceed to date selection
-      console.log("User authenticated - moving to DATE stage");
       updateContext(senderId, {
         stage: "DATE",
         bookingPrompt: undefined
       });
 
       const message = `تمام. بدنا نحجز موعد لخدمة ${context.serviceName}. احكيلي تاريخ الموعد، اليوم والشهر.`;
-
-      updateContext(senderId, {
-        lastBotMessage: message,
-      });
+      updateContext(senderId, { lastBotMessage: message });
 
       return {
         handled: true,
@@ -214,17 +218,13 @@ export async function handleServiceInquiry(
     }
 
     if (confirm === "NO") {
-      console.log("Confirmation NO");
       updateContext(senderId, {
         bookingPrompt: undefined,
         inquiryMode: undefined
       });
 
       const message = "تمام، إذا بدك أي استفسار ثاني احكيلي.";
-
-      updateContext(senderId, {
-        lastBotMessage: message,
-      });
+      updateContext(senderId, { lastBotMessage: message });
 
       return {
         handled: true,
@@ -235,8 +235,6 @@ export async function handleServiceInquiry(
         },
       };
     }
-
-    console.log("Confirmation not recognized, returning handled: false");
   }
 
   return { handled: false };

@@ -32,6 +32,32 @@ export class FetchServiceInfoTool extends InquiryTool {
 
     const service = serviceRes.service;
 
+    // BOTH inquiry
+    if (context.inquiryType === "BOTH") {
+      const price = service.price != null ? `${service.price} ${service.currency ?? ""}` : "مجانية";
+      const docs = service.documents ?? [];
+      const docsText = docs.length > 0 ? docs.map((d: any) => d.voiceText).join(" ") : "ما في مستندات مطلوبة.";
+
+      const message = `سعر الخدمة ${price}.\nوالمستندات المطلوبة هي: ${docsText}\nبدك أحجزلك موعد؟`;
+
+      updateContext(sessionId, {
+        inquiryType: undefined,
+        inquiryMode: "NONE",
+        bookingPrompt: "WAITING_CONFIRM",
+        lastBotMessage: message,
+      });
+
+      const audio = await textToSpeech(message);
+      return {
+        success: true,
+        response: {
+          message,
+          stage: "SERVICE",
+          audioBase64: audio.toString("base64")
+        }
+      };
+    }
+
     // PRICE inquiry
     if (context.inquiryType === "PRICE") {
       const price =

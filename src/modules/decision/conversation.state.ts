@@ -9,7 +9,7 @@ export type ConversationStage =
   | "DONE";
 
 export type InquiryMode = "NONE" | "WAITING_FOR_TYPE";
-export type InquiryType = "PRICE" | "DOCUMENTS";
+export type InquiryType = "PRICE" | "DOCUMENTS" | "BOTH";
 export type BookingPrompt = "NONE" | "WAITING_CONFIRM";
 
 export type UserIntent =
@@ -61,7 +61,7 @@ export type ConversationContext = {
   | "REASON"
   | "IS_VALID"
   | "RENEWAL_AGE"
-  |"RENEWAL_VALIDITY_PERIOD";
+  | "RENEWAL_VALIDITY_PERIOD";
 
   // ===== Birth registration flow =====
   birthStep?: "WHERE" | "CITIZENSHIP";
@@ -150,4 +150,3 @@ export function updateContext(
 export function resetContext(senderId: string) {
   store.delete(senderId);
 }
-

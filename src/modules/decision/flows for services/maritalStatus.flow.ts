@@ -4,6 +4,7 @@ import { fetchServiceById } from "../service.api";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
 import { handleServiceInquiry } from "../flows/serviceInquiry.handler";
+import { parseInquiryType } from "../inquiry.parser";
 
 // ---------- Helpers ----------
 async function respond(senderId: string, stage: string, message: string) {
@@ -37,14 +38,7 @@ function hasAny(text: string, keywords: string[]) {
 }
 
 // ---------- Detection ----------
-type InquiryType = "PRICE" | "DOCUMENTS";
 
-function detectInquiryType(text: string): InquiryType | null {
-  const t = normalize(text);
-  if (["كم", "قديش", "سعر", "رسوم", "تكلفه", "تكلفة"].some(w => t.includes(w))) return "PRICE";
-  if (["اوراق", "مستندات", "وثائق", "شو لازم", "شو بدي اجيب"].some(w => t.includes(w))) return "DOCUMENTS";
-  return null;
-}
 
 type MaritalType = "MARRIAGE" | "DIVORCE" | "WIDOW" | "ATTESTATION";
 
@@ -113,7 +107,10 @@ async function finalizeService(params: {
 
   // 2) ✅ إذا المستخدم من البداية سأل مستندات/سعر → جاوبه فوراً + اسأله بدك حجز؟
   if (ctxBefore.inquiryType) {
-    const q = ctxBefore.inquiryType === "DOCUMENTS" ? "المستندات" : "السعر";
+    let q = "المستندات والسعر";
+    if (ctxBefore.inquiryType === "DOCUMENTS") q = "المستندات";
+    else if (ctxBefore.inquiryType === "PRICE") q = "السعر";
+
     const inquiry = await handleServiceInquiry(senderId, q);
 
     if (inquiry?.handled && inquiry.response?.message) {
@@ -243,7 +240,7 @@ export async function handleMaritalStatusFlow(
   }
 
   if (!context.inquiryType) {
-    const inferred = detectInquiryType(text);
+    const inferred = parseInquiryType(text);
     if (inferred) {
       updateContext(senderId, {
         inquiryType: inferred,

@@ -1,6 +1,6 @@
 // decision/inquiry.parser.ts
 
-export type InquiryType = "PRICE" | "DOCUMENTS" | null;
+export type InquiryType = "PRICE" | "DOCUMENTS" | "BOTH" | null;
 
 const PRICE_KEYWORDS = [
   "سعر",
@@ -33,6 +33,22 @@ const DOCUMENTS_KEYWORDS = [
   "documents required",
 ];
 
+const BOTH_KEYWORDS = [
+  "الاثنين",
+  "الاثنان",
+  "الكل",
+  "كلشي",
+  "الثنين",
+  "اثنينهم",
+  "النوعين",
+  "الجهتين",
+  "التنين",
+  "both",
+  "all",
+  "two",
+  "everything",
+];
+
 function normalize(text: string): string {
   return text
     .toLowerCase()
@@ -42,6 +58,10 @@ function normalize(text: string): string {
 
 export function parseInquiryType(text: string): InquiryType {
   const t = normalize(text);
+
+  if (BOTH_KEYWORDS.some((k) => t.includes(k))) {
+    return "BOTH";
+  }
 
   if (PRICE_KEYWORDS.some((k) => t.includes(k))) {
     return "PRICE";

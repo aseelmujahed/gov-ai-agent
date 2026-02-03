@@ -958,7 +958,7 @@
       "document_name": "عقد زواج مصدّق",
       "document_type": "CERTIFICATE",
       "description": "في حال أحد الزوجين غير مواطن.",
-      "voice_text": "إحضار عقد زواج مصدّق في حال أحد الزوجين غير مواطن.",
+      "voice_text": "إحضار عقد زواج مصدّق.",
       "is_required": true,
       "sort_order": 1
     },

@@ -3,6 +3,7 @@ import { detectIdentityIssuanceReason } from "../identityIssuance.matcher";
 import { fetchServiceById } from "../service.api";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
+import { parseInquiryType } from "../inquiry.parser";
 
 // Helper: unified response with audio
 async function respond(
@@ -46,20 +47,11 @@ export async function handleIdentityIssuanceFlow(
     );
   }
 
-  function detectInquiryType(text: string): "PRICE" | "DOCUMENTS" | null {
-    const t = (text ?? "").toLowerCase();
 
-    const price = ["كم", "قديش", "السعر", "رسوم"];
-    const docs = ["مستندات", "اوراق", "أوراق", "شو لازم", "شو بدي اجيب", "شو بدي أجيب"];
-
-    if (price.some(w => t.includes(w))) return "PRICE";
-    if (docs.some(w => t.includes(w))) return "DOCUMENTS";
-    return null;
-  }
 
   // Remember inquiry type early
   if (!context.inquiryType) {
-    const inferred = detectInquiryType(text);
+    const inferred = parseInquiryType(text);
     if (inferred) {
       updateContext(senderId, { inquiryType: inferred, inquiryMode: "NONE" });
       context = { ...context, inquiryType: inferred, inquiryMode: "NONE" };
