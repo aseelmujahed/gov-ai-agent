@@ -27,6 +27,7 @@ import { FetchServiceInfoTool } from "./tools/fetch.service.info.tool";
 import { ConfirmBookingAfterInquiryTool } from "./tools/confirm.booking.after.inquiry.tool";
 import { handleIdentityFlow } from "./flows/identity.flow";
 import { handleIdentityIssuanceFlow } from "./flows for services/identityIssuance.flow";
+import { handleCancelAppointmentFlow, startCancelAppointment } from "./flows/cancelAppointment.flow";
 import { textToSpeech } from "../../voice/textToSpeech";
 import { parseIntent } from "../rasa/rasa.client";
 import { InquiryServiceSelectionTool } from "./tools/InquiryServiceSelectionTool";
@@ -118,7 +119,7 @@ function selectAgent(context: ConversationContext, text?: string) {
     return modifyAgent;
   }
   if (context.cancelFlow) {
-    return cancelAgent;
+    return null;
   }
 
   // 🟢 LEVEL 4: STRUCTURED STAGES (DATE/TIME/CONFIRM)
@@ -481,7 +482,7 @@ router.post("/next", async (req, res) => {
 
       const resumeText =
         resumeStage === "TIME"
-          ? "تمام. خلّينا نكمّل الحجز. إي ساعة بتناسبك؟"
+          ? "تمام. خلّينا نكمّل الحجز. أي ساعة بتناسبك؟"
           : "تمام. خلّينا نكمّل الحجز. أي تاريخ بناسبك؟";
 
       const finalMessage = inquiryResponse.message + resumeText;
@@ -505,6 +506,8 @@ router.post("/next", async (req, res) => {
         text.includes("ألغي") ||
         text.includes("ألغيه") ||
         text.includes("الغاء") ||
+        text.includes("الغي") ||
+        text.includes("الغليه") ||
         text.includes("خلص") ||
         text.includes("مش بدي")
       )
@@ -512,48 +515,11 @@ router.post("/next", async (req, res) => {
       console.log("🛑 GLOBAL CANCEL TRIGGERED");
 
       // 🧠 إذا ما في موعد مؤكد → إلغاء العملية فقط
-      if (!context.confirmedAppointmentId) {
-        updateContext(senderId, {
-          stage: "SERVICE",
-          serviceId: undefined,
-          serviceName: undefined,
-          date: undefined,
-          time: undefined,
-          inquiryType: undefined,
-          inquiryMode: "NONE",
-          intent: undefined,
-          cancelFlow: undefined,
-          serviceLocked: undefined,
-        });
-
-        const message = "تمام، ألغينا العملية.";
-        updateContext(senderId, { lastBotMessage: message });
-
-        const audio = await textToSpeech(message);
-        return res.json({
-          ok: true,
-          sessionId,
-          stage: "SERVICE",
-          message,
-          audioBase64: audio.toString("base64")
-        });
-      }
-
-      // ✅ إذا في موعد فعلي → إلغاء الموعد
-      updateContext(senderId, {
-        stage: "SERVICE",
-        cancelFlow: { step: "CONFIRM_CANCEL" }
-      });
-
-      const message = "تمام، بدك نلغي الموعد الحالي؟";
-      updateContext(senderId, { lastBotMessage: message });
-
-      const audio = await textToSpeech(message);
+      const cancelRes = await startCancelAppointment(senderId, context, SERVICE_API_BASE_URL);
+      const audio = await textToSpeech(cancelRes.message);
       return res.json({
-        ok: true,
+        ...cancelRes,
         sessionId,
-        stage: "SERVICE",
-        message,
         audioBase64: audio.toString("base64")
       });
     }
@@ -947,13 +913,13 @@ router.post("/next", async (req, res) => {
         hasAuth: !!context.authToken
       });
 
-      updateContext(senderId, {
-        cancelFlow: {
-          step: "ASK_WHICH_APPOINTMENT"
-        }
+      const cancelRes = await startCancelAppointment(senderId, context, SERVICE_API_BASE_URL);
+      const audio = await textToSpeech(cancelRes.message);
+      return res.json({
+        ...cancelRes,
+        sessionId,
+        audioBase64: audio.toString("base64")
       });
-
-      context = getContext(senderId); // Refresh context
     }
     // 🟣 SPECIAL FLOW: Death Registration (EVEN FOR INQUIRY)
     const deathFlow = await handleDeathRegistrationFlow(
@@ -1174,6 +1140,24 @@ router.post("/next", async (req, res) => {
             sessionId,
             stage: "SERVICE",
             message: inquiryResponse.message,
+            audioBase64: audio.toString("base64"),
+          });
+        }
+      }
+      // 4️⃣ Cancel Appointment flow continuation
+      if (context.cancelFlow) {
+        const result = await handleCancelAppointmentFlow(
+          senderId,
+          text,
+          context,
+          SERVICE_API_BASE_URL
+        );
+
+        if (result?.handled && result.response) {
+          const audio = await textToSpeech(result.response.message);
+          return res.json({
+            ...result.response,
+            sessionId,
             audioBase64: audio.toString("base64"),
           });
         }
