@@ -126,6 +126,9 @@ async function finalizeDeathService(
         "تمام، إنت حاجز موعد لهاي الخدمة بالفعل وما بزبط تحجز مرة ثانية.";
       updateContext(senderId, {
         stage: "SERVICE",
+        serviceId: undefined,
+        serviceName: undefined,
+        afterIdentity: undefined,
         bookingPrompt: undefined,
         inquiryMode: "NONE",
         inquiryType: undefined,
@@ -139,13 +142,13 @@ async function finalizeDeathService(
       bookingPrompt: undefined,
       inquiryMode: "NONE",
       inquiryType: undefined,
-      lastBotMessage: `تمام، بدنا نحجز موعد لخدمة "${serviceName}".احكيلي تاريخ الموعد: اليوم والشهر.`,
+      lastBotMessage: `لحجز خدمة "${serviceName}" احكيلي التاريخ (مثال : عشرة واحد) `,
     });
 
     return {
       ok: true,
       stage: "DATE",
-      message: `تمام، بدنا نحجز موعد لخدمة "${serviceName}".احكيلي تاريخ الموعد: اليوم والشهر.`,
+      message: `لحجز خدمة ${serviceName} احكيلي التاريخ (مثال : عشرة واحد) `,
     };
   }
 
@@ -178,7 +181,7 @@ export async function handleDeathRegistrationFlow(
   const n = normalizeArabic(text);
 
   const isAbroad = includesAny(n, ["خارج", "برا", "بره", "خارج البلاد", "خارج البلد"]);
-  const isLocal  = includesAny(n, ["داخل", "جوا", "هون", "داخل البلاد", "داخل البلد"]);
+  const isLocal = includesAny(n, ["داخل", "جوا", "هون", "داخل البلاد", "داخل البلد"]);
 
   const isCitizen = includesAny(n, ["مواطن", "مواطنين", "محلي"]);
   const isVisitor = includesAny(n, ["زائر", "زوار", "زائرين", "غير مواطن"]);
@@ -187,42 +190,42 @@ export async function handleDeathRegistrationFlow(
   if (!context.deathStep && !isDeathRegistrationTrigger(text)) {
     return { handled: false };
   }
-// 🔥 PRIORITY: Inquiry with enough info → finalize immediately
-if (!context.deathStep && context.inquiryType) {
+  // 🔥 PRIORITY: Inquiry with enough info → finalize immediately
+  if (!context.deathStep && context.inquiryType) {
 
-  // زائر داخل البلاد
-  if (isVisitor) {
-    const response = await finalizeDeathService(
-      senderId,
-      SERVICE_API_BASE_URL,
-      "REGISTER_DEATH_VISITOR",
-      "تسجيل وفاة زائر داخل البلاد"
-    );
-    return { handled: true, response };
-  }
+    // زائر داخل البلاد
+    if (isVisitor) {
+      const response = await finalizeDeathService(
+        senderId,
+        SERVICE_API_BASE_URL,
+        "REGISTER_DEATH_VISITOR",
+        "تسجيل وفاة زائر داخل البلاد"
+      );
+      return { handled: true, response };
+    }
 
-  // مواطن داخل البلاد
-  if (isCitizen) {
-    const response = await finalizeDeathService(
-      senderId,
-      SERVICE_API_BASE_URL,
-      "REGISTER_DEATH_LOCAL",
-      "تسجيل وفاة داخل البلاد (مواطنين)"
-    );
-    return { handled: true, response };
-  }
+    // مواطن داخل البلاد
+    if (isCitizen) {
+      const response = await finalizeDeathService(
+        senderId,
+        SERVICE_API_BASE_URL,
+        "REGISTER_DEATH_LOCAL",
+        "تسجيل وفاة داخل البلاد (مواطنين)"
+      );
+      return { handled: true, response };
+    }
 
-  // خارج البلاد
-  if (isAbroad) {
-    const response = await finalizeDeathService(
-      senderId,
-      SERVICE_API_BASE_URL,
-      "REGISTER_DEATH_ABROAD",
-      "تسجيل وفاة مواطن خارج البلاد"
-    );
-    return { handled: true, response };
+    // خارج البلاد
+    if (isAbroad) {
+      const response = await finalizeDeathService(
+        senderId,
+        SERVICE_API_BASE_URL,
+        "REGISTER_DEATH_ABROAD",
+        "تسجيل وفاة مواطن خارج البلاد"
+      );
+      return { handled: true, response };
+    }
   }
-}
   // =========================
   // ✅ CASE 1: خارج البلاد (direct finalize)
   // =========================

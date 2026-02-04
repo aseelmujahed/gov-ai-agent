@@ -204,7 +204,7 @@ const message = `تمام، سعر الخدمة هو ${price}، والمستند
         bookingPrompt: undefined
       });
 
-      const message = `تمام. بدنا نحجز موعد لخدمة ${context.serviceName}. احكيلي تاريخ الموعد، اليوم والشهر.`;
+      const message = ` لحجز خدمة ${context.serviceName} احكيلي التاريخ (مثال : عشرة واحد) `;
       updateContext(senderId, { lastBotMessage: message });
 
       return {

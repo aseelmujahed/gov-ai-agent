@@ -48,7 +48,7 @@ export class ConfirmBookingAfterInquiryTool extends InquiryTool {
         bookingPrompt: undefined
       });
 
-      const message = `تمام. بدنا نحجز موعد لخدمة ${context.serviceName}. احكيلي تاريخ الموعد، اليوم والشهر.`;
+      const message = ` لحجز خدمة ${context.serviceName} احكيلي التاريخ (مثال : عشرة واحد) `;
 
       updateContext(sessionId, {
         lastBotMessage: message,

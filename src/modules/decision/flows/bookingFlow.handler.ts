@@ -393,7 +393,7 @@ export async function handleBookingFlow(
         response: {
           ok: true,
           stage: "DATE",
-          message: `تمام بدنا نحجز موعد لخدمة "${best.canonicalName}".احكيلي تاريخ الموعد: اليوم والشهر.`,
+          message: ` لحجز خدمة ${best.canonicalName} احكيلي التاريخ (مثال : عشرة واحد) `,
         },
       };
     }
@@ -485,7 +485,7 @@ export async function handleBookingFlow(
         response: {
           ok: true,
           stage: "DATE",
-          message: `تمام بدنا نحجز موعد لخدمة "${context.serviceName}".احكيلي تاريخ الموعد: اليوم والشهر.`,
+          message: ` لحجز خدمة ${context.serviceName} احكيلي التاريخ (مثال : عشرة واحد) `,
         },
       };
     }

@@ -8,6 +8,7 @@ const SERVICE_API_BASE_URL = "http://localhost:4000";
 
 
 export class ServiceSelectionTool extends BookingTool {
+  isSpecialFlow = false;
   name = "ServiceSelectionTool";
 
   canHandle(context: ConversationContext, text: string): boolean {
@@ -62,18 +63,28 @@ export class ServiceSelectionTool extends BookingTool {
     // 🟢 Detect affirmative-only responses (no service details)
     // If user just says "yes I want to book" without specifying a service,
     // prompt them to specify which service instead of doing semantic search
-    const normalizedText = text.trim().toLowerCase();
+    const normalizedText = text
+      .trim()
+      .toLowerCase()
+      .replace(/[.,!?؟،]/g, "");
     const affirmativeOnlyPatterns = [
       /^(اه|نعم|أيوه|ايوه)\s*(بدي|بدك)?\s*(احجز|حجز|موعد)?\s*$/,
       /^(بدي|بدك)\s*(احجز|حجز|موعد)\s*$/,
-      /^(احجز|حجز)\s*(موعد)?\s*$/
+      /^(احجز|حجز)\s*(موعد)?\s*$/,
+      /^(بدي|بدك)?\s*(احجز|حجز)?\s*(ل)?خدم[هة]?\s*(تاني[هة]|غيرها|اخرى)\s*$/,
+      /^خدم[هة]?\s*(تاني[هة]|غيرها|اخرى)\s*$/,
+      /^(بدي|بدك)\s*(اشي|شي)\s*(تاني|غير)\s*$/,
+      /^شي\s*تاني\s*$/
     ];
 
     const isAffirmativeOnly = affirmativeOnlyPatterns.some(pattern => pattern.test(normalizedText));
 
     if (isAffirmativeOnly) {
       const message = "تمام. احكيلي أي خدمة بدك تحجز؟";
-      updateContext(sessionId, { lastBotMessage: message });
+      updateContext(sessionId, {
+        lastBotMessage: message,
+        afterIdentity: "BOOK_APPOINTMENT"
+      });
       const audio = await textToSpeech(message);
       return {
         success: true,
@@ -87,7 +98,10 @@ export class ServiceSelectionTool extends BookingTool {
 
     if (text.trim().length < 4) {
       const message = "تمام، أي خدمة بدك نحجزها؟";
-      updateContext(sessionId, { lastBotMessage: message });
+      updateContext(sessionId, {
+        lastBotMessage: message,
+        afterIdentity: "BOOK_APPOINTMENT"
+      });
       const audio = await textToSpeech(message);
       return {
         success: true,
@@ -186,9 +200,7 @@ export class ServiceSelectionTool extends BookingTool {
           };
         }
       }
-      const message =
-        `تمام، رح نحجز موعد لخدمة ${top.canonicalName}. ` +
-        `احكيلي التاريخ اللي بناسبك، اليوم والشهر.`;
+      const message = ` لحجز خدمة ${top.canonicalName} احكيلي التاريخ (مثال : عشرة واحد) `;
 
       updateContext(sessionId, {
         serviceId: top.serviceId,
@@ -276,9 +288,7 @@ export class ServiceSelectionTool extends BookingTool {
           }
         }
 
-        const message =
-          `تمام، رح نحجز موعد لخدمة ${alt.canonicalName}. ` +
-          `احكيلي التاريخ اللي بناسبك، اليوم والشهر.`;
+      const message = ` لحجز خدمة ${alt.canonicalName} احكيلي التاريخ (مثال : عشرة واحد) `;
 
         updateContext(sessionId, {
           serviceId: alt.serviceId,

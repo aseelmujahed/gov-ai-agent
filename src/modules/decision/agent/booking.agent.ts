@@ -135,7 +135,8 @@ export class BookingAgent {
     if (action === "RESPOND_MESSAGE" && context.stage === "SERVICE" && context.serviceId) {
       updateContext(sessionId, { stage: "DATE" });
 
-      const message = `احكيلي التاريخ (اليوم والشهر) لحجز خدمة ${context.serviceName}`;
+      const message = ` لحجز خدمة ${context.serviceName} احكيلي التاريخ (مثال : عشرة واحد) `;
+
       const audio = await textToSpeech(message);
 
       return {

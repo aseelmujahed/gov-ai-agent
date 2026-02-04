@@ -84,6 +84,8 @@ export type ConversationContext = {
 
   // Restore citizenship flow
   restoreCitizenshipStep?: "AWAITING_TYPE";
+  restoreCitizenshipPending?: boolean;
+  restoreCitizenshipResolved?: boolean;
   // Driving license replacement flow
   drivingLicenseStep?: "START" | "REASON";
 

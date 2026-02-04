@@ -3,6 +3,7 @@ import { updateContext, type ConversationContext } from "../conversation.state";
 import { handleIdentityIssuanceFlow } from "../flows for services/identityIssuance.flow";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { BookingTool, type ToolResult } from "../agent/booking.agent";
+import { normalize } from "../identityIssuance.matcher";
 
 export class IdentityIssuanceTool extends BookingTool {
   isSpecialFlow = true;
@@ -13,7 +14,7 @@ export class IdentityIssuanceTool extends BookingTool {
 
     if (context.deathStep) return true;
 
-    const normalizedText = this.normalize(text);
+    const normalizedText = normalize(text);
 
     // Identity issuance triggers
     const identityKeywords = [
@@ -34,22 +35,11 @@ export class IdentityIssuanceTool extends BookingTool {
       "رخصة", "مواطنة", "إعادة", "ميت", "متوفى"
     ];
 
-    const hasOtherService = otherServices.some(kw => normalizedText.includes(this.normalize(kw)));
+    const hasOtherService = otherServices.some(kw => normalizedText.includes(normalize(kw)));
 
-    return identityKeywords.some(kw => normalizedText.includes(this.normalize(kw))) && !hasOtherService;
+    return identityKeywords.some(kw => normalizedText.includes(normalize(kw))) && !hasOtherService;
   }
 
-  private normalize(text: string): string {
-    return (text ?? "")
-      .trim()
-      .toLowerCase()
-      .replace(/[أإآ]/g, "ا")
-      .replace(/ة/g, "ه")
-      .replace(/ى/g, "ي")
-      .replace(/[٠-٩]/g, (d) => "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)])
-      .replace(/[؟?!.،,]/g, "")
-      .replace(/\s+/g, " ");
-  }
 
   async execute(context: ConversationContext, text: string, sessionId: string): Promise<ToolResult> {
     try {

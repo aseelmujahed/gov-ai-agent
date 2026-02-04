@@ -1,15 +1,16 @@
 // passportIssuance.flow.ts
-import { updateContext } from "../conversation.state";
+import { updateContext, ConversationStage } from "../conversation.state";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
 import { detectPassportIssuanceReason } from "../PassportIssuance.matcher";
 import { fetchServiceById } from "../service.api";
 import { parseInquiryType } from "../inquiry.parser";
+import { handleServiceInquiry } from "../flows/serviceInquiry.handler";
 
 //   Helper: unified response
 async function respond(senderId: string, stage: string, message: string) {
   const audio = await textToSpeech(message);
-  updateContext(senderId, { lastBotMessage: message });
+  updateContext(senderId, { lastBotMessage: message, stage: stage as ConversationStage });
 
   return {
     handled: true as const,
@@ -39,9 +40,6 @@ function isBookingFlow(ctx: any) {
   );
 }
 
-// Inquiry detection (زي الهوية)
-
-
 //Age detection
 function detectAge(text: string): "UNDER_18" | "OVER_18" | null {
   const t = normalize(text);
@@ -51,7 +49,8 @@ function detectAge(text: string): "UNDER_18" | "OVER_18" | null {
 
   return null;
 }
-async function finalizeRenewService(
+
+async function finalizePassportService(
   senderId: string,
   SERVICE_API_BASE_URL: string,
   context: any,
@@ -72,6 +71,13 @@ async function finalizeRenewService(
       context.authToken
     );
     if (check.exists) {
+      updateContext(senderId, {
+        stage: "SERVICE",
+        serviceId: undefined,
+        serviceName: undefined,
+        afterIdentity: undefined,
+      });
+
       return await respond(
         senderId,
         "SERVICE",
@@ -89,16 +95,19 @@ async function finalizeRenewService(
     serviceLocked: undefined
   });
 
-  //if (!booking && context.inquiryType) return { handled: false as const };
+  // 1) Proactive Inquiry
   if (!booking && context.inquiryType) {
-    updateContext(senderId, {
-      inquiryMode: "NONE"
-    });
-    return { handled: false as const };
+    const q = context.inquiryType === "BOTH" ? "المستندات والسعر" :
+      (context.inquiryType === "DOCUMENTS" ? "المستندات" : "السعر");
+
+    const inquiry = await handleServiceInquiry(senderId, q);
+    if (inquiry.handled) {
+      return { handled: true as const, response: inquiry.response };
+    }
   }
 
   const message = booking
-    ? `تمام، بدنا نحجز موعد لخدمة "${serviceRes.service.canonicalName}".احكيلي تاريخ الموعد: اليوم والشهر.`
+    ? ` لحجز خدمة ${serviceRes.service.canonicalName} احكيلي التاريخ (مثال : عشرة واحد) `
     : `تمام. خدمة ${serviceRes.service.canonicalName}.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
 
   return await respond(senderId, booking ? "DATE" : "SERVICE", message);
@@ -179,20 +188,11 @@ export async function handlePassportIssuanceFlow(
     );
   }
   if (reason === "DIPLOMATIC") {
-    updateContext(senderId, {
-      passportIssuanceStep: undefined,
-      serviceId: "ISSUE_DIPLOMATIC_PASSPORT",
-      serviceName: "إصدار جواز سفر دبلوماسي",
-      stage: "SERVICE",
-      inquiryMode: context.inquiryType ? "NONE" : "WAITING_FOR_TYPE",
-    });
-
-    if (context.inquiryType) return { handled: false as const };
-
-    return await respond(
+    return await finalizePassportService(
       senderId,
-      "SERVICE",
-      "تمام. خدمة إصدار جواز سفر دبلوماسي.\nبدك تعرف السعر ولا المستندات المطلوبة؟"
+      SERVICE_API_BASE_URL,
+      context,
+      "ISSUE_DIPLOMATIC_PASSPORT"
     );
   }
 
@@ -214,51 +214,12 @@ export async function handlePassportIssuanceFlow(
         ? "ISSUE_PASSPORT_FIRST_TIME_OVER_18"
         : "ISSUE_PASSPORT_FIRST_TIME_UNDER_18";
 
-    const serviceRes = await fetchServiceById(SERVICE_API_BASE_URL, serviceId);
-
-    if (!serviceRes?.service) {
-      return await respond(
-        senderId,
-        "SERVICE",
-        "صار في مشكلة وأنا بجيب معلومات الخدمة."
-      );
-    }
-
-    const booking = isBookingFlow(context);
-
-    if (booking && context.authToken) {
-      const check = await hasUpcomingAppointmentForService(
-        SERVICE_API_BASE_URL,
-        serviceId,
-        context.authToken
-      );
-
-      if (check.exists) {
-        return await respond(
-          senderId,
-          "SERVICE",
-          "لديك موعد قادم لهذه الخدمة بالفعل، ولا يمكنك الحجز مرة أخرى."
-        );
-      }
-    }
-
-    updateContext(senderId, {
-      passportIssuanceStep: undefined,
-      serviceId,
-      serviceName: serviceRes.service.canonicalName,
-      stage: booking ? "DATE" : "SERVICE",
-      inquiryMode: booking ? "NONE" : "WAITING_FOR_TYPE",
-    });
-
-    if (!booking && context.inquiryType) return { handled: false as const };
-
-    const message = booking
-      ? `تمام، بدنا نحجز موعد لخدمة "إصدار جواز سفر لأول مرة".احكيلي تاريخ الموعد: اليوم والشهر.`
-      : context.inquiryType
-        ? `تمام. خدمة إصدار جواز سفر لأول مرة.`
-        : `تمام. خدمة إصدار جواز سفر لأول مرة.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
-
-    return await respond(senderId, booking ? "DATE" : "SERVICE", message);
+    return await finalizePassportService(
+      senderId,
+      SERVICE_API_BASE_URL,
+      context,
+      serviceId
+    );
   }
 
   if (!context.passportIssuanceStep && reason) {
@@ -271,28 +232,11 @@ export async function handlePassportIssuanceFlow(
     const serviceId = DIRECT_SERVICE_BY_REASON[reason];
 
     if (serviceId) {
-      const serviceRes = await fetchServiceById(SERVICE_API_BASE_URL, serviceId);
-
-      if (!serviceRes?.service) {
-        return await respond(
-          senderId,
-          "SERVICE",
-          "صار في مشكلة وأنا بجيب معلومات الخدمة."
-        );
-      }
-
-      updateContext(senderId, {
-        passportIssuanceStep: undefined,
-        serviceId,
-        serviceName: serviceRes.service.canonicalName,
-        stage: "SERVICE",
-        inquiryMode: "WAITING_FOR_TYPE",
-      });
-
-      return await respond(
+      return await finalizePassportService(
         senderId,
-        "SERVICE",
-        `تمام. خدمة ${serviceRes.service.canonicalName}.\nبدك تعرف السعر ولا المستندات المطلوبة؟`
+        SERVICE_API_BASE_URL,
+        context,
+        serviceId
       );
     }
   }
@@ -373,56 +317,12 @@ export async function handlePassportIssuanceFlow(
       ? "ISSUE_PASSPORT_FIRST_TIME_OVER_18"
       : "ISSUE_PASSPORT_FIRST_TIME_UNDER_18";
 
-    const serviceRes = await fetchServiceById(SERVICE_API_BASE_URL, serviceId);
-
-    if (!serviceRes?.service) {
-      return await respond(
-        senderId,
-        "SERVICE",
-        "صار في مشكلة وأنا بجيب معلومات الخدمة."
-      );
-    }
-
-    const booking = isBookingFlow(context);
-
-    if (booking && context.authToken) {
-      const check = await hasUpcomingAppointmentForService(
-        SERVICE_API_BASE_URL,
-        serviceId,
-        context.authToken
-      );
-
-      if (check.exists) {
-        console.debug("⛔ [PASSPORT BOOKING BLOCKED] upcoming appointment exists");
-
-        return await respond(
-          senderId,
-          "SERVICE",
-          "لديك موعد قادم لهذه الخدمة بالفعل، ولا يمكنك الحجز مرة أخرى."
-        );
-      }
-    }
-
-    updateContext(senderId, {
-      passportIssuanceStep: undefined,
-      serviceId,
-      serviceName: serviceRes.service.canonicalName,
-      stage: booking ? "DATE" : "SERVICE",
-      inquiryMode: booking ? "NONE" : "WAITING_FOR_TYPE",
-    });
-
-    if (!booking && context.inquiryType) {
-      return { handled: false as const };
-    }
-
-    const message = booking
-      ? `تمام، بدنا نحجز موعد لخدمة "${serviceRes.service.canonicalName}".احكيلي تاريخ الموعد: اليوم والشهر.`
-      : context.inquiryType
-        ? `تمام. خدمة ${serviceRes.service.canonicalName}.`
-        : `تمام. خدمة ${serviceRes.service.canonicalName}.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
-
-    return await respond(senderId, booking ? "DATE" : "SERVICE", message);
-
+    return await finalizePassportService(
+      senderId,
+      SERVICE_API_BASE_URL,
+      context,
+      serviceId
+    );
   }
 
   /* ===== REASON ===== */
@@ -452,57 +352,14 @@ export async function handlePassportIssuanceFlow(
       );
     }
 
-    const booking = isBookingFlow(context);
-
-    if (booking && context.authToken && serviceId) {
-      const check = await hasUpcomingAppointmentForService(
-        SERVICE_API_BASE_URL,
-        serviceId,
-        context.authToken
-      );
-
-      if (check.exists) {
-        console.debug("⛔ [PASSPORT BOOKING BLOCKED] upcoming appointment exists");
-
-        return await respond(
-          senderId,
-          "SERVICE",
-          "لديك موعد قادم لهذه الخدمة بالفعل، ولا يمكنك الحجز مرة أخرى."
-        );
-      }
-    } else {
-      console.debug("⚠️ [PASSPORT BOOKING CHECK] skipped", {
-        reason: !booking ? "not booking flow" : "missing auth token",
-      });
-    }
-
-    const serviceRes = await fetchServiceById(SERVICE_API_BASE_URL, serviceId!);
-
-    if (!serviceRes?.service) {
-      return await respond(
+    if (serviceId) {
+      return await finalizePassportService(
         senderId,
-        "SERVICE",
-        "صار في مشكلة وأنا بجيب معلومات الخدمة."
+        SERVICE_API_BASE_URL,
+        context,
+        serviceId
       );
     }
-
-    updateContext(senderId, {
-      passportIssuanceStep: undefined,
-      serviceId,
-      serviceName: serviceRes.service.canonicalName,
-      stage: booking ? "DATE" : "SERVICE",
-      inquiryMode: booking ? "NONE" : "WAITING_FOR_TYPE",
-    });
-
-    if (!booking && context.inquiryType) return { handled: false as const };
-
-    const message = booking
-      ? `تمام، بدنا نحجز موعد لخدمة "${serviceRes.service.canonicalName}".احكيلي تاريخ الموعد: اليوم والشهر.`
-      : context.inquiryType
-        ? `تمام. خدمة ${serviceRes.service.canonicalName}.`
-        : `تمام. خدمة ${serviceRes.service.canonicalName}.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
-
-    return await respond(senderId, booking ? "DATE" : "SERVICE", message);
   }
 
   /* ===== IS_VALID ===== */
@@ -518,7 +375,7 @@ export async function handlePassportIssuanceFlow(
     if (t.includes("لا")) {
       // NOT valid → treat as expired
       const serviceId = "PASSPORT_REPLACE_EXPIRED";
-      return await finalizeRenewService(
+      return await finalizePassportService(
         senderId,
         SERVICE_API_BASE_URL,
         context,
@@ -559,7 +416,7 @@ export async function handlePassportIssuanceFlow(
 
     if (t.includes("نعم")) {
       // UNDER 18 → direct
-      return await finalizeRenewService(
+      return await finalizePassportService(
         senderId,
         SERVICE_API_BASE_URL,
         context,
@@ -602,7 +459,7 @@ export async function handlePassportIssuanceFlow(
       ? "RENEW_PASSPORT_VALID_MORE_THAN_6_MONTHS"
       : "RENEW_PASSPORT";
 
-    return await finalizeRenewService(
+    return await finalizePassportService(
       senderId,
       SERVICE_API_BASE_URL,
       context,

@@ -78,11 +78,18 @@ async function finalizeBirthService(
     if (preCheck.exists) {
       const message =
         "تمام، إنت حاجز موعد لهاي الخدمة بالفعل وما بزبط تحجز مرة ثانية.";
-      updateContext(senderId, { stage: "SERVICE", lastBotMessage: message });
+      updateContext(senderId, {
+        stage: "SERVICE",
+        serviceId: undefined,
+        serviceName: undefined,
+        afterIdentity: undefined,
+        lastBotMessage: message
+      });
       return { ok: true, stage: "SERVICE", message };
     }
 
-    const message = `تمام. بدنا نحجز موعد لخدمة ${serviceName}. احكيلي تاريخ الموعد، اليوم والشهر.`;
+    const message = `لحجز خدمة ${serviceName} احكيلي التاريخ (مثال : عشرة واحد) `;
+
     updateContext(senderId, { lastBotMessage: message });
     return { ok: true, stage: "DATE", message };
   }

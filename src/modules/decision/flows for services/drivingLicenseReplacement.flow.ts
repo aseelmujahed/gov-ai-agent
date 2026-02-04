@@ -4,7 +4,7 @@ import { parseInquiryType } from "../inquiry.parser";
 import { handleServiceInquiry } from "../flows/serviceInquiry.handler";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
 
-function inquiryKeyword(type: "PRICE" | "DOCUMENTS") {
+function inquiryKeyword(type: "PRICE" | "DOCUMENTS" | "BOTH") {
   return type === "DOCUMENTS" ? "المستندات" : "السعر";
 }
 const has = (t: string, arr: string[]) => arr.some((w) => t.includes(w));
@@ -97,6 +97,9 @@ export async function finalizeDrivingLicenseService(
         "تمام، إنت حاجز موعد لهاي الخدمة بالفعل وما بزبط تحجز مرة ثانية.";
       updateContext(senderId, {
         stage: "SERVICE",
+        serviceId: undefined,
+        serviceName: undefined,
+        afterIdentity: undefined,
         bookingPrompt: undefined,
         inquiryMode: "NONE",
         inquiryType: undefined,
@@ -114,7 +117,7 @@ export async function finalizeDrivingLicenseService(
       serviceLocked: undefined,
     });
 
-    const message = `تمام. بدنا نحجز موعد لخدمة ${serviceName}. احكيلي تاريخ الموعد، اليوم والشهر.`;
+    const message = `لحجز خدمة ${serviceName} احكيلي التاريخ (مثال : عشرة واحد) ` ;
     updateContext(senderId, { lastBotMessage: message });
     return { ok: true, stage: "DATE", message };
   }

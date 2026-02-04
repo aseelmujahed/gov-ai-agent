@@ -4,9 +4,7 @@ import { parseInquiryType } from "../inquiry.parser";
 import { handleServiceInquiry } from "../flows/serviceInquiry.handler";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
 
-type InquiryType = "PRICE" | "DOCUMENTS";
-
-function inquiryKeyword(type: InquiryType) {
+function inquiryKeyword(type: "PRICE" | "DOCUMENTS" | "BOTH") {
   return type === "DOCUMENTS" ? "المستندات" : "السعر";
 }
 
@@ -138,6 +136,7 @@ async function finalizeRestoreService(
         stage: "SERVICE",
         serviceId: undefined,
         serviceName: undefined,
+        afterIdentity: undefined,
         restoreCitizenshipResolved: false,
         restoreCitizenshipPending: false,
         inquiryMode: "NONE",
@@ -155,7 +154,7 @@ async function finalizeRestoreService(
       bookingPrompt: undefined,
     });
 
-    const message = `تمام. بدنا نحجز موعد لخدمة ${serviceName}. احكيلي تاريخ الموعد، اليوم والشهر.`;
+    const message = ` لحجز خدمة ${serviceName} احكيلي التاريخ (مثال : عشرة واحد) `;
     updateContext(senderId, { lastBotMessage: message });
     return { ok: true, stage: "DATE", message };
   }

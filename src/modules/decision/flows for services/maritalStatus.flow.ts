@@ -1,5 +1,5 @@
 // maritalStatus.flow.ts
-import { getContext, updateContext } from "../conversation.state";
+import { getContext, updateContext, ConversationStage } from "../conversation.state";
 import { fetchServiceById } from "../service.api";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
@@ -10,7 +10,7 @@ import { parseInquiryType } from "../inquiry.parser";
 async function respond(senderId: string, stage: string, message: string) {
   const audio = await textToSpeech(message);
 
-  updateContext(senderId, { lastBotMessage: message });
+  updateContext(senderId, { lastBotMessage: message, stage: stage as ConversationStage });
 
   return {
     handled: true as const,
@@ -152,6 +152,7 @@ async function finalizeService(params: {
         serviceName: undefined,
         stage: "SERVICE",
         inquiryMode: "NONE",
+        afterIdentity: undefined,
       });
 
       return await respond(
@@ -183,7 +184,7 @@ async function finalizeService(params: {
   return await respond(
     senderId,
     "DATE",
-    `تمام، بدنا نحجز موعد لخدمة "${serviceName}".احكيلي تاريخ الموعد: اليوم والشهر.`
+    `لحجز خدمة ${serviceName} احكيلي التاريخ (مثال : عشرة واحد) `
   );
 }
 

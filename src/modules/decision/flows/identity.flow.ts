@@ -225,8 +225,8 @@ export async function handleIdentityFlow(senderId: string, text: string, context
           afterIdentity: undefined,
         });
 
-        const message = `تمام. بدنا نحجز موعد لخدمة ${fresh.serviceName}. احكيلي تاريخ الموعد، اليوم والشهر.`;
-        updateContext(senderId, { lastBotMessage: message });
+      const message = `لحجز خدمة ${fresh.serviceName} احكيلي التاريخ (مثال : عشرة واحد) ` ;
+      updateContext(senderId, { lastBotMessage: message });
 
         return {
           handled: true,

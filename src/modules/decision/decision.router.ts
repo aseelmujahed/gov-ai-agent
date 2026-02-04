@@ -165,9 +165,9 @@ function selectAgent(context: ConversationContext, text?: string) {
     !context.serviceId &&
     text &&
     (
-      text.includes("رخصة") ||
-      text.includes("سياقة") ||
-      text.includes("قيادة")
+      text.includes("رخص") || // Matches رخصة and رخصه
+      text.includes("سياق") || // Matches سياقة and سياقه
+      text.includes("قياد")    // Matches قيادة and قياده
     )
   ) {
     return bookingAgent;
@@ -352,15 +352,12 @@ router.post("/next", async (req, res) => {
       context = getContext(senderId);
     }
 
-    console.log("🧠 DECISION CONTEXT", {
+    console.log("🧠 DECISION CONTEXT [START]", {
       sessionId,
       stage: context.stage,
-      hasAuthToken: !!context.authToken,
       afterIdentity: context.afterIdentity,
+      intent: context.intent,
       serviceId: context.serviceId,
-      modifyFlow: context.modifyFlow?.step,
-      cancelFlow: context.cancelFlow?.step,
-      inquiryMode: context.inquiryMode,
     });
 
     console.log("📥 DECISION INPUT", { text, sessionId });
@@ -654,6 +651,11 @@ router.post("/next", async (req, res) => {
           return false;
         }
 
+        // 🛑 CRITICAL: LOCK BOOKING INTENT during service selection
+        if (ctx.intent === "BOOK_APPOINTMENT" && !ctx.serviceId) {
+          return false;
+        }
+
         return true;
       }
       // 🛑 HARD INQUIRY OVERRIDE (BEFORE INTENT)
@@ -712,6 +714,7 @@ router.post("/next", async (req, res) => {
 
         updateContext(senderId, {
           intent: "BOOK_APPOINTMENT",
+          afterIdentity: "BOOK_APPOINTMENT", // ✅ Force optimized booking flow path
           bookingPrompt: undefined,
         });
 
@@ -1250,6 +1253,10 @@ router.post("/next", async (req, res) => {
         });
 
         const audio = await textToSpeech(agentResponse.message);
+        console.log("🤖 [AGENT DELEGATION] END - context check", {
+          sessionId,
+          afterIdentity: getContext(senderId).afterIdentity
+        });
         return res.json({
           ok: true,
           sessionId,
