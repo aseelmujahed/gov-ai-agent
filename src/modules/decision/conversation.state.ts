@@ -105,6 +105,7 @@ export type ConversationContext = {
   inquiryMode?: InquiryMode;
   inquiryType?: InquiryType;
   bookingPrompt?: BookingPrompt;
+  inquiryInterrupt?: boolean; // ✅ Flag for inquiry during DATE/TIME stage
 
   afterIdentity?: "MODIFY_APPOINTMENT" | "BOOK_APPOINTMENT" | "CANCEL_APPOINTMENT";
   serviceLocked?: boolean;

@@ -38,12 +38,16 @@ export class FetchServiceInfoTool extends InquiryTool {
       const docs = service.documents ?? [];
       const docsText = docs.length > 0 ? docs.map((d: any) => d.voiceText).join(" ") : "ما في مستندات مطلوبة.";
 
-      const message = `سعر الخدمة ${price}.\nوالمستندات المطلوبة هي: ${docsText}\nبدك أحجزلك موعد؟`;
+      // ✅ Skip booking prompt if this is an inquiry interrupt
+      const message = context.inquiryInterrupt
+        ? `سعر الخدمة ${price}.\nوالمستندات المطلوبة هي: ${docsText}`
+        : `سعر الخدمة ${price}.\nوالمستندات المطلوبة هي: ${docsText}\nبدك أحجزلك موعد؟`;
 
       updateContext(sessionId, {
         inquiryType: undefined,
         inquiryMode: "NONE",
-        bookingPrompt: "WAITING_CONFIRM",
+        // ✅ Only set bookingPrompt if NOT an interrupt
+        ...(context.inquiryInterrupt ? {} : { bookingPrompt: "WAITING_CONFIRM" }),
         lastBotMessage: message,
       });
 
@@ -65,15 +69,16 @@ export class FetchServiceInfoTool extends InquiryTool {
           ? `${service.price} ${service.currency ?? ""}`
           : "مجانية";
 
+      // ✅ Skip booking prompt if this is an inquiry interrupt
+      const message = context.inquiryInterrupt
+        ? `رسوم الخدمة ${price}.`
+        : `رسوم الخدمة ${price}.\nبدك أحجزلك موعد؟`;
+
       updateContext(sessionId, {
         inquiryType: undefined,
         inquiryMode: "NONE",
-        bookingPrompt: "WAITING_CONFIRM",
-      });
-
-      const message = `رسوم الخدمة ${price}.\nبدك أحجزلك موعد؟`;
-
-      updateContext(sessionId, {
+        // ✅ Only set bookingPrompt if NOT an interrupt
+        ...(context.inquiryInterrupt ? {} : { bookingPrompt: "WAITING_CONFIRM" }),
         lastBotMessage: message,
       });
 
@@ -97,15 +102,16 @@ export class FetchServiceInfoTool extends InquiryTool {
           ? docs.map((d: any) => d.voiceText).join(" ")
           : "ما في مستندات مطلوبة.";
 
+      // ✅ Skip booking prompt if this is an inquiry interrupt
+      const message = context.inquiryInterrupt
+        ? docsText  // Just the documents, no prompt
+        : `${docsText}\nبدك أحجزلك موعد لهاي الخدمة؟`;  // Documents + prompt
+
       updateContext(sessionId, {
         inquiryType: undefined,
         inquiryMode: "NONE",
-        bookingPrompt: "WAITING_CONFIRM",
-      });
-
-      const message = `${docsText}\nبدك أحجزلك موعد لهاي الخدمة؟`;
-
-      updateContext(sessionId, {
+        // ✅ Only set bookingPrompt if NOT an interrupt
+        ...(context.inquiryInterrupt ? {} : { bookingPrompt: "WAITING_CONFIRM" }),
         lastBotMessage: message,
       });
 

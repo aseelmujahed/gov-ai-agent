@@ -28,6 +28,7 @@ import { ConfirmBookingAfterInquiryTool } from "./tools/confirm.booking.after.in
 import { handleIdentityFlow } from "./flows/identity.flow";
 import { handleIdentityIssuanceFlow } from "./flows for services/identityIssuance.flow";
 import { handleCancelAppointmentFlow, startCancelAppointment } from "./flows/cancelAppointment.flow";
+import { startModifyAppointment } from "./flows/modifyAppointment.flow";
 import { textToSpeech } from "../../voice/textToSpeech";
 import { parseIntent } from "../rasa/rasa.client";
 import { InquiryServiceSelectionTool } from "./tools/InquiryServiceSelectionTool";
@@ -187,6 +188,12 @@ function selectAgent(context: ConversationContext, text?: string) {
   }
   return null;
 }
+
+// 🔧 Helpers: negative/stop detectors (improved for dialects like "بديش" and short replies)
+function containsAny(t: string, arr: string[]) {
+  return arr.some(s => t.includes(s));
+}
+
 router.post("/auth/sync", async (req, res) => {
   const { sessionId, authToken } = req.body;
 
@@ -401,6 +408,7 @@ router.post("/next", async (req, res) => {
         date: undefined,
         time: undefined,
         afterIdentity: undefined, // ✅ Clear afterIdentity to allow intent parsing
+        intent: undefined, // ✅ Clear previous intent to allow re-parsing
         // Keep confirmedAppointmentId to indicate there's an active appointment
         // 🔓 فك قفل الخدمة
         serviceLocked: undefined,
@@ -473,12 +481,17 @@ router.post("/next", async (req, res) => {
         inquiryType: text.includes("كم") || text.includes("السعر")
           ? "PRICE"
           : "DOCUMENTS",
-        inquiryMode: "NONE"
+        inquiryMode: "NONE",
+        inquiryInterrupt: true // ✅ Flag that this is an interrupt
       });
 
       const inquiryResponse = await inquiryAgent.processMessage(senderId, text);
 
-      updateContext(senderId, { stage: resumeStage });
+      // ✅ Clear the interrupt flag and restore stage
+      updateContext(senderId, {
+        stage: resumeStage,
+        inquiryInterrupt: undefined
+      });
 
       const resumeText =
         resumeStage === "TIME"
@@ -875,6 +888,27 @@ router.post("/next", async (req, res) => {
         stage: "IDENTITY",
         message,
         audioBase64: audio.toString("base64"),
+      });
+    }
+
+    // 🎯 MODIFY with auth → Initialize modify flow
+    if (
+      context.intent === "MODIFY_APPOINTMENT" &&
+      context.authToken &&
+      !context.modifyFlow
+    ) {
+      console.log("🎯 [MODIFY INTENT] Initializing modify flow", {
+        sessionId,
+        intent: context.intent,
+        hasAuth: !!context.authToken
+      });
+
+      const modifyRes = await startModifyAppointment(senderId, context, SERVICE_API_BASE_URL);
+      const audio = await textToSpeech(modifyRes.message);
+      return res.json({
+        ...modifyRes,
+        sessionId,
+        audioBase64: audio.toString("base64")
       });
     }
     // 🔴 CANCEL without auth → IDENTITY
