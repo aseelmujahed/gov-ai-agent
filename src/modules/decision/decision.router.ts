@@ -194,6 +194,38 @@ function containsAny(t: string, arr: string[]) {
   return arr.some(s => t.includes(s));
 }
 
+function isNegativeForBooking(text: string) {
+  const t = (text || "").toLowerCase().replace(/\s+/g, " ").trim();
+  const negators = ["لا بديش", "بديش", "ما بديش", "ما بدي", "مش بديش", "مش بدي", "لا", "ما", "مش", "مو", "موش"];
+  const bookingKeywords = ["احجز", "حجز", "موعد", "حجز" /* duplicate okay */];
+
+  if (containsAny(t, negators) && containsAny(t, bookingKeywords)) return true;
+
+  if (t.length <= 12 && containsAny(t, negators)) return true;
+
+  return false;
+}
+
+function isNegativeForCancel(text: string) {
+  const t = (text || "").toLowerCase().replace(/\s+/g, " ").trim();
+  const negators = ["لا", "ما", "مش", "مو", "بديش", "لا بديش", "ما بديش", "مش بديش"];
+  const cancelKeywords = ["ألغي", "ألغيه", "الغاء", "الغي", "الغليه", "ألغى", "إلغاء", "ألغيت", "الغاء الموعد", "ألغيت الموعد"];
+
+  if (containsAny(t, negators) && containsAny(t, cancelKeywords)) return true;
+  if (t.length <= 12 && containsAny(t, negators) && containsAny(t, cancelKeywords.concat(["الغاء", "ألغ"]))) return true;
+  return false;
+}
+
+function isNegativeForInquiry(text: string) {
+  const t = (text || "").toLowerCase().replace(/\s+/g, " ").trim();
+  const negators = ["لا", "ما", "مش", "مو", "بديش", "لا بديش", "ما بديش", "مش بديش"];
+  const inquiryKeywords = ["استفسار", "سؤال", "استفسارك", "استفسار تاني", "استفسار ثاني", "استفسار\"", "استفسارك"];
+
+  if (containsAny(t, negators) && containsAny(t, inquiryKeywords)) return true;
+  if (t.length <= 12 && containsAny(t, negators)) return true;
+  return false;
+}
+
 router.post("/auth/sync", async (req, res) => {
   const { sessionId, authToken } = req.body;
 
@@ -512,6 +544,26 @@ router.post("/next", async (req, res) => {
         audioBase64: audio.toString("base64")
       });
     }
+
+    // NEGATIVE CANCEL / STOP ACTION — If user says they do NOT want to cancel (e.g., "لا بديش ألغي")
+    if (
+      context.stage !== "IDENTITY" &&
+      isNegativeForCancel(text)
+    ) {
+      console.log("🔒 NEGATIVE CANCEL/STOP action detected", { sessionId, text });
+      updateContext(senderId, { cancelFlow: undefined, intent: undefined, inquiryType: undefined });
+      const message = "تمام. اذا بدك استفسار تاني احكيلي";
+      updateContext(senderId, { lastBotMessage: message, stage: "SERVICE" });
+      const audio = await textToSpeech(message);
+      return res.json({
+        ok: true,
+        sessionId,
+        stage: "SERVICE",
+        message,
+        audioBase64: audio.toString("base64")
+      });
+    }
+
     // 🛑 GLOBAL CANCEL — ALWAYS PRIORITY
     if (
       context.stage !== "IDENTITY" &&
@@ -676,7 +728,7 @@ router.post("/next", async (req, res) => {
 
     // 🟢 BOOKING PROMPT DETECTION — After modify flow found no appointments
     // If the system just told the user they have no appointments and suggested booking,
-    // detect affirmative responses and set booking intent
+    // detect affirmative or negative responses
     if (
       context.bookingPrompt === "WAITING_CONFIRM" &&
       context.stage === "SERVICE" &&
@@ -699,8 +751,55 @@ router.post("/next", async (req, res) => {
 
         context = getContext(senderId);
       }
+      else if (isNegativeForBooking(normalizedText)) {
+        console.log("🔴 [BOOKING PROMPT] Negative response detected, cancelling booking prompt", { sessionId, text: normalizedText });
+        updateContext(senderId, {
+          intent: undefined,
+          bookingPrompt: undefined,
+          stage: "SERVICE",
+          serviceId: undefined,
+          serviceName: undefined,
+          date: undefined,
+          time: undefined,
+        });
+        const message = "تمام. اذا بدك استفسار تاني احكيلي";
+        updateContext(senderId, { lastBotMessage: message });
+        const audio = await textToSpeech(message);
+        return res.json({
+          ok: true,
+          sessionId,
+          stage: "SERVICE",
+          message,
+          audioBase64: audio.toString("base64")
+        });
+      }
     }
 
+    // NEGATIVE BOOKING / STOP BOOKING — If user has booking intent but expresses negative, cancel the booking intent.
+    if (
+      context.intent === "BOOK_APPOINTMENT" &&
+      isNegativeForBooking(text)
+    ) {
+      console.log("🔒 NEGATIVE BOOKING detected — clearing BOOK_APPOINTMENT intent", { sessionId, text });
+      updateContext(senderId, { intent: undefined, afterIdentity: undefined, bookingPrompt: undefined });
+      const message = "تمام. اذا بدك استفسار تاني احكيلي";
+      updateContext(senderId, { lastBotMessage: message, stage: "SERVICE" });
+      const audio = await textToSpeech(message);
+      return res.json({ ok: true, sessionId, stage: "SERVICE", message, audioBase64: audio.toString("base64") });
+    }
+
+    // 🚫 NEGATIVE INQUIRY — stop inquiry flow or inquiry waiting
+    if (
+      (context.inquiryType || context.inquiryMode === "WAITING_FOR_TYPE" || context.intent === "INQUIRY") &&
+      isNegativeForInquiry(text)
+    ) {
+      console.log("🔒 NEGATIVE INQUIRY detected — clearing inquiry", { sessionId, text });
+      updateContext(senderId, { inquiryType: undefined, inquiryMode: "NONE", intent: undefined });
+      const message = "تمام. اذا بدك استفسار تاني احكيلي";
+      updateContext(senderId, { lastBotMessage: message, stage: "SERVICE" });
+      const audio = await textToSpeech(message);
+      return res.json({ ok: true, sessionId, stage: "SERVICE", message, audioBase64: audio.toString("base64") });
+    }
     // 🔴 BOOKING intent without auth → force IDENTITY
     // ✅ ONLY if there is NO inquiry
     if (
