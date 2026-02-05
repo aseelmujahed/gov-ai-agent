@@ -191,10 +191,17 @@ function selectAgent(context: ConversationContext, text?: string) {
 
 // 🔧 Helpers: negative/stop detectors (improved for dialects like "بديش" and short replies)
 function containsAny(t: string, arr: string[]) {
-  return arr.some(s => t.includes(s));
+  if (!t) return false;
+  // Normalize text: replace non-letter/number characters with spaces, lowercase, and pad with spaces
+  // This allows safe whole-word / phrase matching and avoids matching short tokens inside longer words (e.g., "مو" inside "موعد").
+  const normalized = ` ${ (t || "").toLowerCase().replace(/[^^\p{L}\p{N}]+/gu, ' ').trim()} `;
+  return arr.some(s => {
+    const token = ` ${s.toLowerCase()} `;
+    return normalized.includes(token);
+  });
 }
 
-function isNegativeForBooking(text: string) {
+export function isNegativeForBooking(text: string) {
   const t = (text || "").toLowerCase().replace(/\s+/g, " ").trim();
   const negators = ["لا بديش", "بديش", "ما بديش", "ما بدي", "مش بديش", "مش بدي", "لا", "ما", "مش", "مو", "موش"];
   const bookingKeywords = ["احجز", "حجز", "موعد", "حجز" /* duplicate okay */];
