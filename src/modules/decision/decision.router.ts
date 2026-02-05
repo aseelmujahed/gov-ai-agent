@@ -559,8 +559,7 @@ router.post("/next", async (req, res) => {
     ) {
       console.log("🔒 NEGATIVE CANCEL/STOP action detected", { sessionId, text });
       updateContext(senderId, { cancelFlow: undefined, intent: undefined, inquiryType: undefined });
-      const message = "تمام. اذا بدك استفسار تاني احكيلي";
-      updateContext(senderId, { lastBotMessage: message, stage: "SERVICE" });
+      const message = "تمام. اذا بدك أي استفسار احكيلي";      updateContext(senderId, { lastBotMessage: message, stage: "SERVICE" });
       const audio = await textToSpeech(message);
       return res.json({
         ok: true,
@@ -769,8 +768,7 @@ router.post("/next", async (req, res) => {
           date: undefined,
           time: undefined,
         });
-        const message = "تمام. اذا بدك استفسار تاني احكيلي";
-        updateContext(senderId, { lastBotMessage: message });
+        const message = "تمام. اذا بدك أي استفسار احكيلي";        updateContext(senderId, { lastBotMessage: message });
         const audio = await textToSpeech(message);
         return res.json({
           ok: true,
@@ -789,8 +787,7 @@ router.post("/next", async (req, res) => {
     ) {
       console.log("🔒 NEGATIVE BOOKING detected — clearing BOOK_APPOINTMENT intent", { sessionId, text });
       updateContext(senderId, { intent: undefined, afterIdentity: undefined, bookingPrompt: undefined });
-      const message = "تمام. اذا بدك استفسار تاني احكيلي";
-      updateContext(senderId, { lastBotMessage: message, stage: "SERVICE" });
+      const message = "تمام. اذا بدك أي استفسار احكيلي";      updateContext(senderId, { lastBotMessage: message, stage: "SERVICE" });
       const audio = await textToSpeech(message);
       return res.json({ ok: true, sessionId, stage: "SERVICE", message, audioBase64: audio.toString("base64") });
     }
