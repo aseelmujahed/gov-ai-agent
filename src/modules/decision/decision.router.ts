@@ -229,7 +229,9 @@ function isNegativeForInquiry(text: string) {
   const inquiryKeywords = ["استفسار", "سؤال", "استفسارك", "استفسار تاني", "استفسار ثاني", "استفسار\"", "استفسارك"];
 
   if (containsAny(t, negators) && containsAny(t, inquiryKeywords)) return true;
-  if (t.length <= 12 && containsAny(t, negators)) return true;
+  // Be conservative: don't treat very short standalone negatives (e.g. "لا")
+  // as cancelling an inquiry unless they explicitly mention inquiry keywords.
+  // This avoids prematurely clearing an active inquiry when the user replies briefly.
   return false;
 }
 
@@ -597,6 +599,35 @@ router.post("/next", async (req, res) => {
     // 🟢 STRUCTURED INPUT HAS ABSOLUTE PRIORITY (DATE / TIME)
     if (context.stage === "DATE" || context.stage === "TIME" ||
       context.stage === "CONFIRM") {
+      // 🔴 CHECK FOR NEGATIVE BOOKING — allow user to cancel during DATE/TIME/CONFIRM
+      if (isNegativeForBooking(text)) {
+        console.log("🔴 [NEGATIVE BOOKING] Detected during DATE/TIME/CONFIRM stage", {
+          sessionId,
+          stage: context.stage,
+          text
+        });
+        updateContext(senderId, {
+          intent: undefined,
+          stage: "SERVICE",
+          serviceId: undefined,
+          serviceName: undefined,
+          date: undefined,
+          time: undefined,
+          bookingPrompt: undefined,
+          afterIdentity: undefined
+        });
+        const message = "تمام. اذا بدك أي استفسار احكيلي";
+        updateContext(senderId, { lastBotMessage: message });
+        const audio = await textToSpeech(message);
+        return res.json({
+          ok: true,
+          sessionId,
+          stage: "SERVICE",
+          message,
+          audioBase64: audio.toString("base64")
+        });
+      }
+
       const selectedAgent = selectAgent(context, text);
 
       if (selectedAgent) {
@@ -663,6 +694,38 @@ router.post("/next", async (req, res) => {
     }
     // 🔹 INTENT PARSING — SINGLE SOURCE OF TRUTH
     try {
+      // 🟠 MODIFY INTENT OVERRIDE (BEFORE PARSING LOCK)
+      // Detect explicit modify keywords and override any previous intent
+      if (context.stage === "SERVICE" && context.authToken) {
+        const modifyKeywords = ["اعدل", "عدل", "تعديل", "تغيير", "احرف", "بدي اعدل", "بدي أعدل", "أبدي اعدل"];
+        if (modifyKeywords.some(keyword => text.toLowerCase().includes(keyword))) {
+          console.log("🟠 [MODIFY OVERRIDE] Modify keywords detected, setting MODIFY_APPOINTMENT intent", {
+            sessionId,
+            text
+          });
+          updateContext(senderId, {
+            intent: "MODIFY_APPOINTMENT",
+          });
+          context = getContext(senderId);
+        }
+      }
+
+      // 🔴 CANCEL INTENT OVERRIDE (BEFORE PARSING LOCK)
+      // Detect explicit cancel keywords and override any previous intent
+      if (context.stage === "SERVICE" && context.authToken) {
+        const cancelKeywords = ["ألغي", "الغي", "الغاء", "ألغى", "إلغاء", "الغي الموعد", "ألغي الموعد", "بدي ألغي"];
+        if (cancelKeywords.some(keyword => text.toLowerCase().includes(keyword))) {
+          console.log("🔴 [CANCEL OVERRIDE] Cancel keywords detected, setting CANCEL_APPOINTMENT intent", {
+            sessionId,
+            text
+          });
+          updateContext(senderId, {
+            intent: "CANCEL_APPOINTMENT",
+          });
+          context = getContext(senderId);
+        }
+      }
+
       function shouldParseIntent(ctx: ConversationContext) {
         if (ctx.stage === "IDENTITY") return false;
         // 🛑 CRITICAL: no intent parsing during structured input
@@ -690,6 +753,11 @@ router.post("/next", async (req, res) => {
 
         // 🛑 CRITICAL: LOCK BOOKING INTENT during service selection
         if (ctx.intent === "BOOK_APPOINTMENT" && !ctx.serviceId) {
+          return false;
+        }
+
+        // 🛑 SKIP PARSING: Don't override explicit MODIFY or CANCEL intents
+        if (ctx.intent === "MODIFY_APPOINTMENT" || ctx.intent === "CANCEL_APPOINTMENT") {
           return false;
         }
 
@@ -768,7 +836,8 @@ router.post("/next", async (req, res) => {
           date: undefined,
           time: undefined,
         });
-        const message = "تمام. اذا بدك أي استفسار احكيلي";        updateContext(senderId, { lastBotMessage: message });
+        const message = "تمام. اذا بدك أي استفسار احكيلي";
+        updateContext(senderId, { lastBotMessage: message });
         const audio = await textToSpeech(message);
         return res.json({
           ok: true,
@@ -787,7 +856,8 @@ router.post("/next", async (req, res) => {
     ) {
       console.log("🔒 NEGATIVE BOOKING detected — clearing BOOK_APPOINTMENT intent", { sessionId, text });
       updateContext(senderId, { intent: undefined, afterIdentity: undefined, bookingPrompt: undefined });
-      const message = "تمام. اذا بدك أي استفسار احكيلي";      updateContext(senderId, { lastBotMessage: message, stage: "SERVICE" });
+      const message = "تمام. اذا بدك أي استفسار احكيلي";
+      updateContext(senderId, { lastBotMessage: message, stage: "SERVICE" });
       const audio = await textToSpeech(message);
       return res.json({ ok: true, sessionId, stage: "SERVICE", message, audioBase64: audio.toString("base64") });
     }
