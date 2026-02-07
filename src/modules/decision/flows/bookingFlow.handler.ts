@@ -562,10 +562,7 @@ export async function handleBookingFlow(
       response: {
         ok: true,
         stage: "CONFIRM",
-        message: `تمام. موعدك لخدمة "${fresh.serviceName}"
-بتاريخ ${fresh.date}
-الساعة ${parsedTime.displayTime} ${periodText}.
-هل هيك مناسب؟`,
+        message: `تمام. موعدك لخدمة ${fresh.serviceName} بتاريخ ${fresh.date}، الساعة ${parsedTime.displayTime} ${periodText}. هل الموعد مناسب؟`,
       },
     };
   }
@@ -618,9 +615,11 @@ export async function handleBookingFlow(
         };
       }
 
-      const appointmentISO = new Date(
-        `${context.date}T${context.time}:00.000Z`
-      ).toISOString();
+      // Build Date from local time components
+      const [year, month, day] = context.date.split('-').map(Number);
+      const [hour, minute] = context.time.split(':').map(Number);
+      const appointmentDate = new Date(year, month - 1, day, hour, minute, 0, 0);
+      const appointmentISO = appointmentDate.toISOString();
 
       try {
         await createAppointment(

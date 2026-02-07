@@ -1,6 +1,8 @@
 import { updateContext, type ConversationContext } from "../conversation.state";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { ModifyTool, type ModifyToolResult } from "../agent/modify.agent";
+import { formatTime12h } from "../flows/modifyAppointment.flow";
+import { parseTimeFromText } from "../time.parser";
 
 export class ModifyTimeAndExecuteTool extends ModifyTool {
   name = "ModifyTimeAndExecuteTool";
@@ -10,9 +12,9 @@ export class ModifyTimeAndExecuteTool extends ModifyTool {
   }
 
   async execute(context: ConversationContext, text: string, sessionId: string): Promise<ModifyToolResult> {
-    const match = text.match(/(\d{1,2})(?::(\d{2}))?/);
+    const parsedTime = parseTimeFromText(text);
 
-    if (!match) {
+    if (!parsedTime) {
       const message = "مش واضحة الساعة. احكيلي الساعة مثل: 11:30";
       updateContext(sessionId, { lastBotMessage: message });
       const audio = await textToSpeech(message);
@@ -26,33 +28,16 @@ export class ModifyTimeAndExecuteTool extends ModifyTool {
       };
     }
 
-    let hour = parseInt(match[1], 10);
-    const minute = match[2] ? parseInt(match[2], 10) : 0;
-
-    if (hour >= 1 && hour <= 7) hour += 12;
-
-    if (hour > 23 || minute > 59) {
-      const message = "الساعة غير صحيحة. جرب مرة ثانية.";
-      updateContext(sessionId, { lastBotMessage: message });
-      const audio = await textToSpeech(message);
-      return {
-        success: true,
-        response: {
-          message,
-          stage: "TIME",
-          audioBase64: audio.toString("base64")
-        }
-      };
-    }
+    // Extract hour and minute from dbTime (HH:mm format in local time)
+    const [hourStr, minuteStr] = parsedTime.dbTime.split(":");
+    const hour = parseInt(hourStr, 10);
+    const minute = parseInt(minuteStr, 10);
 
     try {
       const finalDate = new Date(context.modifyFlow!.newDateOnly!);
       finalDate.setHours(hour, minute, 0, 0);
 
-      const pad = (n: number) => n.toString().padStart(2, "0");
-      const localDateTime = `${finalDate.getFullYear()}-${pad(finalDate.getMonth() + 1)}-${pad(
-        finalDate.getDate()
-      )}T${pad(finalDate.getHours())}:${pad(finalDate.getMinutes())}:00.000Z`;
+      const localDateTime = finalDate.toISOString();
 
       const patchRes = await fetch(
         `http://localhost:4000/appointments/${context.modifyFlow!.appointmentId}`,
@@ -82,10 +67,14 @@ export class ModifyTimeAndExecuteTool extends ModifyTool {
 
       updateContext(sessionId, { modifyFlow: undefined, stage: "SERVICE" });
 
-      const periodText = hour >= 8 && hour <= 11 ? "صباحًا" : hour >= 12 ? "مساءً" : "";
-      const message = `تم تعديل الموعد بنجاح.
-الموعد الجديد بتاريخ ${finalDate.toLocaleDateString("ar-EG")}
-الساعة ${finalDate.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })} ${periodText}`;
+      const dateText = `${finalDate
+        .getDate()
+        .toString()
+        .padStart(2, "0")}/${(finalDate.getMonth() + 1)
+          .toString()
+          .padStart(2, "0")}`;
+
+      const message = `تم تعديل الموعد بنجاح. الموعد الجديد بتاريخ ${dateText} على الساعة ${formatTime12h(finalDate)}.`;
 
       updateContext(sessionId, { lastBotMessage: message });
       const audio = await textToSpeech(message);

@@ -113,9 +113,13 @@ export type ConversationContext = {
 
   // ===== Modify flow =====
   modifyFlow?: {
-    step: "ASK_WHICH_APPOINTMENT" | "WAITING_NEW_DATE" | "WAITING_NEW_TIME";
+    step: "ASK_WHICH_APPOINTMENT" | "ASKING_WHAT_TO_CHANGE" | "WAITING_NEW_DATE" | "WAITING_NEW_TIME";
     appointmentId?: string;
     newDateOnly?: Date;
+    currentDate?: string; // Store the original appointment date
+    modifyBoth?: boolean; // User wants to change both date and time
+    modifyDateOnly?: boolean; // User wants to change date only
+    modifyTimeOnly?: boolean; // User wants to change time only
   };
 
   // ===== Cancel flow =====

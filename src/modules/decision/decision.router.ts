@@ -28,7 +28,7 @@ import { ConfirmBookingAfterInquiryTool } from "./tools/confirm.booking.after.in
 import { handleIdentityFlow } from "./flows/identity.flow";
 import { handleIdentityIssuanceFlow } from "./flows for services/identityIssuance.flow";
 import { handleCancelAppointmentFlow, startCancelAppointment } from "./flows/cancelAppointment.flow";
-import { startModifyAppointment } from "./flows/modifyAppointment.flow";
+import { handleModifyAppointmentFlow, startModifyAppointment } from "./flows/modifyAppointment.flow";
 import { textToSpeech } from "../../voice/textToSpeech";
 import { parseIntent } from "../rasa/rasa.client";
 import { InquiryServiceSelectionTool } from "./tools/InquiryServiceSelectionTool";
@@ -117,7 +117,7 @@ function selectAgent(context: ConversationContext, text?: string) {
 
   // 🟢 LEVEL 3: MODIFY/CANCEL FLOWS
   if (context.modifyFlow) {
-    return modifyAgent;
+    return null; // Let flow handler process it
   }
   if (context.cancelFlow) {
     return null;
@@ -194,7 +194,7 @@ function containsAny(t: string, arr: string[]) {
   if (!t) return false;
   // Normalize text: replace non-letter/number characters with spaces, lowercase, and pad with spaces
   // This allows safe whole-word / phrase matching and avoids matching short tokens inside longer words (e.g., "مو" inside "موعد").
-  const normalized = ` ${ (t || "").toLowerCase().replace(/[^^\p{L}\p{N}]+/gu, ' ').trim()} `;
+  const normalized = ` ${(t || "").toLowerCase().replace(/[^^\p{L}\p{N}]+/gu, ' ').trim()} `;
   return arr.some(s => {
     const token = ` ${s.toLowerCase()} `;
     return normalized.includes(token);
@@ -561,7 +561,7 @@ router.post("/next", async (req, res) => {
     ) {
       console.log("🔒 NEGATIVE CANCEL/STOP action detected", { sessionId, text });
       updateContext(senderId, { cancelFlow: undefined, intent: undefined, inquiryType: undefined });
-      const message = "تمام. اذا بدك أي استفسار احكيلي";      updateContext(senderId, { lastBotMessage: message, stage: "SERVICE" });
+      const message = "تمام. اذا بدك أي استفسار احكيلي"; updateContext(senderId, { lastBotMessage: message, stage: "SERVICE" });
       const audio = await textToSpeech(message);
       return res.json({
         ok: true,
@@ -1083,6 +1083,31 @@ router.post("/next", async (req, res) => {
         sessionId,
         audioBase64: audio.toString("base64")
       });
+    }
+
+    // 🟢 MODIFY FLOW CONTINUATION - Handle user responses during modify flow
+    if (context.modifyFlow) {
+      console.log("🟢 [MODIFY FLOW] Handling flow continuation", {
+        sessionId,
+        step: context.modifyFlow.step,
+        inputText: text
+      });
+
+      const modifyFlow = await handleModifyAppointmentFlow(
+        senderId,
+        text,
+        context,
+        SERVICE_API_BASE_URL
+      );
+
+      if (modifyFlow.handled) {
+        const audio = await textToSpeech(modifyFlow.response.message);
+        return res.json({
+          ...modifyFlow.response,
+          sessionId,
+          audioBase64: audio.toString("base64")
+        });
+      }
     }
     // 🔴 CANCEL without auth → IDENTITY
     if (

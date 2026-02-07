@@ -5,28 +5,39 @@ export type ParsedTimeResult = {
   period: "AM" | "PM";
 };
 
-const LOCAL_TO_UTC_OFFSET = -2;
+const LOCAL_TO_UTC_OFFSET = 0;
 
 const ARABIC_NUMBERS: Record<string, number> = {
   "وحدة": 1,
   "واحد": 1,
   "تنين": 2,
+  "الثانيه": 2,
   "اثنين": 2,
   "تنتين": 2,
   "ثلاثة": 3,
   "تلاتة": 3,
   "أربعة": 4,
+  "الرابعة": 4,
   "اربعة": 4,
   "خمسة": 5,
+  "الخامسة": 5,
   "ستة": 6,
+  "السادسة": 6,
   "سبعة": 7,
+  "السابعة": 7,
   "ثمانية": 8,
+  "الثامنة": 8,
   "تسعة": 9,
+  "التاسعة": 9,
   "عشرة": 10,
+  "العاشرة": 10,
   "عشره": 10,
   "حدعش": 11,
+  "الحدعش": 11,
   "احدعش": 11,
+  "الحدعشر": 11,
   "اثناعش": 12,
+  "الثانية عشرة": 12,
 };
 
 export function parseTimeFromText(text: string): ParsedTimeResult | null {
@@ -92,9 +103,7 @@ export function parseTimeFromText(text: string): ParsedTimeResult | null {
   return buildTime(hour, minute);
 }
 
-// --------------------------------------------------
 // Helpers
-// --------------------------------------------------
 
 function buildTime(hour: number, minute: number): ParsedTimeResult | null {
   if (minute < 0 || minute > 59) return null;

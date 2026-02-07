@@ -1,11 +1,28 @@
 import { updateContext } from "../conversation.state";
 import { parseArabicListNumber } from "../numberWord.parser";
+import { parseTimeFromText } from "../time.parser";
 
 type UpcomingAppointment = {
   id: string;
   appointmentDate: string;
   service: { canonicalName: string };
 };
+export function formatTime12h(date: Date) {
+  let hour = date.getHours();
+  const minute = date.getMinutes().toString().padStart(2, "0");
+
+  const period =
+    hour >= 5 && hour <= 12
+      ? "صباحًا"
+      : hour >= 12 && hour < 17
+        ? "مساءً"
+        : "ليلًا";
+
+  let displayHour = hour % 12;
+  if (displayHour === 0) displayHour = 12;
+
+  return `${displayHour}:${minute} ${period}`;
+}
 
 export async function handleModifyAppointmentFlow(
   senderId: string,
@@ -51,20 +68,88 @@ export async function handleModifyAppointmentFlow(
       return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
     }
 
+    // After selecting appointment, ask what they want to change
+    const d = new Date(appointment.appointmentDate);
+    const dateText = `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+    const timeText = formatTime12h(d);
+
     updateContext(senderId, {
       modifyFlow: {
-        step: "WAITING_NEW_DATE",
+        step: "ASKING_WHAT_TO_CHANGE",
         appointmentId: appointment.id,
+        currentDate: appointment.appointmentDate,
       },
       appointments: undefined,
-      stage: "DATE",
-      // Ensure serviceName is set so the booking CONFIRM step shows the right service
+      stage: "SERVICE",
       serviceName: appointment.service.canonicalName,
     });
-
-    const message = "تمام. احكيلي التاريخ الجديد.";
+    const message = `تمام، موعدك الحالي لخدمة ${appointment.service.canonicalName} بتاريخ ${dateText} على الساعة ${timeText}. بدك تغيّر التاريخ، ولا الوقت، ولا الاثنين؟`;
     updateContext(senderId, { lastBotMessage: message });
-    return { handled: true, response: { ok: true, stage: "DATE", message } };
+    return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+  }
+
+  // =========================
+  // ASKING WHAT TO CHANGE
+  // =========================
+  if (context.modifyFlow?.step === "ASKING_WHAT_TO_CHANGE") {
+    const normalizedText = text.trim().toLowerCase();
+
+    // Check for "both" intent
+    if (normalizedText.includes("الاثنين") || normalizedText.includes("الاتنين") ||
+      normalizedText.includes("كلهم") || normalizedText.includes("التاريخ والوقت") || normalizedText.includes("الجهتين") ||
+      normalizedText.includes("الوقت والتاريخ")) {
+      updateContext(senderId, {
+        modifyFlow: {
+          step: "WAITING_NEW_DATE",
+          appointmentId: context.modifyFlow.appointmentId,
+          currentDate: context.modifyFlow.currentDate,
+          modifyBoth: true,
+        },
+        stage: "DATE",
+      });
+      const message = "تمام. احكيلي التاريخ الجديد.";
+      updateContext(senderId, { lastBotMessage: message });
+      return { handled: true, response: { ok: true, stage: "DATE", message } };
+    }
+
+    // Check for "date only" intent
+    if (normalizedText.includes("التاريخ") || normalizedText.includes("تاريخ")) {
+      updateContext(senderId, {
+        modifyFlow: {
+          step: "WAITING_NEW_DATE",
+          appointmentId: context.modifyFlow.appointmentId,
+          currentDate: context.modifyFlow.currentDate,
+          modifyDateOnly: true,
+        },
+        stage: "DATE",
+      });
+      const message = "تمام. احكيلي التاريخ الجديد.";
+      updateContext(senderId, { lastBotMessage: message });
+      return { handled: true, response: { ok: true, stage: "DATE", message } };
+    }
+
+    // Check for "time only" intent
+    if (normalizedText.includes("الوقت") || normalizedText.includes("وقت") ||
+      normalizedText.includes("الساعة") || normalizedText.includes("ساعة")) {
+      updateContext(senderId, {
+        modifyFlow: {
+          step: "WAITING_NEW_TIME",
+          appointmentId: context.modifyFlow.appointmentId,
+          currentDate: context.modifyFlow.currentDate,
+          modifyTimeOnly: true,
+          newDateOnly: new Date(context.modifyFlow.currentDate),
+        },
+        stage: "TIME",
+      });
+      const message = "تمام. احكيلي الساعة الجديدة.";
+      updateContext(senderId, { lastBotMessage: message });
+      return { handled: true, response: { ok: true, stage: "TIME", message } };
+    }
+
+    // If unclear, re-ask
+    const message = "مش واضح. بدك تغيّر التاريخ، ولا الوقت، ولا الاثنين؟";
+    updateContext(senderId, { lastBotMessage: message });
+    return { handled: true, response: { ok: true, stage: "SERVICE", message } };
   }
 
   // =========================
@@ -95,11 +180,56 @@ export async function handleModifyAppointmentFlow(
 
     const dateOnly = candidateThisYear;
 
+    // If user only wanted to modify date, skip time and confirm immediately
+    if (context.modifyFlow.modifyDateOnly) {
+      // Keep the original time from the current appointment
+      const originalDate = new Date(context.modifyFlow.currentDate || dateOnly);
+      const finalDate = new Date(dateOnly);
+      finalDate.setHours(originalDate.getHours(), originalDate.getMinutes(), 0, 0);
+
+      const localDateTime = finalDate.toISOString();
+
+      const patchRes = await fetch(
+        `${SERVICE_API_BASE_URL}/appointments/${context.modifyFlow.appointmentId}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${context.authToken}`,
+          },
+          body: JSON.stringify({ date: localDateTime }),
+        }
+      );
+
+      if (!patchRes.ok) {
+        const message = "صار في مشكلة بتعديل الموعد. جرب لاحقًا.";
+        updateContext(senderId, { lastBotMessage: message });
+        return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
+      }
+
+      updateContext(senderId, { modifyFlow: undefined, stage: "SERVICE" });
+
+      const dateText = `${finalDate
+        .getDate()
+        .toString()
+        .padStart(2, "0")}/${(finalDate.getMonth() + 1)
+          .toString()
+          .padStart(2, "0")}`;
+
+      const message = `تم تعديل الموعد بنجاح. الموعد الجديد بتاريخ ${dateText} على الساعة ${formatTime12h(finalDate)}.`;
+
+      updateContext(senderId, { lastBotMessage: message });
+      return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
+    }
+
+    // Otherwise, ask for time
     updateContext(senderId, {
       modifyFlow: {
         step: "WAITING_NEW_TIME",
         appointmentId: context.modifyFlow.appointmentId,
         newDateOnly: dateOnly,
+        modifyBoth: context.modifyFlow.modifyBoth,
+        currentDate: context.modifyFlow.currentDate,
       },
       stage: "TIME",
     });
@@ -113,32 +243,23 @@ export async function handleModifyAppointmentFlow(
   // WAITING NEW TIME
   // =========================
   if (context.modifyFlow?.step === "WAITING_NEW_TIME") {
-    const match = text.match(/(\d{1,2})(?::(\d{2}))?/);
+    const parsedTime = parseTimeFromText(text);
 
-    if (!match) {
+    if (!parsedTime) {
       const message = "مش واضحة الساعة. احكيلي الساعة مثل: 11:30";
       updateContext(senderId, { lastBotMessage: message });
       return { handled: true, response: { ok: true, stage: "TIME", message } };
     }
 
-    let hour = parseInt(match[1], 10);
-    const minute = match[2] ? parseInt(match[2], 10) : 0;
-
-    if (hour >= 1 && hour <= 7) hour += 12;
-
-    if (hour > 23 || minute > 59) {
-      const message = "الساعة غير صحيحة. جرب مرة ثانية.";
-      updateContext(senderId, { lastBotMessage: message });
-      return { handled: true, response: { ok: true, stage: "TIME", message } };
-    }
+    // Extract hour and minute from dbTime (HH:mm format in local time)
+    const [hourStr, minuteStr] = parsedTime.dbTime.split(":");
+    const hour = parseInt(hourStr, 10);
+    const minute = parseInt(minuteStr, 10);
 
     const finalDate = new Date(context.modifyFlow.newDateOnly);
     finalDate.setHours(hour, minute, 0, 0);
 
-    const pad = (n: number) => n.toString().padStart(2, "0");
-    const localDateTime = `${finalDate.getFullYear()}-${pad(finalDate.getMonth() + 1)}-${pad(
-      finalDate.getDate()
-    )}T${pad(finalDate.getHours())}:${pad(finalDate.getMinutes())}:00.000Z`;
+    const localDateTime = finalDate.toISOString();
 
     const patchRes = await fetch(
       `${SERVICE_API_BASE_URL}/appointments/${context.modifyFlow.appointmentId}`,
@@ -160,10 +281,25 @@ export async function handleModifyAppointmentFlow(
 
     updateContext(senderId, { modifyFlow: undefined, stage: "SERVICE" });
 
-    const periodText = hour >= 8 && hour <= 11 ? "صباحًا" : hour >= 12 ? "مساءً" : "";
-    const message = `تم تعديل الموعد بنجاح.
-الموعد الجديد بتاريخ ${finalDate.toLocaleDateString("ar-EG")}
-الساعة ${finalDate.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })} ${periodText}`;
+    // حدد الفترة لفظيًا
+    const periodText =
+      hour >= 5 && hour < 12 ? "صباحًا" :
+        hour >= 12 && hour < 17 ? "مساءً" :
+          "ليلًا";
+
+    // حوّل للـ 12 ساعة بدون AM/PM
+    let displayHour = hour % 12;
+    if (displayHour === 0) displayHour = 12;
+
+    const time = `${displayHour}:${minute}`;
+
+    // تاريخ بدون سنة
+    const date = finalDate.toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "2-digit",
+    });
+
+    const message = `تمام، عدّلنا موعدك بتاريخ ${date} على الساعة ${time} ${periodText}.`;
 
     updateContext(senderId, { lastBotMessage: message });
     return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
@@ -221,24 +357,24 @@ export async function startModifyAppointment(
 
   if (upcoming.length === 1) {
     const appointment = upcoming[0];
+    const d = new Date(appointment.appointmentDate);
+    const dateText = `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+    const timeText = formatTime12h(d);
 
     updateContext(senderId, {
       modifyFlow: {
-        step: "WAITING_NEW_DATE",
+        step: "ASKING_WHAT_TO_CHANGE",
         appointmentId: appointment.id,
+        currentDate: appointment.appointmentDate,
       },
-      stage: "DATE",
-      // Ensure serviceName is present for subsequent confirmation
+      stage: "SERVICE",
       serviceName: appointment.service.canonicalName,
     });
 
-    const message = `تمام. موعدك لخدمة "${appointment.service.canonicalName}" بتاريخ ${new Date(
-      appointment.appointmentDate
-    ).toLocaleDateString("ar-EG")}.\nاحكيلي التاريخ الجديد.`;
-
+    const message = `تمام، موعدك الحالي لخدمة ${appointment.service.canonicalName} بتاريخ ${dateText} على الساعة ${timeText}. بدك تغيّر التاريخ، ولا الوقت، ولا الاثنين؟`;
     updateContext(senderId, { lastBotMessage: message });
 
-    return { ok: true, stage: "DATE", message };
+    return { ok: true, stage: "SERVICE", message };
   }
 
   // أكثر من موعد
