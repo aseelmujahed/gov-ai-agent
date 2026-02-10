@@ -96,8 +96,29 @@ export class ServiceSelectionTool extends BookingTool {
       };
     }
 
-    if (text.trim().length < 4) {
-      const message = "تمام، أي خدمة بدك نحجزها؟";
+    // 🟢 Detect generic booking requests without service specification
+    // These phrases indicate booking intent but don't specify WHICH service
+    const textForGenericCheck = text
+      .trim()
+      .toLowerCase()
+      .replace(/[.,!?؟،]/g, "")
+      .replace(/[أإآ]/g, "ا");
+
+    const genericBookingOnlyPatterns = [
+      /^(بدي|بدك|عايز|عاوز)\s+(احجز|حجز)\s+(موعد)\s*$/,  // "بدي احجز موعد"
+      /^(بدي|بدك|عايز|عاوز)\s+(احجز|حجز)\s*$/,           // "بدي احجز"
+      /^(احجز|حجز)\s+(موعد)\s*$/,                        // "احجز موعد"
+      /^موعد\s*$/,                                        // "موعد"
+      /^(احجز|حجز)\s*$/,                                  // "احجز"
+    ];
+
+    const isGenericBookingOnly = genericBookingOnlyPatterns.some(pattern =>
+      pattern.test(textForGenericCheck)
+    );
+
+    // Also check if text is too short (less than 4 chars) OR is generic booking only
+    if (text.trim().length < 4 || isGenericBookingOnly) {
+      const message = "تمام، أي خدمة بدك تحجز؟";
       updateContext(sessionId, {
         lastBotMessage: message,
         afterIdentity: "BOOK_APPOINTMENT"
@@ -137,7 +158,10 @@ export class ServiceSelectionTool extends BookingTool {
     const [top, second] = semanticResults;
 
     // Check for ambiguous results
-    if (second && Math.abs(top.score - second.score) < 0.08) {
+    // Only suggest alternatives if:
+    // 1. Multiple results are very similar (within 0.05 threshold)
+    // 2. AND the top score is reasonably high (>= 0.5) to avoid suggesting on generic queries
+    if (second && Math.abs(top.score - second.score) < 0.05 && top.score >= 0.5) {
       const alternatives = semanticResults.slice(0, 3).map(s => s.canonicalName).join(" أو ");
       const message = `بدك تقصد ${alternatives}؟`;
       updateContext(sessionId, {
@@ -288,7 +312,7 @@ export class ServiceSelectionTool extends BookingTool {
           }
         }
 
-      const message = ` لحجز خدمة ${alt.canonicalName} احكيلي التاريخ (مثال : عشرة واحد) `;
+        const message = ` لحجز خدمة ${alt.canonicalName} احكيلي التاريخ (مثال : عشرة واحد) `;
 
         updateContext(sessionId, {
           serviceId: alt.serviceId,

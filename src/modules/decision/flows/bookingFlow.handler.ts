@@ -27,7 +27,7 @@ export async function handleBookingFlow(
         response: {
           ok: true,
           stage: "SERVICE",
-          message: "تمام، أي خدمة بدك نحجزها؟",
+          message: "تمام، أي خدمة بدك تحجز؟",
         },
       };
     }
