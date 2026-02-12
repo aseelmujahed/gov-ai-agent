@@ -218,6 +218,7 @@ export async function handleMaritalStatusFlow(
     const n = normalize(text);
     const hasMaritalKeyword = [
       "حالة اجتماعية",
+      "حالة إجتماعية",
       "زواج",
       "طلاق",
       "ارمل",
@@ -265,7 +266,7 @@ export async function handleMaritalStatusFlow(
       return await respond(
         senderId,
         "SERVICE",
-        "بدك تغيير حالة اجتماعية.\nهل (زواج)، (طلاق)، (أرمل) ولا (توثيق)؟"
+        "هل هي زواج، طلاق، أرمل، أم توثيق عقود زواج وطلاق؟"
       );
     }
 

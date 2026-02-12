@@ -38,6 +38,7 @@ export class ServiceSelectionTool extends BookingTool {
       t.includes("مولود") ||
 
       t.includes("حالة اجتماعيه") ||
+      t.includes("حالة إجتماعية") ||
       t.includes("زواج") ||
 
       t.includes("هوية") ||
@@ -67,18 +68,22 @@ export class ServiceSelectionTool extends BookingTool {
       .trim()
       .toLowerCase()
       .replace(/[أإآ]/g, "ا")
+      .replace(/ة/g, "ه")
       .replace(/[.,!?؟،]/g, "");
 
     const affirmativeOnlyPatterns = [
-      /^(تمام|اوكي|حسنًا|حسنا)?\s*(اه|نعم|أيوه|ايوه)?\s*(بدي|بدك)?\s*(احجز|حجز)?\s*(موعد)?\s*$/,
-      /^(تمام|اوكي|حسنًا|حسنا)?\s*(بدي|بدك)\s*(احجز|حجز)\s*(موعد)?\s*$/,
-      /^(تمام|اوكي|حسنًا|حسنا)?\s*(احجز|حجز)\s*(موعد)?\s*$/,
-      /^(تمام|اوكي|حسنًا|حسنا)?\s*(بدي|بدك)\s*(احجز|حجز)\s*(ل)?\s*خدم[هة]?\s*(تاني[هة]?|غيرها|اخرى)\s*$/,
-      /^خدم[هة]?\s*(تاني[هة]?|غيرها|اخرى)\s*$/,
-      /^(بدي|بدك)\s*(اشي|شي)\s*(تاني|غير)\s*$/,
+      /^(تمام|اوكي|حسنا)?\s*(اه|نعم|ايوه)?\s*(بدي|بدك)?\s*(احجز|حجز)?\s*(موعد)?\s*$/,
+      /^(تمام|اوكي|حسنا)?\s*(بدي|بدك)\s*(احجز|حجز)\s*(موعد)?\s*$/,
+      /^(تمام|اوكي|حسنا)?\s*(احجز|حجز)\s*(موعد)?\s*$/,
+      /^(تمام|اوكي|حسنا)?\s*(بدي|بدك)\s*(احجز|حجز)\s*(ل)?\s*(موعد|خدمه?)\s*(تانيه?|غيرها|اخرى)?\s*$/,
+      /^خدمه?\s*(تانيه?|غيرها|اخرى)\s*$/,
+      /^(بدي|بدك)\s*(شي|اشي)\s*(تاني|غير)\s*$/,
       /^شي\s*تاني\s*$/
     ];
-    const isAffirmativeOnly = affirmativeOnlyPatterns.some(pattern => pattern.test(normalizedText));
+
+    const isAffirmativeOnly = affirmativeOnlyPatterns.some(pattern =>
+      pattern.test(normalizedText)
+    );
 
     if (isAffirmativeOnly) {
       const message = "تمام. احكيلي أي خدمة بدك تحجز؟";

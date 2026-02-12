@@ -203,7 +203,7 @@ function containsAny(t: string, arr: string[]) {
 
 export function isNegativeForBooking(text: string) {
   const t = (text || "").toLowerCase().replace(/\s+/g, " ").trim();
-  const negators = ["لا بديش", "بديش", "ما بديش", "ما بدي", "مش بديش", "مش بدي", "لا", "ما", "مش", "مو", "موش"];
+  const negators = ["لا بديش", "بديش", "ما بديش", "ما بدي", "مش بديش", "مش بدي", "لا", "ما", "مش", "مو", "موش" ,"بدش"];
   const bookingKeywords = ["احجز", "حجز", "موعد", "حجز" /* duplicate okay */];
 
   if (containsAny(t, negators) && containsAny(t, bookingKeywords)) return true;
@@ -587,7 +587,41 @@ router.post("/next", async (req, res) => {
     ) {
       console.log("🛑 GLOBAL CANCEL TRIGGERED");
 
-      // 🧠 إذا ما في موعد مؤكد → إلغاء العملية فقط
+      // 🔍 Check if user is in an active booking flow (DATE, TIME, CONFIRM)
+      // If so, cancel the current booking session, not an existing appointment
+      if (context.stage === "DATE" || context.stage === "TIME" || context.stage === "CONFIRM") {
+        console.log("🔴 [CANCEL BOOKING SESSION] User is canceling in-progress booking", {
+          sessionId,
+          stage: context.stage,
+          serviceId: context.serviceId
+        });
+
+        // Clear the booking session
+        updateContext(senderId, {
+          intent: undefined,
+          stage: "SERVICE",
+          serviceId: undefined,
+          serviceName: undefined,
+          date: undefined,
+          time: undefined,
+          bookingPrompt: undefined,
+          afterIdentity: undefined,
+          serviceLocked: undefined
+        });
+
+        const message = "تمام. اذا بدك أي استفسار احكيلي";
+        updateContext(senderId, { lastBotMessage: message });
+        const audio = await textToSpeech(message);
+        return res.json({
+          ok: true,
+          sessionId,
+          stage: "SERVICE",
+          message,
+          audioBase64: audio.toString("base64")
+        });
+      }
+
+      // 🧠 Otherwise, cancel an existing scheduled appointment
       const cancelRes = await startCancelAppointment(senderId, context, SERVICE_API_BASE_URL);
       const audio = await textToSpeech(cancelRes.message);
       return res.json({
@@ -696,17 +730,46 @@ router.post("/next", async (req, res) => {
     try {
       // 🟠 MODIFY INTENT OVERRIDE (BEFORE PARSING LOCK)
       // Detect explicit modify keywords and override any previous intent
+      // BUT: Don't trigger if we're actively in a booking flow or service flow
       if (context.stage === "SERVICE" && context.authToken) {
-        const modifyKeywords = ["اعدل", "عدل", "تعديل", "تغيير", "احرف", "بدي اعدل", "بدي أعدل", "أبدي اعدل"];
-        if (modifyKeywords.some(keyword => text.toLowerCase().includes(keyword))) {
-          console.log("🟠 [MODIFY OVERRIDE] Modify keywords detected, setting MODIFY_APPOINTMENT intent", {
+        // Skip modify override if we're in active service selection OR active service flow
+        const isActiveBookingFlow =
+          (!context.serviceId &&
+            (context.afterIdentity === "BOOK_APPOINTMENT" || context.intent === "BOOK_APPOINTMENT")) ||
+          // Also skip if we're in an active service flow step
+          context.maritalStep ||
+          context.identityIssuanceStep ||
+          context.passportIssuanceStep ||
+          context.birthStep ||
+          context.deathStep ||
+          context.certificateStep ||
+          context.restoreCitizenshipStep ||
+          context.drivingLicenseStep ||
+          context.pendingQuestion;
+
+        if (!isActiveBookingFlow) {
+          const modifyKeywords = ["اعدل", "عدل", "تعديل", "تغيير", "احرف", "بدي اعدل", "بدي أعدل", "أبدي اعدل"];
+          if (modifyKeywords.some(keyword => text.toLowerCase().includes(keyword))) {
+            console.log("🟠 [MODIFY OVERRIDE] Modify keywords detected, setting MODIFY_APPOINTMENT intent", {
+              sessionId,
+              text
+            });
+            updateContext(senderId, {
+              intent: "MODIFY_APPOINTMENT",
+            });
+            context = getContext(senderId);
+          }
+        } else {
+          console.log("🟢 [MODIFY SKIP] Skipping modify override - active booking/service flow", {
             sessionId,
-            text
+            text,
+            afterIdentity: context.afterIdentity,
+            serviceId: context.serviceId,
+            maritalStep: context.maritalStep,
+            identityIssuanceStep: context.identityIssuanceStep,
+            passportIssuanceStep: context.passportIssuanceStep,
+            birthStep: context.birthStep
           });
-          updateContext(senderId, {
-            intent: "MODIFY_APPOINTMENT",
-          });
-          context = getContext(senderId);
         }
       }
 

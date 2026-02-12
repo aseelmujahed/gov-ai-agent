@@ -21,6 +21,7 @@ export class MaritalStatusTool extends BookingTool {
     // 🔑 marital keywords (مثل identityKeywords)
     const maritalKeywords = [
       "حالة اجتماعية",
+      "حالة إجتماعية",
       "زواج",
       "طلاق",
       "ارمل",

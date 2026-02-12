@@ -156,7 +156,7 @@ export async function handleBookingFlow(
       return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
     }
     // ✅ Shortcut: Marital status
-    if (t.includes("حالة اجتماعية") || t.includes("زواج") || t.includes("أرمل") || t.includes("ارمل")) {
+    if (t.includes("حالة اجتماعية") || t.includes("حالة إجتماعية") || t.includes("زواج") || t.includes("أرمل") || t.includes("ارمل")) {
       updateContext(senderId, {
         stage: "SERVICE",
         maritalStep: "ASK_TYPE",
