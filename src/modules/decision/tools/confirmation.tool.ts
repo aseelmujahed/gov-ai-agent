@@ -15,7 +15,7 @@ export class ConfirmationTool extends BookingTool {
         const confirmation = parseConfirmation(text);
 
         if (!confirmation) {
-            const message = "عذراً، ما فهمت. بدك أؤكد الحجز ولا لا؟ (نعم/لا)";
+            const message = "عذراً، ما فهمت. بدك أؤكد الحجز ولا لا؟";
             updateContext(sessionId, { lastBotMessage: message });
             const audio = await textToSpeech(message);
             return {

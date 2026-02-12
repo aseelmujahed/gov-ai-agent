@@ -1,6 +1,7 @@
 import { updateContext, type ConversationContext } from "../conversation.state";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { ModifyTool, type ModifyToolResult } from "../agent/modify.agent";
+import { parseDateFromText } from "../date.parser";
 
 export class ModifyDateParsingTool extends ModifyTool {
   name = "ModifyDateParsingTool";
@@ -10,10 +11,10 @@ export class ModifyDateParsingTool extends ModifyTool {
   }
 
   async execute(context: ConversationContext, text: string, sessionId: string): Promise<ModifyToolResult> {
-    const match = text.match(/(\d{1,2})[\/\- ](\d{1,2})/);
+    const parsedDate = parseDateFromText(text);
 
-    if (!match) {
-      const message = "مش واضح التاريخ. احكيلي اليوم والشهر، مثلاً: 28/12";
+    if (!parsedDate) {
+      const message = "مش واضح التاريخ. احكيلي اليوم والشهر، مثلاً: 31 واحد";
       updateContext(sessionId, { lastBotMessage: message });
       const audio = await textToSpeech(message);
       return {
@@ -26,16 +27,17 @@ export class ModifyDateParsingTool extends ModifyTool {
       };
     }
 
-    const day = parseInt(match[1], 10);
-    const month = parseInt(match[2], 10) - 1;
+    // parsedDate.date is in ISO format "yyyy-mm-dd"
+    // Convert to Date object
+    const [year, month, day] = parsedDate.date.split("-").map(Number);
+    const dateOnly = new Date(year, month - 1, day);
 
+    // Validate that the date is not in the past
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const candidateThisYear = new Date(now.getFullYear(), month, day);
 
-    // If the candidate date is in the past (relative to today), reject and ask for a new date
-    if (candidateThisYear < today) {
-      const message = "التاريخ اللي عطيتَه قديم. احكيلي تاريخ جديد: اليوم والشهر، مثلاً: 28/12";
+    if (dateOnly < today) {
+      const message = "التاريخ اللي عطيتَه قديم. احكيلي تاريخ جديد: اليوم والشهر، مثلاً: 31 واحد";
       updateContext(sessionId, { lastBotMessage: message });
       const audio = await textToSpeech(message);
       return {
@@ -47,8 +49,6 @@ export class ModifyDateParsingTool extends ModifyTool {
         }
       };
     }
-
-    const dateOnly = candidateThisYear;
 
     updateContext(sessionId, {
       modifyFlow: {

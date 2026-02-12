@@ -11,14 +11,6 @@ function normalizeArabic(text: string) {
     .replace(/\s+/g, " ");
 }
 
-/**
- * يحاول يطلع رقم من:
- * - digits: "5", "٠٥"
- * - كلمات: "خمسة", "خمسه", "واحد", "اثنين", ...
- * - عبارات: "رقم خمسة", "الخامس", "الموعد الخامس"
- *
- * يرجّع number أو null
- */
 export function parseArabicListNumber(raw: string): number | null {
   const t = normalizeArabic(raw);
 
@@ -67,6 +59,8 @@ export function parseArabicListNumber(raw: string): number | null {
     "اتنان": 2,
     "اثنينن": 2, // احتياط
     "ثنين": 2,
+    "الثاني": 2,
+    "تنين": 2,
 
     "ثلاثه": 3,
     "ثلاثة": 3,

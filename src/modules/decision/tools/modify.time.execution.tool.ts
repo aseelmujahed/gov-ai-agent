@@ -15,7 +15,7 @@ export class ModifyTimeAndExecuteTool extends ModifyTool {
     const parsedTime = parseTimeFromText(text);
 
     if (!parsedTime) {
-      const message = "مش واضحة الساعة. احكيلي الساعة مثل: 11:30";
+      const message = "مش واضحة الساعة. احكيلي الساعة مثل: 11:30 أو العاشرة ونص";
       updateContext(sessionId, { lastBotMessage: message });
       const audio = await textToSpeech(message);
       return {

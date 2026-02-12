@@ -4,7 +4,6 @@ import { startModifyAppointment } from "./modifyAppointment.flow";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
 
 async function readApiError(res: Response): Promise<{ message?: string; code?: string; field?: string }> {
-  // جرّب JSON
   try {
     const data: any = await res.clone().json();
     return {
@@ -12,13 +11,12 @@ async function readApiError(res: Response): Promise<{ message?: string; code?: s
       code: typeof data?.code === "string" ? data.code : undefined,
       field: typeof data?.field === "string" ? data.field : undefined,
     };
-  } catch {}
+  } catch { }
 
-  // fallback نص
   try {
     const t = await res.clone().text();
     return { message: t?.slice(0, 200) };
-  } catch {}
+  } catch { }
 
   return {};
 }
@@ -89,7 +87,7 @@ export async function handleIdentityFlow(senderId: string, text: string, context
   if (!context.nationalId) {
     const nationalId = text.replace(/\D/g, "");
     if (nationalId.length < 8) {
-      const message = "رقم الهوية غير صحيح";
+      const message = "رقم الهوية غير صحيح حاول مره أخرى";
       updateContext(senderId, { lastBotMessage: message });
       return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
     }
@@ -121,13 +119,13 @@ export async function handleIdentityFlow(senderId: string, text: string, context
       const message = "إحكيلي اسمك الكامل.";
       updateContext(senderId, { lastBotMessage: message });
       return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
-   } else if (!loginResponse.ok) {
-  const { message: apiMsg, code: apiCode } = await readApiError(loginResponse);
-  const message = mapAuthErrorToArabic(loginResponse.status, apiMsg, apiCode);
+    } else if (!loginResponse.ok) {
+      const { message: apiMsg, code: apiCode } = await readApiError(loginResponse);
+      const message = mapAuthErrorToArabic(loginResponse.status, apiMsg, apiCode);
 
-  updateContext(senderId, { lastBotMessage: message });
-  return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
-} else {
+      updateContext(senderId, { lastBotMessage: message });
+      return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
+    } else {
       // Login successful, proceed to OTP
       updateContext(senderId, { isSignup: false });
       const message = "بعتلك رمز تحقق برساله،إحكيلي الرمز";
@@ -138,7 +136,13 @@ export async function handleIdentityFlow(senderId: string, text: string, context
 
   // fullName for signup
   if (context.nationalId && context.phoneNumber && context.isSignup && !context.fullName) {
-    const fullName = text.trim();
+    function normalizeFullName(input: string): string {
+      return input
+        .replace(/[.,،؛!؟:]/g, " ")     // شيل كل علامات الترقيم وحولها لمسافة
+        .replace(/\s+/g, " ")           // دمج المسافات المتكررة
+        .trim();
+    }
+    const fullName = normalizeFullName(text);
     if (!fullName) {
       const message = "إحكيلي اسمك الكامل.";
       updateContext(senderId, { lastBotMessage: message });
@@ -152,13 +156,13 @@ export async function handleIdentityFlow(senderId: string, text: string, context
       body: JSON.stringify({ nationalId: context.nationalId, phoneNumber: context.phoneNumber, fullName }),
     });
 
-     if (!signupResponse.ok) {
-  const { message: apiMsg, code: apiCode } = await readApiError(signupResponse);
-  const message = mapAuthErrorToArabic(signupResponse.status, apiMsg, apiCode);
+    if (!signupResponse.ok) {
+      const { message: apiMsg, code: apiCode } = await readApiError(signupResponse);
+      const message = mapAuthErrorToArabic(signupResponse.status, apiMsg, apiCode);
 
-  updateContext(senderId, { lastBotMessage: message });
-  return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
-}
+      updateContext(senderId, { lastBotMessage: message });
+      return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
+    }
 
 
     updateContext(senderId, { fullName });
@@ -176,13 +180,13 @@ export async function handleIdentityFlow(senderId: string, text: string, context
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ phoneNumber: context.phoneNumber, otp }),
     });
-   
+
     if (!resOtp.ok) {
-  const { message: apiMsg, code: apiCode } = await readApiError(resOtp);
-  const message = mapAuthErrorToArabic(resOtp.status, apiMsg, apiCode);
-  updateContext(senderId, { lastBotMessage: message });
-  return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
-}
+      const { message: apiMsg, code: apiCode } = await readApiError(resOtp);
+      const message = mapAuthErrorToArabic(resOtp.status, apiMsg, apiCode);
+      updateContext(senderId, { lastBotMessage: message });
+      return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
+    }
 
     const data = await resOtp.json();
 
@@ -225,8 +229,8 @@ export async function handleIdentityFlow(senderId: string, text: string, context
           afterIdentity: undefined,
         });
 
-      const message = `لحجز خدمة ${fresh.serviceName} احكيلي التاريخ (مثال : عشرة واحد) ` ;
-      updateContext(senderId, { lastBotMessage: message });
+        const message = `لحجز خدمة ${fresh.serviceName} احكيلي التاريخ (مثال : عشرة واحد) `;
+        updateContext(senderId, { lastBotMessage: message });
 
         return {
           handled: true,

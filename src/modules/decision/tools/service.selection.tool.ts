@@ -66,17 +66,18 @@ export class ServiceSelectionTool extends BookingTool {
     const normalizedText = text
       .trim()
       .toLowerCase()
+      .replace(/[أإآ]/g, "ا")
       .replace(/[.,!?؟،]/g, "");
+
     const affirmativeOnlyPatterns = [
-      /^(اه|نعم|أيوه|ايوه)\s*(بدي|بدك)?\s*(احجز|حجز|موعد)?\s*$/,
-      /^(بدي|بدك)\s*(احجز|حجز|موعد)\s*$/,
-      /^(احجز|حجز)\s*(موعد)?\s*$/,
-      /^(بدي|بدك)?\s*(احجز|حجز)?\s*(ل)?خدم[هة]?\s*(تاني[هة]|غيرها|اخرى)\s*$/,
-      /^خدم[هة]?\s*(تاني[هة]|غيرها|اخرى)\s*$/,
+      /^(تمام|اوكي|حسنًا|حسنا)?\s*(اه|نعم|أيوه|ايوه)?\s*(بدي|بدك)?\s*(احجز|حجز)?\s*(موعد)?\s*$/,
+      /^(تمام|اوكي|حسنًا|حسنا)?\s*(بدي|بدك)\s*(احجز|حجز)\s*(موعد)?\s*$/,
+      /^(تمام|اوكي|حسنًا|حسنا)?\s*(احجز|حجز)\s*(موعد)?\s*$/,
+      /^(تمام|اوكي|حسنًا|حسنا)?\s*(بدي|بدك)\s*(احجز|حجز)\s*(ل)?\s*خدم[هة]?\s*(تاني[هة]?|غيرها|اخرى)\s*$/,
+      /^خدم[هة]?\s*(تاني[هة]?|غيرها|اخرى)\s*$/,
       /^(بدي|بدك)\s*(اشي|شي)\s*(تاني|غير)\s*$/,
       /^شي\s*تاني\s*$/
     ];
-
     const isAffirmativeOnly = affirmativeOnlyPatterns.some(pattern => pattern.test(normalizedText));
 
     if (isAffirmativeOnly) {
@@ -117,7 +118,7 @@ export class ServiceSelectionTool extends BookingTool {
     );
 
     // Also check if text is too short (less than 4 chars) OR is generic booking only
-    if (text.trim().length < 4 || isGenericBookingOnly) {
+    if (isGenericBookingOnly) {
       const message = "تمام، أي خدمة بدك تحجز؟";
       updateContext(sessionId, {
         lastBotMessage: message,

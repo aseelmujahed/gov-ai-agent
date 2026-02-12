@@ -1,6 +1,7 @@
 import { updateContext } from "../conversation.state";
 import { parseArabicListNumber } from "../numberWord.parser";
 import { parseTimeFromText } from "../time.parser";
+import { parseDateFromText } from "../date.parser";
 
 type UpcomingAppointment = {
   id: string;
@@ -12,11 +13,13 @@ export function formatTime12h(date: Date) {
   const minute = date.getMinutes().toString().padStart(2, "0");
 
   const period =
-    hour >= 5 && hour <= 12
+    hour >= 8 && hour < 12
       ? "صباحًا"
-      : hour >= 12 && hour < 17
-        ? "مساءً"
-        : "ليلًا";
+      : hour === 12
+        ? "ظهرًا"
+        : hour > 12 && hour < 18
+          ? "مساءً"
+          : "ليلًا";
 
   let displayHour = hour % 12;
   if (displayHour === 0) displayHour = 12;
@@ -156,29 +159,28 @@ export async function handleModifyAppointmentFlow(
   // WAITING NEW DATE
   // =========================
   if (context.modifyFlow?.step === "WAITING_NEW_DATE") {
-    const match = text.match(/(\d{1,2})[\/\- ](\d{1,2})/);
+    const parsedDate = parseDateFromText(text);
 
-    if (!match) {
-      const message = "مش واضح التاريخ. احكيلي اليوم والشهر، مثلاً: 28/12";
+    if (!parsedDate) {
+      const message = "مش واضح التاريخ. احكيلي اليوم والشهر، مثلاً: 31 واحد";
       updateContext(senderId, { lastBotMessage: message });
       return { handled: true, response: { ok: true, stage: "DATE", message } };
     }
 
-    const day = parseInt(match[1], 10);
-    const month = parseInt(match[2], 10) - 1;
+    // parsedDate.date is in ISO format "yyyy-mm-dd"
+    // Convert to Date object
+    const [year, month, day] = parsedDate.date.split("-").map(Number);
+    const dateOnly = new Date(year, month - 1, day);
 
+    // Validate that the date is not in the past
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const candidateThisYear = new Date(now.getFullYear(), month, day);
 
-    // If the candidate date is in the past (relative to today), reject and ask for a new date
-    if (candidateThisYear < today) {
-      const message = "التاريخ اللي عطيتَه قديم. احكيلي تاريخ جديد: اليوم والشهر، مثلاً: 28/12";
+    if (dateOnly < today) {
+      const message = "التاريخ اللي عطيتَه قديم. احكيلي تاريخ جديد: اليوم والشهر، مثلاً: 31 واحد";
       updateContext(senderId, { lastBotMessage: message });
       return { handled: true, response: { ok: true, stage: "DATE", message } };
     }
-
-    const dateOnly = candidateThisYear;
 
     // If user only wanted to modify date, skip time and confirm immediately
     if (context.modifyFlow.modifyDateOnly) {
@@ -283,9 +285,13 @@ export async function handleModifyAppointmentFlow(
 
     // حدد الفترة لفظيًا
     const periodText =
-      hour >= 5 && hour < 12 ? "صباحًا" :
-        hour >= 12 && hour < 17 ? "مساءً" :
-          "ليلًا";
+    hour >= 8 && hour < 12
+      ? "صباحًا"
+      : hour === 12
+        ? "ظهرًا"
+        : hour > 12 && hour < 18
+          ? "مساءً"
+          : "ليلًا";
 
     // حوّل للـ 12 ساعة بدون AM/PM
     let displayHour = hour % 12;
