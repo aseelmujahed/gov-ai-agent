@@ -49,6 +49,7 @@ familyName String @map("family_name")
   reminderViaEmail  Boolean  @default(false) @map("reminder_via_email")
 
   preferredLanguage String   @default("ar") @map("preferred_language")
+
   createdAt         DateTime @default(now()) @map("created_at")
   updatedAt         DateTime @default(now()) @map("updated_at")
 
@@ -199,6 +200,8 @@ model VoiceSession {
   sessionStatus String   @default("ACTIVE") @map("session_status")
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
+  voiceOutputMode String @default("earpiece") @map("voice_output_mode")
+
 
   @@map("voice_sessions")
 }

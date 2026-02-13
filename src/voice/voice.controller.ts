@@ -2,6 +2,7 @@
 import { Request, Response } from "express";
 import { convertToPcm } from "./audioConverter";
 import { textToSpeech } from "./textToSpeech";
+import { prisma } from "../db/prisma";
 
 const REGION = process.env.AZURE_SPEECH_REGION!;
 const AZURE_KEY = process.env.AZURE_SPEECH_KEY!;
@@ -56,6 +57,21 @@ export async function handleSpeechToText(req: Request, res: Response) {
                 error: "sessionId is required",
             });
         }
+let voiceOutputMode: "speaker" | "earpiece" = "earpiece";
+
+try {
+  const session = await prisma.voiceSession.findUnique({
+    where: { id: sessionId },
+    select: { voiceOutputMode: true },
+  });
+
+  if (session?.voiceOutputMode) {
+    voiceOutputMode = session.voiceOutputMode as "speaker" | "earpiece";
+  }
+} catch {
+  console.warn("⚠️ Failed to fetch session voice mode");
+}
+
         console.log("🎙️ VOICE STT → DECISION", {
             sessionId,
             text,
@@ -94,6 +110,8 @@ export async function handleSpeechToText(req: Request, res: Response) {
             stage: decisionResult.stage,
             message: decisionResult.message,
             audioBase64: audioBuffer.toString("base64"),
+              voiceOutputMode, // 🔵 مهم للفرونت
+
         });
 
     } catch (err) {
@@ -101,3 +119,46 @@ export async function handleSpeechToText(req: Request, res: Response) {
         return res.status(500).json({ error: "Speech recognition failed" });
     }
 }
+   export async function updateVoiceMode(req: Request, res: Response) {
+  try {
+    const { sessionId, mode } = req.body;
+
+    if (!sessionId) {
+      return res.status(400).json({ error: "sessionId is required" });
+    }
+
+    if (!["speaker", "earpiece"].includes(mode)) {
+      return res.status(400).json({
+        error: "mode must be 'speaker' or 'earpiece'",
+      });
+    }
+
+    const session = await prisma.voiceSession.upsert({
+      where: { id: sessionId },
+      update: { voiceOutputMode: mode },
+      create: {
+        id: sessionId,
+        sessionStatus: "ACTIVE",
+        voiceOutputMode: mode,
+      },
+      select: {
+        id: true,
+        voiceOutputMode: true,
+      },
+    });
+
+    return res.json({
+      ok: true,
+      voiceOutputMode: session.voiceOutputMode,
+    });
+
+  } catch (err) {
+    console.error("❌ Failed to update voice mode:", err);
+    return res.status(500).json({
+      error: "Failed to update voice mode",
+    });
+  }
+}
+
+
+
