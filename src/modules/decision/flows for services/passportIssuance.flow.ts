@@ -161,6 +161,18 @@ export async function handlePassportIssuanceFlow(
   ) {
     return { handled: false as const };
   }
+
+  // 🚫 إذا النص يدل على تغيير عنوان/مكان السكن → هذا مش جواز سفر
+  if (
+    t.includes("مكان السكن") ||
+    t.includes("مكان سكن") ||
+    t.includes("السكن") && (t.includes("تغيير") || t.includes("تعديل")) ||
+    t.includes("عنوان") && (t.includes("تغيير") || t.includes("تعديل")) ||
+    t.includes("تغيير مكان") ||
+    t.includes("تغيير عنوان")
+  ) {
+    return { handled: false as const };
+  }
   const reason = detectPassportIssuanceReason(text);
   // 🔴 HARD FALLBACK: explicit renew wording
   const isExplicitRenew =

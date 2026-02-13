@@ -5,6 +5,32 @@ import { AzureEmbeddingProvider } from "../../semantic/azureEmbeddingProvider";
 import { semanticSearchServices } from "../../semantic/semanticSearch";
 import { FetchServiceInfoTool } from "./fetch.service.info.tool";
 
+function extractServiceQuery(text: string): string {
+    const normalized = text.trim();
+
+    // Remove common inquiry prefixes that dilute semantic meaning
+    const prefixPatterns = [
+        /^بدي\s+(أعرف|اعرف)\s+(المستندات|الأوراق|الوثائق)\s+(المطلوبة|اللازمة)\s+(ل|لـ)\s*/i,
+        /^شو\s+(المستندات|الأوراق|الوثائق)\s+(المطلوبة|اللازمة)\s+(ل|لـ)\s*/i,
+        /^(المستندات|الأوراق|الوثائق)\s+(المطلوبة|اللازمة)\s+(ل|لـ)\s*/i,
+        /^بدي\s+(أعرف|اعرف)\s+(السعر|الرسوم|التكلفة)\s+(ل|لـ)\s*/i,
+        /^شو\s+(السعر|الرسوم|التكلفة)\s+(ل|لـ)\s*/i,
+        /^(كم|قديش)\s+(سعر|رسوم|تكلفة)\s*/i,
+    ];
+
+    let cleaned = normalized;
+    for (const pattern of prefixPatterns) {
+        cleaned = cleaned.replace(pattern, '');
+    }
+
+    // If we removed too much (less than 3 chars), return original
+    if (cleaned.trim().length < 3) {
+        return normalized;
+    }
+
+    return cleaned.trim();
+}
+
 function inferInquiryType(text: string): "PRICE" | "DOCUMENTS" | null {
     const normalized = text.replace(/\s+/g, " ").trim();
 
@@ -44,26 +70,26 @@ export class InquiryServiceSelectionTool extends InquiryTool {
     //         context.inquiryMode !== "WAITING_FOR_TYPE" && !context.deathStep // 🔥 امنعيه إذا فلو وفاة شغّال 
     //     );
     // }
-     canHandle(context: ConversationContext, text: string): boolean {
-    if (context.birthStep) return false;
+    canHandle(context: ConversationContext, text: string): boolean {
+        if (context.birthStep) return false;
 
-    const normalized = text.replace(/\s+/g, " ").trim();
+        const normalized = text.replace(/\s+/g, " ").trim();
 
-    const isBirthRelated =
-      normalized.includes("تسجيل مولود") ||
-      (normalized.includes("تسجيل") && normalized.includes("مولود")) ||
-      normalized.includes("مولود");
+        const isBirthRelated =
+            normalized.includes("تسجيل مولود") ||
+            (normalized.includes("تسجيل") && normalized.includes("مولود")) ||
+            normalized.includes("مولود");
 
-    if (isBirthRelated) return false; // 🚫 ممنوع تختاري خدمة هون
+        if (isBirthRelated) return false; // 🚫 ممنوع تختاري خدمة هون
 
-    return (
-      context.stage === "SERVICE" &&
-      !context.serviceId &&
-      !!context.inquiryType &&
-      context.inquiryMode !== "WAITING_FOR_TYPE" &&
-      !context.deathStep
-    );
-  }
+        return (
+            context.stage === "SERVICE" &&
+            !context.serviceId &&
+            !!context.inquiryType &&
+            context.inquiryMode !== "WAITING_FOR_TYPE" &&
+            !context.deathStep
+        );
+    }
     async execute(
         context: ConversationContext,
         text: string,
@@ -87,8 +113,11 @@ export class InquiryServiceSelectionTool extends InquiryTool {
 
         const provider = new AzureEmbeddingProvider();
 
+        // Extract core service query from inquiry context
+        const serviceQuery = extractServiceQuery(text);
+
         const results = await semanticSearchServices({
-            query: text,
+            query: serviceQuery,
             provider,
             topK: 5,
         });
