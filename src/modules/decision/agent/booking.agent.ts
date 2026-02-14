@@ -110,6 +110,9 @@ export class BookingAgent {
         }
         return "CONFIRM_BOOKING";
 
+      case "CONFIRM_MODIFY_WHAT":
+        return "CONFIRM_BOOKING";
+
       default:
         return "RESPOND_MESSAGE";
     }

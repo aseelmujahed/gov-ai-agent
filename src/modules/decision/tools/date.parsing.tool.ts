@@ -5,6 +5,7 @@ import { BookingTool, type ToolResult } from "../agent/booking.agent";
 
 export class DateParsingTool extends BookingTool {
   name = "DateParsingTool";
+  isSpecialFlow = false;
 
   canHandle(context: ConversationContext, text: string): boolean {
     return context.stage === "DATE";
@@ -27,6 +28,47 @@ export class DateParsingTool extends BookingTool {
     }
 
     // Update context with parsed date
+    const isModifyingDateOnly = context.confirmModifyingDateOnly;
+
+    if (isModifyingDateOnly) {
+      // User only wanted to change the date, skip TIME and go to CONFIRM
+      // Build confirmation message with service, date, and preserved time
+      const serviceName = context.serviceName;
+      const time = context.time || ""; // Preserved time
+
+      // Format time for display (convert from 24h to 12h with period)
+      let spokenTime = "";
+      if (time) {
+        const [hours, minutes] = time.split(':').map(Number);
+        const isPM = hours >= 12;
+        const displayHours = hours > 12 ? hours - 12 : (hours === 0 ? 12 : hours);
+        const displayMinutes = minutes.toString().padStart(2, '0');
+        spokenTime = isPM
+          ? `${displayHours}:${displayMinutes} مساءً`
+          : `${displayHours}:${displayMinutes} صباحًا`;
+      }
+
+      const message = `الحجز لخدمة ${serviceName}. بتاريخ ${parsedDate.date}، الساعة ${spokenTime}. هل أؤكد الحجز؟`;
+
+      updateContext(sessionId, {
+        date: parsedDate.date,
+        stage: "CONFIRM",
+        confirmModifyingDateOnly: false, // Reset flag
+        lastBotMessage: message
+      });
+
+      const audio = await textToSpeech(message);
+      return {
+        success: true,
+        response: {
+          message,
+          stage: "CONFIRM",
+          audioBase64: audio.toString("base64")
+        }
+      };
+    }
+
+    // Normal flow: go to TIME stage
     updateContext(sessionId, {
       date: parsedDate.date,
       stage: "TIME",

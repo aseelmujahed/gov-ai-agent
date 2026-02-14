@@ -1,17 +1,100 @@
 import { updateContext, type ConversationContext } from "../conversation.state";
-import { parseConfirmation } from "../confirm.parser";
+import { parseConfirmation, parseModificationTarget } from "../confirm.parser";
 import { createAppointment } from "../appointments.client";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { BookingTool, type ToolResult } from "../agent/booking.agent";
 
 export class ConfirmationTool extends BookingTool {
     name = "ConfirmationTool";
+    isSpecialFlow = false;
 
     canHandle(context: ConversationContext, text: string): boolean {
-        return context.stage === "CONFIRM";
+        return context.stage === "CONFIRM" || context.stage === "CONFIRM_MODIFY_WHAT";
     }
 
     async execute(context: ConversationContext, text: string, sessionId: string): Promise<ToolResult> {
+        // ===== Handle CONFIRM_MODIFY_WHAT stage =====
+        if (context.stage === "CONFIRM_MODIFY_WHAT") {
+            const target = parseModificationTarget(text);
+
+            if (!target) {
+                // User's response is unclear, repeat the question
+                const message = "عذراً، ما فهمت. بدك تغير التاريخ، الوقت، ولا الاثنين؟";
+                updateContext(sessionId, { lastBotMessage: message });
+                const audio = await textToSpeech(message);
+                return {
+                    success: true,
+                    response: {
+                        message,
+                        stage: "CONFIRM_MODIFY_WHAT",
+                        audioBase64: audio.toString("base64")
+                    }
+                };
+            }
+
+            // Handle based on what user wants to modify
+            if (target === "DATE") {
+                // Reset only date, keep time
+                updateContext(sessionId, {
+                    stage: "DATE",
+                    date: undefined,
+                    confirmModifyingDateOnly: true, // ✅ Track that we're only modifying date
+                    confirmModifyingTimeOnly: false,
+                    lastBotMessage: "تمام، شو التاريخ الجديد؟"
+                });
+                const message = "تمام، شو التاريخ الجديد؟";
+                const audio = await textToSpeech(message);
+                return {
+                    success: true,
+                    response: {
+                        message,
+                        stage: "DATE",
+                        audioBase64: audio.toString("base64")
+                    }
+                };
+            } else if (target === "TIME") {
+                // Reset only time, keep date
+                updateContext(sessionId, {
+                    stage: "TIME",
+                    time: undefined,
+                    confirmModifyingTimeOnly: true, // ✅ Track that we're only modifying time
+                    confirmModifyingDateOnly: false,
+                    lastBotMessage: "تمام، شو الوقت الجديد؟"
+                });
+                const message = "تمام، شو الوقت الجديد؟";
+                const audio = await textToSpeech(message);
+                return {
+                    success: true,
+                    response: {
+                        message,
+                        stage: "TIME",
+                        audioBase64: audio.toString("base64")
+                    }
+                };
+            } else {
+                // target === "BOTH" - Reset both date and time
+                updateContext(sessionId, {
+                    stage: "DATE",
+                    date: undefined,
+                    time: undefined,
+                    confirmModifyingDateOnly: false,
+                    confirmModifyingTimeOnly: false,
+                    lastBotMessage: "تمام، شو التاريخ الجديد؟"
+                });
+                const message = "تمام، شو التاريخ الجديد؟";
+                const audio = await textToSpeech(message);
+                return {
+                    success: true,
+                    response: {
+                        message,
+                        stage: "DATE",
+                        audioBase64: audio.toString("base64")
+                    }
+                };
+            }
+        }
+
+        // ===== Handle CONFIRM stage =====
         const confirmation = parseConfirmation(text);
 
         if (!confirmation) {
@@ -28,7 +111,94 @@ export class ConfirmationTool extends BookingTool {
             };
         }
 
-        if (!confirmation || confirmation === "NO") {
+        // ===== Handle MODIFY intent =====
+
+        // If user ALREADY specified what they want to modify, skip clarification
+        if (confirmation === "MODIFY_DATE") {
+            // Directly reset date and go to DATE stage
+            updateContext(sessionId, {
+                stage: "DATE",
+                date: undefined,
+                confirmModifyingDateOnly: true, // ✅ Track that we're only modifying date
+                confirmModifyingTimeOnly: false,
+                lastBotMessage: "تمام، شو التاريخ الجديد؟"
+            });
+            const message = "تمام، شو التاريخ الجديد؟";
+            const audio = await textToSpeech(message);
+            return {
+                success: true,
+                response: {
+                    message,
+                    stage: "DATE",
+                    audioBase64: audio.toString("base64")
+                }
+            };
+        }
+
+        if (confirmation === "MODIFY_TIME") {
+            // Directly reset time and go to TIME stage
+            updateContext(sessionId, {
+                stage: "TIME",
+                time: undefined,
+                confirmModifyingTimeOnly: true, // ✅ Track that we're only modifying time
+                confirmModifyingDateOnly: false,
+                lastBotMessage: "تمام، شو الوقت الجديد؟"
+            });
+            const message = "تمام، شو الوقت الجديد؟";
+            const audio = await textToSpeech(message);
+            return {
+                success: true,
+                response: {
+                    message,
+                    stage: "TIME",
+                    audioBase64: audio.toString("base64")
+                }
+            };
+        }
+
+        if (confirmation === "MODIFY_BOTH") {
+            // Directly reset both and go to DATE stage
+            updateContext(sessionId, {
+                stage: "DATE",
+                date: undefined,
+                time: undefined,
+                confirmModifyingDateOnly: false,
+                confirmModifyingTimeOnly: false,
+                lastBotMessage: "تمام، شو التاريخ الجديد؟"
+            });
+            const message = "تمام، شو التاريخ الجديد؟";
+            const audio = await textToSpeech(message);
+            return {
+                success: true,
+                response: {
+                    message,
+                    stage: "DATE",
+                    audioBase64: audio.toString("base64")
+                }
+            };
+        }
+
+        // Generic modification - ask clarification
+        if (confirmation === "MODIFY") {
+            // Ask clarification: what do they want to modify?
+            const message = "بدك تغير التاريخ، الوقت، ولا الاثنين؟";
+            updateContext(sessionId, {
+                stage: "CONFIRM_MODIFY_WHAT",
+                lastBotMessage: message
+            });
+            const audio = await textToSpeech(message);
+            return {
+                success: true,
+                response: {
+                    message,
+                    stage: "CONFIRM_MODIFY_WHAT",
+                    audioBase64: audio.toString("base64")
+                }
+            };
+        }
+
+        // ===== Handle NO (cancellation) =====
+        if (confirmation === "NO") {
             // User cancelled, reset to service selection
             updateContext(sessionId, {
                 stage: "SERVICE",
@@ -52,7 +222,7 @@ export class ConfirmationTool extends BookingTool {
             };
         }
 
-        // User confirmed, create appointment
+        // ===== Handle YES (confirmation) - User confirmed, create appointment =====
         try {
             if (!context.serviceId || !context.date || !context.time || !context.authToken) {
                 throw new Error("Missing required context for appointment creation");

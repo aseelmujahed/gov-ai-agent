@@ -6,6 +6,7 @@ export type ConversationStage =
   | "DATE"
   | "TIME"
   | "CONFIRM"
+  | "CONFIRM_MODIFY_WHAT"
   | "DONE";
 
 export type InquiryMode = "NONE" | "WAITING_FOR_TYPE";
@@ -109,6 +110,10 @@ export type ConversationContext = {
 
   afterIdentity?: "MODIFY_APPOINTMENT" | "BOOK_APPOINTMENT" | "CANCEL_APPOINTMENT";
   serviceLocked?: boolean;
+
+  // ===== CONFIRM stage modification tracking =====
+  confirmModifyingDateOnly?: boolean; // User at CONFIRM said "بدي أغير التاريخ"
+  confirmModifyingTimeOnly?: boolean; // User at CONFIRM said "بدي أغير الوقت"
 
 
   // ===== Modify flow =====

@@ -203,7 +203,7 @@ function containsAny(t: string, arr: string[]) {
 
 export function isNegativeForBooking(text: string) {
   const t = (text || "").toLowerCase().replace(/\s+/g, " ").trim();
-  const negators = ["لا بديش", "بديش", "ما بديش", "ما بدي", "مش بديش", "مش بدي", "لا", "ما", "مش", "مو", "موش" ,"بدش"];
+  const negators = ["لا بديش", "بديش", "ما بديش", "ما بدي", "مش بديش", "مش بدي", "لا", "ما", "مش", "مو", "موش", "بدش"];
   const bookingKeywords = ["احجز", "حجز", "موعد", "حجز" /* duplicate okay */];
 
   if (containsAny(t, negators) && containsAny(t, bookingKeywords)) return true;
@@ -1127,11 +1127,39 @@ router.post("/next", async (req, res) => {
       });
     }
 
+    // 🔴 CANCEL FLOW CONTINUATION - Handle user responses during cancel flow
+    // MUST come BEFORE modify intent check to prevent intent from overriding active cancellation
+    if (context.cancelFlow) {
+      console.log("🔴 [CANCEL FLOW] Handling flow continuation", {
+        sessionId,
+        step: context.cancelFlow.step,
+        inputText: text
+      });
+
+      const cancelFlow = await handleCancelAppointmentFlow(
+        senderId,
+        text,
+        context,
+        SERVICE_API_BASE_URL
+      );
+
+      if (cancelFlow.handled) {
+        const audio = await textToSpeech(cancelFlow.response.message);
+        return res.json({
+          ...cancelFlow.response,
+          sessionId,
+          audioBase64: audio.toString("base64")
+        });
+      }
+    }
+
     // 🎯 MODIFY with auth → Initialize modify flow
+    // BUT: Don't initialize if user is in cancel flow (e.g., confirming cancellation)
     if (
       context.intent === "MODIFY_APPOINTMENT" &&
       context.authToken &&
-      !context.modifyFlow
+      !context.modifyFlow &&
+      !context.cancelFlow // ✅ Don't override cancel flow
     ) {
       console.log("🎯 [MODIFY INTENT] Initializing modify flow", {
         sessionId,

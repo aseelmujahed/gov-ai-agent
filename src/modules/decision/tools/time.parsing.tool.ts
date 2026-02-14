@@ -4,6 +4,7 @@ import { textToSpeech } from "../../../voice/textToSpeech";
 import { BookingTool, type ToolResult } from "../agent/booking.agent";
 
 export class TimeParsingTool extends BookingTool {
+  isSpecialFlow = false;
   name = "TimeParsingTool";
 
   canHandle(context: ConversationContext, text: string): boolean {
@@ -100,6 +101,7 @@ export class TimeParsingTool extends BookingTool {
     updateContext(sessionId, {
       time: parsedTime.dbTime,
       stage: "CONFIRM",
+      confirmModifyingTimeOnly: false, // Reset flag after time is set
       lastBotMessage: message,
     });
 

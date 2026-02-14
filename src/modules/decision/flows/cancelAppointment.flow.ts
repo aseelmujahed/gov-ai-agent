@@ -91,7 +91,12 @@ export async function handleCancelAppointmentFlow(
         }
 
         if (isNo) {
-            updateContext(senderId, { cancelFlow: undefined, stage: "SERVICE" });
+            updateContext(senderId, {
+                cancelFlow: undefined,
+                stage: "SERVICE",
+                intent: undefined, // ✅ Clear intent when user cancels the cancellation
+                afterIdentity: undefined
+            });
             const message = "تمام، ما لغينا الموعد.";
             updateContext(senderId, { lastBotMessage: message });
             return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
@@ -114,7 +119,13 @@ export async function handleCancelAppointmentFlow(
             return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
         }
 
-        updateContext(senderId, { cancelFlow: undefined, stage: "SERVICE" });
+        // ✅ Clear ALL cancel-related context AND intent to prevent re-triggering flows
+        updateContext(senderId, {
+            cancelFlow: undefined,
+            stage: "SERVICE",
+            intent: undefined, // ✅ Clear intent to prevent modify flow re-trigger
+            afterIdentity: undefined // ✅ Clear afterIdentity as well
+        });
 
         const message = "تم إلغاء الموعد بنجاح.";
         updateContext(senderId, { lastBotMessage: message });
