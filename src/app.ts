@@ -10,6 +10,7 @@ import { appointmentsRouter } from './modules/appointments/appointments.router.j
 import { adminRouter } from './modules/admin/admin.router.js';
 import decisionRouter from "./modules/decision/decision.router";
 import { meRouter } from './modules/me/me.router.js';
+import { homeRouter } from './modules/home/home.router.js';
 import { createSmtpEmailProvider } from './modules/notifications/email.provider.js';
 import voiceRouter from './voice/voice.router.js';
 
@@ -46,6 +47,7 @@ export function createApp() {
     res.json({ ok: true, status: 'UP', ts: new Date().toISOString() });
   });
 
+  app.use('/home', homeRouter);
   app.use('/services', servicesRouter);
   app.use('/auth', authRouter);
   app.use('/appointments', appointmentsRouter);

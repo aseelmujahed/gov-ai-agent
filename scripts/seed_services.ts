@@ -16,6 +16,8 @@ async function main() {
       voiceText: service.voice_text,
       price: service.price,
       currency: service.currency,
+      category: service.category || 'غير مصنف',
+      categoryKey: service.categoryKey || 'UNCATEGORIZED',
       isActive: service.is_active
     };
   }
