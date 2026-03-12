@@ -1,45 +1,55 @@
-// src/voice/textToSpeech.ts
+import { GoogleAuth } from "google-auth-library";
 
-const REGION = process.env.AZURE_SPEECH_REGION!;
-const AZURE_KEY = process.env.AZURE_SPEECH_KEY!;
+const GOOGLE_TTS_URL =
+  "https://texttospeech.googleapis.com/v1beta1/text:synthesize";
+
+const auth = new GoogleAuth({
+  scopes: "https://www.googleapis.com/auth/cloud-platform"
+});
 
 export async function textToSpeech(text: string): Promise<Buffer> {
-const ssml = `
-<speak version="1.0" xml:lang="ar-SA">
-  <voice name="ar-SA-HamedNeural">
-    <prosody rate="0.9" pitch="0%">
-      ${text}
-    </prosody>
-  </voice>
-</speak>
-`;
 
+  const client = await auth.getClient();
+  const accessToken = await client.getAccessToken();
 
-  const response = await fetch(
-    `https://${REGION}.tts.speech.microsoft.com/cognitiveservices/v1`,
-    {
-      method: "POST",
-      headers: {
-        "Ocp-Apim-Subscription-Key": AZURE_KEY,
-        "Content-Type": "application/ssml+xml",
-        "X-Microsoft-OutputFormat": "audio-16khz-32kbitrate-mono-mp3",
-      },
-      body: ssml,
+  const requestBody = {
+    audioConfig: {
+      audioEncoding: "MP3",
+      pitch: 0,
+      speakingRate: 1
+    },
+    input: {
+      prompt: "Read aloud in a warm, welcoming tone.",
+      text
+    },
+    voice: {
+      languageCode: "ar-001",
+      modelName: "gemini-2.5-flash-tts",
+      name: "Enceladus"
     }
-  );
+  };
+
+  const response = await fetch(GOOGLE_TTS_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${accessToken.token}`,
+      "x-goog-user-project": "project-5ff98d90-7eb2-4e1d-bdf"
+    },
+    body: JSON.stringify(requestBody)
+  });
 
   if (!response.ok) {
     const errText = await response.text();
 
-    console.error("❌ [TTS] Azure FAILED");
-    console.error("❌ [TTS] Status:", response.status);
-    console.error("❌ [TTS] StatusText:", response.statusText);
-    console.error("❌ [TTS] Response Headers:", Object.fromEntries(response.headers.entries()));
-    console.error("❌ [TTS] Response Body:", errText);
+    console.error("[TTS] Gemini TTS FAILED");
+    console.error("[TTS] Status:", response.status);
+    console.error("[TTS] Response Body:", errText);
 
-    throw new Error("Azure TTS failed");
+    throw new Error("Gemini TTS failed");
   }
 
+  const data = await response.json();
 
-  return Buffer.from(await response.arrayBuffer());
+  return Buffer.from(data.audioContent, "base64");
 }
