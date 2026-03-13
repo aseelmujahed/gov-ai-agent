@@ -1,51 +1,22 @@
 // voice.controller.ts
 import { Request, Response } from "express";
 import { convertToPcm } from "./audioConverter";
+import { speechToText } from "./speechToText";
 import { textToSpeech } from "./textToSpeech";
 import { prisma } from "../db/prisma";
 
-const REGION = process.env.AZURE_SPEECH_REGION!;
-const AZURE_KEY = process.env.AZURE_SPEECH_KEY!;
 const DECISION_URL = "http://localhost:4000/decision/next";
 
 export async function handleSpeechToText(req: Request, res: Response) {
+    // ─── Pipeline timer ────────────────────────────────────────────────────────
+    const requestStart = Date.now();
+    const label = `[PERF] [${Date.now()}]`; // unique label per request
+
     try {
         if (!Buffer.isBuffer(req.body)) {
             return res.status(400).json({ error: "Invalid audio buffer" });
         }
 
-        // 1️⃣ تحويل الصوت إلى PCM
-        const pcmBuffer = await convertToPcm(req.body);
-        console.log("🎧 PCM duration approx:", pcmBuffer.length / 32000, "sec");
-
-        // 2️⃣ Azure STT
-        const azureResponse = await fetch(
-            `https://${REGION}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=ar-JO`,
-            {
-                method: "POST",
-                headers: {
-                    "Ocp-Apim-Subscription-Key": AZURE_KEY,
-                    "Content-Type": "audio/wav; codecs=audio/pcm; samplerate=16000",
-                },
-                body: new Uint8Array(pcmBuffer),
-            }
-        );
-
-        if (!azureResponse.ok) {
-            const errText = await azureResponse.text();
-            console.error("❌ Azure error:", errText);
-            return res.status(azureResponse.status).json({ error: "Azure STT failed" });
-        }
-
-        const result = await azureResponse.json();
-
-        const text =
-            result.DisplayText ||
-            result.NBest?.[0]?.Display ||
-            result.NBest?.[0]?.Lexical ||
-            "";
-
-        console.log("🧠 STT Result:", text);
         const sessionId =
             typeof req.query.sessionId === "string" && req.query.sessionId.trim()
                 ? req.query.sessionId.trim()
@@ -57,27 +28,37 @@ export async function handleSpeechToText(req: Request, res: Response) {
                 error: "sessionId is required",
             });
         }
-let voiceOutputMode: "speaker" | "earpiece" = "earpiece";
 
-try {
-  const session = await prisma.voiceSession.findUnique({
-    where: { id: sessionId },
-    select: { voiceOutputMode: true },
-  });
+        console.log(`\n${"─".repeat(60)}`);
+        console.log(`${label} ⏱ Pipeline started  | body: ${req.body.length} bytes`);
 
-  if (session?.voiceOutputMode) {
-    voiceOutputMode = session.voiceOutputMode as "speaker" | "earpiece";
-  }
-} catch {
-  console.warn("⚠️ Failed to fetch session voice mode");
-}
+        // ── 1. FFmpeg conversion ───────────────────────────────────────────────
+        console.time(`${label} 1_FFMPEG`);
+        const pcmBuffer = await convertToPcm(req.body);
+        console.timeEnd(`${label} 1_FFMPEG`);
+        console.log(`${label} 1_FFMPEG | PCM size: ${pcmBuffer.length} bytes (~${(pcmBuffer.length / 32000).toFixed(2)}s audio)`);
 
-        console.log("🎙️ VOICE STT → DECISION", {
-            sessionId,
-            text,
-        });
+        // ── 2. STT + DB in parallel ────────────────────────────────────────────
+        console.time(`${label} 2_STT+DB`);
+        const [text, sessionRecord] = await Promise.all([
+            speechToText(pcmBuffer),
+            prisma.voiceSession
+                .findUnique({ where: { id: sessionId }, select: { voiceOutputMode: true } })
+                .catch(() => null),
+        ]);
+        console.timeEnd(`${label} 2_STT+DB`);
+        console.log(`${label} 2_STT  | transcript: "${text}"`);
 
+        // Resolve voice output mode from the parallel DB result
+        let voiceOutputMode: "speaker" | "earpiece" = "earpiece";
+        if (sessionRecord?.voiceOutputMode) {
+            voiceOutputMode = sessionRecord.voiceOutputMode as "speaker" | "earpiece";
+        }
 
+        // ── 3. Decision engine ─────────────────────────────────────────────────
+        console.log("🧠 STT Result:", text);
+        console.log("🎙️ VOICE STT → DECISION", { sessionId, text });
+        console.time(`${label} 3_DECISION`);
         const decisionResponse = await fetch(DECISION_URL, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -85,6 +66,7 @@ try {
         });
 
         if (!decisionResponse.ok) {
+            console.timeEnd(`${label} 3_DECISION`);
             const errText = await decisionResponse.text();
             console.error("❌ Decision engine error:", errText);
             return res
@@ -93,33 +75,60 @@ try {
         }
 
         const decisionResult = await decisionResponse.json();
-        // console.log("🧭 Decision:", decisionResult);
         console.log("🧭 DECISION RESULT FROM STT", {
             sessionId: decisionResult.sessionId,
             stage: decisionResult.stage,
             message: decisionResult.message,
         });
+        
+        
+      
+        console.timeEnd(`${label} 3_DECISION`);
+        console.log(`${label} 3_DECISION | stage: ${decisionResult.stage} | reply length: ${decisionResult.message?.length ?? 0} chars`);
 
-        // 4️⃣ تحويل رسالة القرار إلى صوت
-        const audioBuffer = await textToSpeech(decisionResult.message);
+        // ── 4. TTS — reuse audio generated by the decision router if available ───
+        // The decision router already calls textToSpeech() and includes
+        // audioBase64 in its response on most code paths. Re-synthesizing here
+        // wastes 3–7 s every turn. We fall back to a fresh TTS call only when
+        // the decision router did NOT include pre-built audio (e.g. bare /next
+        // responses that just return a message without audio).
+        console.time(`${label} 4_TTS`);
+        let audioBuffer: Buffer;
+        if (decisionResult.audioBase64) {
+            audioBuffer = Buffer.from(decisionResult.audioBase64, 'base64');
+            console.log(`${label} 4_TTS | reused from decision router (saved TTS round trip)`);
+        } else {
+            audioBuffer = await textToSpeech(decisionResult.message);
+        }
+        console.timeEnd(`${label} 4_TTS`);
+        console.log(`${label} 4_TTS | audio size: ${audioBuffer.length} bytes`);
 
-        // 5️⃣ نرجّع كل شيء للفرونت
-        return res.json({
+        // ── 5. Serialize + respond ─────────────────────────────────────────────
+        console.time(`${label} 5_SERIALIZE`);
+        const responsePayload = {
             ok: true,
             sessionId: decisionResult.sessionId ?? sessionId,
             stage: decisionResult.stage,
             message: decisionResult.message,
             audioBase64: audioBuffer.toString("base64"),
-              voiceOutputMode, // 🔵 مهم للفرونت
+            voiceOutputMode,
+        };
+        console.timeEnd(`${label} 5_SERIALIZE`);
 
-        });
+        const totalMs = Date.now() - requestStart;
+        console.log(`${label} ✅ TOTAL pipeline: ${totalMs}ms`);
+        console.log(`${"─".repeat(60)}\n`);
+
+        return res.json(responsePayload);
 
     } catch (err) {
-        console.error("❌ STT error", err);
+        const totalMs = Date.now() - requestStart;
+        console.error(`${label} ❌ Pipeline FAILED after ${totalMs}ms`, err);
         return res.status(500).json({ error: "Speech recognition failed" });
     }
 }
-   export async function updateVoiceMode(req: Request, res: Response) {
+
+export async function updateVoiceMode(req: Request, res: Response) {
   try {
     const { sessionId, mode } = req.body;
 
@@ -159,6 +168,3 @@ try {
     });
   }
 }
-
-
-
