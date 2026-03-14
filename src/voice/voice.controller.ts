@@ -168,3 +168,53 @@ export async function updateVoiceMode(req: Request, res: Response) {
     });
   }
 }
+
+export async function createVoiceSession(req: Request, res: Response) {
+  try {
+    const { sessionId } = req.body;
+
+    if (!sessionId) {
+      return res.status(400).json({ error: "sessionId is required" });
+    }
+
+    // upsert: create if not exists, leave unchanged if already exists
+    await prisma.voiceSession.upsert({
+      where: { id: sessionId },
+      create: {
+        id: sessionId,
+        sessionStatus: "ACTIVE",
+        voiceOutputMode: "earpiece",
+      },
+      update: {}, // no-op if already exists
+    });
+
+    console.log(`✅ Voice session ${sessionId} created in DB`);
+    return res.status(201).json({ ok: true, sessionId });
+
+  } catch (err) {
+    console.error("❌ Failed to create voice session:", err);
+    return res.status(500).json({ error: "Failed to create voice session" });
+  }
+}
+
+export async function completeVoiceSession(req: Request, res: Response) {
+  try {
+    const { sessionId } = req.body;
+
+    if (!sessionId) {
+      return res.status(400).json({ error: "sessionId is required" });
+    }
+
+    await prisma.voiceSession.updateMany({
+      where: { id: sessionId },
+      data: { sessionStatus: "COMPLETED" },
+    });
+
+    console.log(`✅ Voice session ${sessionId} marked as COMPLETED`);
+    return res.json({ ok: true });
+
+  } catch (err) {
+    console.error("❌ Failed to complete voice session:", err);
+    return res.status(500).json({ error: "Failed to complete voice session" });
+  }
+}
