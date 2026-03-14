@@ -35,7 +35,7 @@ function mapAuthErrorToArabic(
       FULLNAME_HAS_NUMBERS: "الاسم لا يجب أن يحتوي على أرقام.",
       FULLNAME_HAS_SYMBOLS: "الاسم لا يجب أن يحتوي على رموز.",
       FULLNAME_BAD_SEPARATOR: "لا يجوز تكرار الفاصل أو وضعه في بداية/نهاية الكلمة.",
-      USER_EXISTS: "هذا الحساب موجود مسبقًا. استخدم تسجيل الدخول بدل التسجيل.",
+      USER_EXISTS: "رقم الهوية أو رقم الهاتف مسجل مسبقًا لحساب آخر.",
       USER_NOT_FOUND: "الحساب غير موجود. استخدم التسجيل أولاً.",
       OTP_EXPIRED: "رمز التحقق منتهي أو غير موجود. اطلب رمز جديد.",
       OTP_INVALID: "رمز التحقق غير صحيح.",
@@ -47,7 +47,7 @@ function mapAuthErrorToArabic(
   // ✅ Mapping حسب رسائل backend الحالية (بالإنجليزي) قبل ما تعمل codes
   const m = (apiMsg || "").toLowerCase();
 
-  if (status === 409) return "هذا الحساب موجود مسبقًا. استخدم تسجيل الدخول بدل التسجيل.";
+  if (status === 409) return "رقم الهوية أو رقم الهاتف مسجل مسبقًا لحساب آخر.";
   if (m.includes("full name must be exactly 4 words")) return "الاسم الكامل لازم يكون 4 كلمات.";
   if (m.includes("name must contain only")) return "الاسم لازم يكون حروف عربي/إنجليزي فقط بدون أرقام أو رموز.";
   if (m.includes("validation failed")) return "في حقول ناقصة أو بيانات غير صحيحة. تأكد من المدخلات.";

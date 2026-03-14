@@ -54,7 +54,7 @@ function messageFor(code: string, fallback: string) {
     FULLNAME_BAD_SEPARATOR: "لا يجوز تكرار الفاصل أو وضعه في بداية/نهاية الكلمة.",
 
     // ===== Auth flow =====
-    USER_EXISTS: 'هذا الحساب موجود مسبقًا. استخدم تسجيل الدخول بدل التسجيل.',
+    USER_EXISTS: "رقم الهوية أو رقم الهاتف مسجل مسبقًا لحساب آخر.",
     USER_NOT_FOUND: 'الحساب غير موجود. استخدم التسجيل أولاً.',
     PROFILE_NAME_INCOMPLETE: 'الملف الشخصي ناقص (الاسم غير مكتمل).',
 
