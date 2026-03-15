@@ -88,8 +88,7 @@ export type ConversationContext = {
   restoreCitizenshipPending?: boolean;
   restoreCitizenshipResolved?: boolean;
   // Driving license replacement flow
-  drivingLicenseStep?: "START" | "REASON";
-
+drivingLicenseStep?: "START" | "REASON" | "ASK_REPLACEMENT_TYPE";
   // ===== Auth =====
   nationalId?: string;
   phoneNumber?: string;

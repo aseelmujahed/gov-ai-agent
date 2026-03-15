@@ -99,6 +99,14 @@ export class DrivingLicenseReplacementTool extends BookingTool {
         normalized.includes("رخصة جديدة") ||
         normalized.includes("رخصه جديده");
 
+        const isRenew =
+  normalized.includes("تجديد") ||
+  normalized.includes("اجدد") ||
+  normalized.includes("أجدد") ||
+  normalized.includes("انتهت") ||
+  normalized.includes("منتهية") ||
+  normalized.includes("انتهاء");
+
       const isChange =
         normalized.includes("تغيير") ||
         normalized.includes("تبديل"); 
@@ -142,6 +150,27 @@ export class DrivingLicenseReplacementTool extends BookingTool {
           }
         };
       }
+      // 🔹 RENEW LICENSE (user asked about renewal)
+if (!context.drivingLicenseStep && isRenew) {
+  const message = "تمام تجديد الرخصة بدل تالف ولا بدل فاقد؟";
+
+  updateContext(sessionId, {
+    drivingLicenseStep: "ASK_REPLACEMENT_TYPE",
+    serviceLocked: true,
+    lastBotMessage: message
+  });
+
+  const audio = await textToSpeech(message);
+
+  return {
+    success: true,
+    response: {
+      message,
+      stage: "SERVICE",
+      audioBase64: audio.toString("base64")
+    }
+  };
+}
 
       // 🔹 explicit intent from first message
       if (!context.drivingLicenseStep && (isLost || isDamaged || isNew)) {

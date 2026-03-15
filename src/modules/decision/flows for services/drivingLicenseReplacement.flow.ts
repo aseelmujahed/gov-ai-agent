@@ -174,6 +174,28 @@ export async function handleDrivingLicenseReplacementFlow(
     "اصدار",
     "استخراج"
   ]);
+  const isRenew = has(n, [
+  "تجديد",
+  "أجدد",
+  "اجدد",
+  "انتهت",
+  "منتهية",
+  "انتهاء",
+  "تجديد الرخصة"
+]);
+// ✅ RENEW LICENSE (renewal request)
+if (isRenew) {
+  const message = "تمام، تجديد الرخصة بدل تالف ولا بدل فاقد؟";
+  updateContext(senderId, {
+    drivingLicenseStep: "ASK_REPLACEMENT_TYPE",
+    lastBotMessage: message,
+  });
+
+  return {
+    handled: true,
+    response: { ok: true, sessionId: senderId, stage: "SERVICE", message },
+  };
+}
   // ✅ NEW LICENSE — from first message (Inquiry or Booking)
   if (!context.drivingLicenseStep && isNew) {
     const response = await finalizeDrivingLicenseService(
