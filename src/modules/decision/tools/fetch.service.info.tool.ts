@@ -2,6 +2,8 @@ import { updateContext, type ConversationContext } from "../conversation.state";
 import { fetchServiceById } from "../service.api";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { InquiryTool, type InquiryToolResult } from "../agent/inquiry.agent";
+import { convertCurrency } from "../../../utils/currency.util";
+import { formatCurrencyForVoice } from "../../../utils/currencyVoice.util";
 
 export class FetchServiceInfoTool extends InquiryTool {
   name = "FetchServiceInfoTool";
@@ -34,14 +36,18 @@ export class FetchServiceInfoTool extends InquiryTool {
 
     // BOTH inquiry
     if (context.inquiryType === "BOTH") {
-      const price = service.price != null ? `${service.price} ${service.currency ?? ""}` : "مجانية";
+      let priceText = "مجانية";
+      if (service.price != null) {
+        const amountILS = convertCurrency(service.price, service.currency || "JOD", "ILS");
+        priceText = formatCurrencyForVoice(amountILS, "ILS", "ar");
+      }
       const docs = service.documents ?? [];
       const docsText = docs.length > 0 ? docs.map((d: any) => d.voiceText).join(" ") : "ما في مستندات مطلوبة.";
 
       // ✅ Skip booking prompt if this is an inquiry interrupt
       const message = context.inquiryInterrupt
-        ? `سعر الخدمة ${price}.\nوالمستندات المطلوبة هي: ${docsText}`
-        : `سعر الخدمة ${price}.\nوالمستندات المطلوبة هي: ${docsText}\nبدك أحجزلك موعد؟`;
+        ? `سعر الخدمة ${priceText}.\nوالمستندات المطلوبة هي: ${docsText}`
+        : `سعر الخدمة ${priceText}.\nوالمستندات المطلوبة هي: ${docsText}\nبدك أحجزلك موعد؟`;
 
       updateContext(sessionId, {
         inquiryType: undefined,
@@ -64,15 +70,16 @@ export class FetchServiceInfoTool extends InquiryTool {
 
     // PRICE inquiry
     if (context.inquiryType === "PRICE") {
-      const price =
-        service.price != null
-          ? `${service.price} ${service.currency ?? ""}`
-          : "مجانية";
+      let priceText = "مجانية";
+      if (service.price != null) {
+        const amountILS = convertCurrency(service.price, service.currency || "JOD", "ILS");
+        priceText = formatCurrencyForVoice(amountILS, "ILS", "ar");
+      }
 
       // ✅ Skip booking prompt if this is an inquiry interrupt
       const message = context.inquiryInterrupt
-        ? `رسوم الخدمة ${price}.`
-        : `رسوم الخدمة ${price}.\nبدك أحجزلك موعد؟`;
+        ? `رسوم الخدمة ${priceText}.`
+        : `رسوم الخدمة ${priceText}.\nبدك أحجزلك موعد؟`;
 
       updateContext(sessionId, {
         inquiryType: undefined,

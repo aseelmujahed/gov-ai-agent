@@ -16,6 +16,7 @@ import { RestoreCitizenshipTool } from "./restore.citizenship.tool";
  */
 export class BookingServiceSelectionTool extends BookingTool {
   name = "BookingServiceSelectionTool";
+  isSpecialFlow = false;
 
   // Explicit list of service tools (order matters)
   private readonly serviceTools: BookingTool[] = [

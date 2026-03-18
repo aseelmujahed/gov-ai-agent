@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { prisma } from '../../db/prisma.js';
 import { validateBody } from '../../middlewares/validate.js';
 import { HttpError } from '../../middlewares/errorHandler.js';
+import { convertCurrency, roundTo2Decimals } from '../../utils/currency.util';
+import { Decimal } from '@prisma/client/runtime/library';
 
 export const servicesRouter = Router();
 
@@ -39,10 +41,21 @@ servicesRouter.get('/', async (req, res, next) => {
       })
     ]);
 
-    const servicesWithMeta = services.map((s) => ({
-      ...s,
-      hasMultipleFees: Array.isArray((s as any).fees) && (s as any).fees.length > 1
-    }));
+    const servicesWithMeta = services.map((s) => {
+      let convertedPrice = s.price;
+      let convertedCurrency = s.currency;
+      if (s.price && s.currency === "JOD") {
+        convertedPrice = new Decimal(roundTo2Decimals(convertCurrency(Number(s.price), "JOD", "ILS")));
+        convertedCurrency = "ILS";
+      }
+
+      return {
+        ...s,
+        price: convertedPrice,
+        currency: convertedCurrency,
+        hasMultipleFees: Array.isArray(s.fees) && s.fees.length > 1
+      };
+    });
 
     res.json({
       page,
@@ -105,11 +118,20 @@ servicesRouter.get('/:id', async (req, res, next) => {
       return next(new HttpError(404, 'الخدمة غير موجودة أو غير مفعّلة.'));
     }
 
+    let convertedPrice = svc.price;
+    let convertedCurrency = svc.currency;
+    if (svc.price && svc.currency === "JOD") {
+      convertedPrice = new Decimal(roundTo2Decimals(convertCurrency(Number(svc.price), "JOD", "ILS")));
+      convertedCurrency = "ILS";
+    }
+
     const hasMultipleFees = svc.fees.length > 1;
 
     res.json({
       service: {
         ...svc,
+        price: convertedPrice,
+        currency: convertedCurrency,
         hasMultipleFees
       }
     });
@@ -125,7 +147,9 @@ const CreateServiceSchema = z.object({
   id: z.string().min(2).optional(),
   canonicalName: z.string().min(2),
   description: z.string().min(2),
-  voiceText: z.string().min(1).optional()
+  voiceText: z.string().min(1).optional(),
+  category: z.string().min(1).optional(),
+  categoryKey: z.string().min(1).optional()
 });
 
 function makeDevServiceId(input: string) {
@@ -153,7 +177,15 @@ servicesRouter.post('/_dev/create', validateBody(CreateServiceSchema), async (re
     const searchText = `${canonicalName}\n${description}`;
 
     const service = await prisma.service.create({
-      data: { id, canonicalName, description, voiceText, searchText }
+      data: { 
+        id, 
+        canonicalName, 
+        description, 
+        voiceText, 
+        searchText,
+        category: req.body.category || 'general',
+        categoryKey: req.body.categoryKey || 'general'
+      }
     });
 
     res.status(201).json({ service });

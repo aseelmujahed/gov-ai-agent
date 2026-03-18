@@ -2,7 +2,7 @@ import { parseInquiryType } from "../inquiry.parser";
 import { parseConfirmation } from "../confirm.parser";
 import { getContext, updateContext } from "../conversation.state";
 import { fetchServiceById } from "../service.api";
-
+import { formatCurrencyILS } from "../../../utils/currencyFormatter.util";
 const SERVICE_API_BASE_URL = "http://localhost:4000";
 
 export async function handleServiceInquiry(
@@ -84,8 +84,10 @@ export async function handleServiceInquiry(
 
     // Both
     if (context.inquiryType === "BOTH") {
-      const price = service.price != null ? `${service.price} ${service.currency ?? ""}` : "مجانية";
-      const docs = service.documents ?? [];
+const price =
+  service.price != null
+    ? formatCurrencyILS(service.price, service.currency ?? undefined)
+    : "مجانية";      const docs = service.documents ?? [];
       const docsText = docs.length > 0 ? docs.map((d: any) => d.voiceText).join(" ") : "ما في مستندات مطلوبة.";
 
 const message = `تمام، سعر الخدمة هو ${price}، والمستندات المطلوبة هي: ${docsText}. بدك أحجزلك موعد؟`;
@@ -109,10 +111,10 @@ const message = `تمام، سعر الخدمة هو ${price}، والمستند
 
     // PRICE
     if (context.inquiryType === "PRICE") {
-      const price =
-        service.price != null
-          ? `${service.price} ${service.currency ?? ""}`
-          : "مجانية";
+   const price =
+  service.price != null
+    ? formatCurrencyILS(service.price, service.currency ?? undefined)
+    : "مجانية";
 
       updateContext(senderId, {
         inquiryType: undefined,

@@ -35,6 +35,8 @@ const CreateServiceSchema = z.object({
   canonicalName: z.string().min(2),
   description: z.string().min(2),
   voiceText: z.string().min(1).optional(),
+  category: z.string().min(1),
+  categoryKey: z.string().min(1),
   isActive: z.boolean().optional()
 });
 
@@ -54,6 +56,8 @@ adminRouter.post('/services', requireAdmin, validateBody(CreateServiceSchema), a
       voiceText,
       searchText,
       embedding,
+      category: req.body.category,
+      categoryKey: req.body.categoryKey,
       isActive: req.body.isActive ?? true
     }
   });

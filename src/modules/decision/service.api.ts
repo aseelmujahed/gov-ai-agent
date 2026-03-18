@@ -9,6 +9,13 @@ export type ServiceApiResponse = {
     price: number | null;
     currency: string | null;
 
+    fees?: {
+      id: string;
+      description?: string;
+      amount: number;
+      currency: string;
+    }[];
+
     documents?: {
       id: string;
       voiceText: string;
