@@ -9,7 +9,7 @@
       "search_text": "اصدار هوية لأول مرة إصدار بطاقة هوية فلسطينية لأول مرة للمواطنين الذين أتموا السن القانوني.",
       "voice_text": "خدمة إصدار هوية لأول مرة للحصول على بطاقة هوية فلسطينية.",
       "price": 2.00,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
@@ -21,7 +21,7 @@
       "search_text": "اصدار هوية بدل هوية تالفه إصدار بطاقة هوية بديلة في حال تلف الهوية.",
       "voice_text": "خدمة إصدار هوية بدل تالف لاستبدال الهوية التالفة.",
       "price": 7.00,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
@@ -33,7 +33,7 @@
       "search_text": "إصدار هوية مفقودة إصدار بطاقة هوية بديلة في حال فقدان الهوية.",
       "voice_text": "خدمة إصدار هوية مفقودة عند فقدان بطاقة الهوية.",
       "price": 24.00,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
@@ -45,7 +45,7 @@
       "search_text": "إصدار هوية أسير أمني محرر إصدار بطاقة هوية.",
       "voice_text": "خدمة إصدار هوية لأسير أمني محرر بعد الإفراج.",
       "price": 7,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
@@ -57,7 +57,7 @@
       "search_text": "إصدار هوية جمع شمل خارجي معاملات جمع الشمل.",
       "voice_text": "خدمة إصدار هوية ضمن إجراءات جمع الشمل الخارجي.",
       "price": null,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
@@ -69,7 +69,7 @@
       "search_text": "تسجيل مولود تسجيل واقعة ولادة داخل البلاد.",
       "voice_text": "خدمة تسجيل مولود داخل الأراضي الفلسطينية.",
       "price": null,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
@@ -81,7 +81,7 @@
       "search_text": "تسجيل مولود خارج البلاد تسجيل مولود فلسطيني.",
       "voice_text": "خدمة تسجيل مولود وُلد خارج البلاد.",
       "price": 10.00,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
@@ -93,7 +93,7 @@
       "search_text": "تسجيل مولود لغير مواطنين تسجيل مولود.",
       "voice_text": "خدمة تسجيل مولود لغير المواطنين.",
       "price": 10.00,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
@@ -105,7 +105,7 @@
       "search_text": "تسجيل وفاة داخل البلاد تسجيل حالة وفاة.",
       "voice_text": "خدمة تسجيل وفاة لمواطن داخل البلاد.",
       "price": null,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
@@ -117,7 +117,7 @@
       "search_text": "تسجيل وفاة مواطن خارج البلاد.",
       "voice_text": "خدمة تسجيل وفاة مواطن خارج البلاد.",
       "price": null,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
@@ -129,7 +129,7 @@
       "search_text": "تسجيل وفاة زائرين تسجيل وفاة زائر.",
       "voice_text": "خدمة تسجيل وفاة الزائرين داخل البلاد.",
       "price": null,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
@@ -141,7 +141,7 @@
       "search_text": "تغيير حالة اجتماعية زواج لمواطنين.",
       "voice_text": "خدمة تغيير الحالة الاجتماعية إلى متزوج لمواطنين.",
       "price": 5.00,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
@@ -153,7 +153,7 @@
       "search_text": "تغيير حالة اجتماعية زواج أحدهما مواطن.",
       "voice_text": "خدمة تغيير الحالة الاجتماعية في حال كان أحد الزوجين مواطن.",
       "price": 5.00,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
@@ -165,7 +165,7 @@
       "search_text": "تغيير حالة اجتماعية أرمل.",
       "voice_text": "خدمة تغيير الحالة الاجتماعية إلى أرمل.",
       "price": 5.00,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
@@ -177,7 +177,7 @@
       "search_text": "تغيير مكان الاقامة تغيير العنوان.",
       "voice_text": "خدمة تغيير مكان الإقامة للمواطن.",
       "price": 5.00,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
@@ -189,7 +189,7 @@
       "search_text": "إصدار ملحق هوية برسوم.",
       "voice_text": "خدمة إصدار ملحق هوية مقابل رسوم.",
       "price": 5.00,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
@@ -201,7 +201,7 @@
       "search_text": "إصدار شهادة ميلاد برسوم.",
       "voice_text": "خدمة إصدار شهادة ميلاد رسمية مقابل رسوم.",
       "price": 2.00,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
@@ -213,7 +213,7 @@
       "search_text": "إصدار شهادة وفاة برسوم.",
       "voice_text": "خدمة إصدار شهادة وفاة رسمية مقابل رسوم.",
       "price": 2.00,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
@@ -225,7 +225,7 @@
       "search_text": "تقديم طلب جمع شمل.",
       "voice_text": "خدمة تقديم طلب جمع شمل عائلي.",
       "price": 20.00,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
@@ -237,7 +237,7 @@
       "search_text": "إعادة المواطنة لمولود أقل من 16 سنة.",
       "voice_text": "خدمة إعادة المواطنة لمولود أقل من ستة عشر عامًا.",
       "price": null,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
@@ -249,7 +249,7 @@
       "search_text": "إعادة المواطنة لمواطن يحمل بطاقة هوية.",
       "voice_text": "خدمة إعادة المواطنة لمواطن يحمل بطاقة هوية.",
       "price": 7.00,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
@@ -261,26 +261,26 @@
       "search_text": "توثيق عقود الزواج والطلاق.",
       "voice_text": "خدمة توثيق عقود الزواج والطلاق للمواطنين في الخارج.",
       "price": 0.00,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
       "id": "DRIVING_LICENSE_LOST",
       "canonical_name": "إصدار رخصة سائق بدل فاقد",
-      "category": "الرخصة",
-      "categoryKey": "LICENSE",
+      "category": "رخص القيادة",
+      "categoryKey": "DRIVING_LICENSE",
       "description": "إصدار رخصة قيادة بديلة في حال فقدان الرخصة.",
       "search_text": "إصدار رخصة سائق بدل فاقد.",
       "voice_text": "خدمة إصدار رخصة سائق بدل فاقد.",
       "price": 32,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
       "id": "DRIVING_LICENSE_DAMAGED",
       "canonical_name": "إصدار رخصة سائق بدل تالف",
-      "category": "الرخصة",
-      "categoryKey": "LICENSE",
+      "category": "رخص القيادة",
+      "categoryKey": "DRIVING_LICENSE",
       "description": "إصدار رخصة قيادة بديلة في حال تلف الرخصة.",
       "search_text": "إصدار رخصة سائق بدل تالف.",
       "voice_text": "خدمة إصدار رخصة سائق بدل تالف.",
@@ -291,7 +291,7 @@
     {
       "id": "ISSUE_NEW_DRIVING_LICENSE",
       "canonical_name": "إصدار رخصة سياقة جديدة",
-      "category": "رخص السياقة",
+      "category": "رخص القيادة",
       "categoryKey": "DRIVING_LICENSE",
       "description": "إصدار رخصة سياقة جديدة بعد استكمال الفحص الطبي وتقديم الوثائق المطلوبة.",
       "search_text": "إصدار رخصة سياقة جديدة إصدار رخصة لأول مرة رخصة قيادة أول مرة استخراج رخصة قيادة",
@@ -309,7 +309,7 @@
       "search_text": "اصدار هوية لأول مرة إصدار بطاقة هوية فلسطينية لأول مرة.",
       "voice_text": "خدمة إصدار هوية لأول مرة.",
       "price": 2.00,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
@@ -321,61 +321,61 @@
       "search_text": "اصدار هوية بدل تالف.",
       "voice_text": "خدمة إصدار هوية بدل تالف.",
       "price": 7.00,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
       "id": "ISSUE_PASSPORT_FIRST_TIME_UNDER_18",
       "canonical_name": "اصدار جواز سفر لأول مرة تحت 18 سنة",
-      "category": "جواز السفر",
+      "category": "الجوازات",
       "categoryKey": "PASSPORT",
       "description": "إصدار جواز سفر لأول مرة لمن هم تحت 18 سنة.",
       "search_text": "اصدار جواز سفر لأول مرة تحت 18 سنة.",
       "voice_text": "خدمة إصدار جواز سفر لأول مرة للقاصرين.",
       "price": 35.00,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
       "id": "RENEW_PASSPORT_UNDER_18",
       "canonical_name": "تجديد جواز سفر ساري المفعول تحت 18 سنة",
-      "category": "جواز السفر",
+      "category": "الجوازات",
       "categoryKey": "PASSPORT",
       "description": "تجديد جواز سفر ساري المفعول للقاصرين.",
       "search_text": "تجديد جواز سفر تحت 18 سنة.",
       "voice_text": "خدمة تجديد جواز سفر للقاصرين.",
       "price": 35.00,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
       "id": "RENEW_PASSPORT_VALID_MORE_THAN_6_MONTHS",
       "canonical_name": "تجديد جواز سفر ساري المفعول أكثر من ستة أشهر",
-      "category": "جواز السفر",
+      "category": "الجوازات",
       "categoryKey": "PASSPORT",
       "description": "تجديد جواز سفر ساري المفعول لأكثر من ستة أشهر.",
       "search_text": "تجديد جواز سفر أكثر من ستة أشهر.",
       "voice_text": "خدمة تجديد جواز سفر ساري.",
       "price": 35.00,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
       "id": "PASSPORT_REPLACE_EXPIRED",
       "canonical_name": "اصدار جواز سفر بدل منتهي",
-      "category": "جواز السفر",
+      "category": "الجوازات",
       "categoryKey": "PASSPORT",
       "description": "إصدار جواز سفر بدل جواز منتهي الصلاحية.",
       "search_text": "اصدار جواز سفر بدل منتهي.",
       "voice_text": "خدمة إصدار جواز سفر بدل منتهي.",
       "price": 35.00,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
       "id": "PASSPORT_REPLACE_DAMAGED",
       "canonical_name": "اصدار جواز سفر بدل تالف",
-      "category": "جواز السفر",
+      "category": "الجوازات",
       "categoryKey": "PASSPORT",
       "description": "إصدار جواز سفر بدل جواز تالف.",
       "search_text": "اصدار جواز سفر بدل تالف.",
@@ -387,13 +387,13 @@
     {
       "id": "PASSPORT_REPLACE_LOST",
       "canonical_name": "اصدار جواز سفر بدل فاقد",
-      "category": "جواز السفر",
+      "category": "الجوازات",
       "categoryKey": "PASSPORT",
       "description": "إصدار جواز سفر بدل الجواز المفقود.",
       "search_text": "اصدار جواز سفر بدل فاقد.",
       "voice_text": "خدمة إصدار جواز سفر بدل فاقد.",
       "price": 35.00,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
@@ -408,7 +408,7 @@
         {
           "description": "طوابع عند تقديم الطلب",
           "amount": 20,
-"currency": "ILS"
+          "currency": "ILS"
         },
         {
           "description": "رسوم عبر بنك القاهرة عمان",
@@ -418,7 +418,8 @@
         {
           "description": "طوابع عند الموافقة واستلام الجواز",
           "amount": 20,
-"currency": "ILS"        }
+          "currency": "ILS"
+        }
       ],
       "is_active": true
     },
@@ -434,7 +435,8 @@
         {
           "description": "طوابع عند تقديم الطلب",
           "amount": 40,
-"currency": "ILS"        },
+          "currency": "ILS"
+        },
         {
           "description": "رسوم عبر بنك القاهرة عمان",
           "amount": 265,
@@ -443,7 +445,8 @@
         {
           "description": "طوابع عند الموافقة واستلام الجواز",
           "amount": 20,
-"currency": "ILS"        }
+          "currency": "ILS"
+        }
       ],
       "is_active": true
     },
@@ -456,7 +459,7 @@
       "search_text": "تغيير حالة اجتماعية طلاق للمواطنين",
       "voice_text": "خدمة تغيير الحالة الاجتماعية للمواطنين إلى طلاق",
       "price": 5,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
@@ -468,43 +471,43 @@
       "search_text": "تغيير حالة اجتماعية طلاق أحدهما مواطن",
       "voice_text": "خدمة تغيير الحالة الاجتماعية إلى طلاق عندما يكون أحد الطرفين مواطن",
       "price": 5,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
       "id": "ISSUE_PASSPORT_FIRST_TIME_OVER_18",
       "canonical_name": "إصدار جواز سفر لأول مرة (فوق 18 سنة)",
-      "category": "جواز السفر",
+      "category": "الجوازات",
       "categoryKey": "PASSPORT",
       "description": "إصدار جواز سفر لمواطن فلسطيني لأول مرة (فوق 18 سنة).",
       "search_text": "إصدار جواز سفر لأول مرة فوق 18 سنة",
       "voice_text": "خدمة إصدار جواز سفر للمواطن الفلسطيني لأول مرة لمن هم فوق 18 سنة",
       "price": 35,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
       "id": "ISSUE_DIPLOMATIC_PASSPORT",
       "canonical_name": "إصدار جواز سفر دبلوماسي",
-      "category": "جواز السفر",
+      "category": "الجوازات",
       "categoryKey": "PASSPORT",
       "description": "إصدار جواز سفر دبلوماسي لموظفي السلك الدبلوماسي ومن ورد اسمهم بالقانون.",
       "search_text": "إصدار جواز سفر دبلوماسي لموظفي السلك الدبلوماسي",
       "voice_text": "خدمة إصدار جواز سفر دبلوماسي لموظفي السلك الدبلوماسي ومن تنطبق عليهم الشروط القانونية",
       "price": 70,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     },
     {
       "id": "RENEW_PASSPORT",
       "canonical_name": "تجديد جواز سفر ساري المفعول",
-      "category": "جوازات السفر",
+      "category": "الجوازات",
       "categoryKey": "PASSPORT",
       "description": "تجديد جواز سفر فلسطيني ساري المفعول لمواطن بسبب معين.",
       "search_text": "تجديد جواز سفر ساري المفعول تجديد جواز فلسطيني سبب التجديد",
       "voice_text": "خدمة تجديد جواز سفر ساري المفعول للمواطن.",
       "price": 35.00,
-"currency": "ILS",
+      "currency": "ILS",
       "is_active": true
     }
   ],
@@ -949,7 +952,7 @@
       "is_required": false,
       "sort_order": 5
     },
-     {
+    {
       "id": "DOC_MARITAL_STATUS_MIXED_01",
       "service_id": "MARITAL_STATUS_MIXED",
       "document_name": "تعبئة نموذج تغيير الحالة الاجتماعية",
@@ -1845,7 +1848,7 @@
       "service_id": "RESIDENCE_EXTENSION_NORMAL",
       "description": "طوابع عند تقديم الطلب",
       "amount": 20,
-"currency": "ILS"
+      "currency": "ILS"
     },
     {
       "service_id": "RESIDENCE_EXTENSION_NORMAL",
@@ -1857,13 +1860,13 @@
       "service_id": "RESIDENCE_EXTENSION_NORMAL",
       "description": "طوابع عند الموافقة واستلام الجواز",
       "amount": 20,
-"currency": "ILS"   
- },
+      "currency": "ILS"
+    },
     {
       "service_id": "RESIDENCE_EXTENSION_MULTIPLE_VISA",
       "description": "طوابع عند تقديم الطلب",
       "amount": 40,
-"currency": "ILS"
+      "currency": "ILS"
     },
     {
       "service_id": "RESIDENCE_EXTENSION_MULTIPLE_VISA",
@@ -1875,7 +1878,7 @@
       "service_id": "RESIDENCE_EXTENSION_MULTIPLE_VISA",
       "description": "طوابع عند الموافقة واستلام الجواز",
       "amount": 20,
-"currency": "ILS"
+      "currency": "ILS"
     }
   ]
 }

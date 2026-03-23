@@ -75,8 +75,23 @@ export function parseDateFromText(text: string): ParsedDateResult | null {
   }
 
   // --------------------------------------------------
-  // 2️⃣ fallback: أرقام (3012 / 9-1 / 91 / 9 1)
+  // 2️⃣ fallback: أرقام (3012 / 9-1 / 91 / 9 1 / 20/5)
   // --------------------------------------------------
+  // First, try to match patterns with separators on original text
+  const separatorMatch = text.match(/(\d{1,2})\s*[\/\-]\s*(\d{1,2})/);
+  if (separatorMatch) {
+    const first = Number(separatorMatch[1]);
+    const second = Number(separatorMatch[2]);
+
+    // Assume DD/MM format (common in Arabic)
+    let day = first;
+    let month = second;
+
+    if (day >= 1 && day <= 31 && month >= 1 && month <= 12) {
+      return buildDate(day, month);
+    }
+  }
+
   const digitsOnly = text.replace(/[^\d]/g, "");
 
   let day: number | null = null;

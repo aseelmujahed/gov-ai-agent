@@ -10,6 +10,82 @@ const PROJECT_ID = "project-5ff98d90-7eb2-4e1d-bdf";
 const TTS_CACHE = new Map<string, Buffer>();
 const TTS_CACHE_MAX = 50;
 
+// Arabic number words for conversion
+const ARABIC_NUMBERS: Record<number, string> = {
+  1: 'واحد',
+  2: 'اثنين',
+  3: 'ثلاثة',
+  4: 'أربعة',
+  5: 'خمسة',
+  6: 'ستة',
+  7: 'سبعة',
+  8: 'ثمانية',
+  9: 'تسعة',
+  10: 'عشرة',
+  11: 'احدعش',
+  12: 'اثنعش',
+  13: 'ثلاثطعش',
+  14: 'اربعتعش',
+  15: 'خمسطعش',
+  16: 'ستطعش',
+  17: 'سبعتعش',
+  18: 'ثمنتعش',
+  19: 'تسعتعش',
+  20: 'عشرين',
+  21: 'واحد وعشرين',
+  22: 'اثنين وعشرين',
+  23: 'ثلاثة وعشرين',
+  24: 'أربعة وعشرين',
+  25: 'خمسة وعشرين',
+  26: 'ستة وعشرين',
+  27: 'سبعة وعشرين',
+  28: 'ثمانية وعشرين',
+  29: 'تسعة وعشرين',
+  30: 'ثلاثين',
+  31: 'واحد وثلاثين'
+};
+function numberToArabicWords(num: number): string {
+  return ARABIC_NUMBERS[num] || num.toString();
+}
+
+function yearToArabicWords(year: number): string {
+  // Simple implementation for years like 2026
+  const thousands = Math.floor(year / 1000);
+  const remainder = year % 1000;
+  
+  let result = '';
+  if (thousands === 2) {
+    result = 'ألفين';
+  } else {
+    result = `${numberToArabicWords(thousands)} آلاف`;
+  }
+  
+  if (remainder > 0) {
+    result += ` و${numberToArabicWords(remainder)}`;
+  }
+  
+  return result;
+}
+
+/**
+ * Preprocesses text to convert date strings to Arabic words for better pronunciation
+ */
+function preprocessTextForTTS(text: string): string {
+  // Convert dates from YYYY-MM-DD to Arabic words: day month year
+  const dateRegex = /\b(\d{4})-(\d{2})-(\d{2})\b/g;
+  return text.replace(dateRegex, (match, yearStr, monthStr, dayStr) => {
+    const day = Number(dayStr);
+    const month = Number(monthStr);
+    const year = Number(yearStr);
+    
+    const dayWords = numberToArabicWords(day);
+    const monthWords = numberToArabicWords(month);
+    const yearWords = yearToArabicWords(year);
+    
+    return `${dayWords} ${monthWords} ${yearWords}`;
+  });
+}
+
 export async function textToSpeech(text: string): Promise<Buffer> {
   if (TTS_CACHE.has(text)) {
     console.log("[TTS] Cache hit — skipping API call");
@@ -18,6 +94,9 @@ export async function textToSpeech(text: string): Promise<Buffer> {
 
   const accessToken = await getGoogleAccessToken();
 
+  // Preprocess text for dates
+  const processedText = preprocessTextForTTS(text);
+
   const requestBody = {
     audioConfig: {
       audioEncoding: "MP3",
@@ -25,7 +104,7 @@ export async function textToSpeech(text: string): Promise<Buffer> {
       speakingRate: 1
     },
     input: {
-      text: `. ${text}.`
+      text: processedText
     },
     voice: {
       languageCode: "ar-001",
