@@ -197,7 +197,7 @@ currency: 'ILS',
     .map((f) => ({
       serviceId: f.service_id,
       description: f.description ?? null,
-amount: convertJODtoILS(f.amount),
+amount: convertJODtoILS(f.amount) ?? 0,
 currency: 'ILS'
     }));
 
