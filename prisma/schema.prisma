@@ -88,7 +88,7 @@ model Service {
   embedding     Float[]
   voiceText     String   @map("voice_text")
   price         Decimal?
-  currency      String   @default("JOD")
+  currency      String   @default("ILS")
   category      String 
   categoryKey  String
   isActive      Boolean  @default(true) @map("is_active")
@@ -136,7 +136,7 @@ model ServiceFee {
 
   description String?  // مثال: "عند تقديم الطلب", "رسوم البنك"
   amount      Decimal
-  currency    String   // JOD, ILS, ...
+  currency    String @default("ILS")
 
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt      @map("updated_at")

@@ -5,9 +5,14 @@ import { fileURLToPath } from 'node:url';
 
 import { prisma } from '../src/db/prisma';
 // import { DeterministicHashEmbedding } from '../src/modules/semantic/embeddingProvider';
+import { customRound } from '../src/utils/rounding.util';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+function convertJODtoILS(amount: number | null | undefined): number | null {
+  if (amount == null) return null;
+  return customRound(amount * 4.4);
+}
 
 async function main() {
   // ----------------- Admin seed -----------------
@@ -89,8 +94,8 @@ ${feesText}
         description: s.description ?? '',
         searchText,
         voiceText,
-        price: s.price ?? null,
-        currency: s.currency ?? 'JOD',
+        price: convertJODtoILS(s.price),
+currency: 'ILS',
         isActive: s.is_active ?? true
       },
       create: {
@@ -101,8 +106,8 @@ ${feesText}
         description: s.description ?? '',
         searchText,
         voiceText,
-        price: s.price ?? null,
-        currency: s.currency ?? 'JOD',
+price: convertJODtoILS(s.price),
+currency: 'ILS',
         isActive: s.is_active ?? true
       }
     });
@@ -192,8 +197,8 @@ ${feesText}
     .map((f) => ({
       serviceId: f.service_id,
       description: f.description ?? null,
-      amount: f.amount,
-      currency: f.currency ?? 'JOD'
+amount: convertJODtoILS(f.amount),
+currency: 'ILS'
     }));
 
   if (feesToInsert.length) {

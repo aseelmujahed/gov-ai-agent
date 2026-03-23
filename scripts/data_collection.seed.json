@@ -9,7 +9,7 @@
       "search_text": "اصدار هوية لأول مرة إصدار بطاقة هوية فلسطينية لأول مرة للمواطنين الذين أتموا السن القانوني.",
       "voice_text": "خدمة إصدار هوية لأول مرة للحصول على بطاقة هوية فلسطينية.",
       "price": 2.00,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -21,7 +21,7 @@
       "search_text": "اصدار هوية بدل هوية تالفه إصدار بطاقة هوية بديلة في حال تلف الهوية.",
       "voice_text": "خدمة إصدار هوية بدل تالف لاستبدال الهوية التالفة.",
       "price": 7.00,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -33,7 +33,7 @@
       "search_text": "إصدار هوية مفقودة إصدار بطاقة هوية بديلة في حال فقدان الهوية.",
       "voice_text": "خدمة إصدار هوية مفقودة عند فقدان بطاقة الهوية.",
       "price": 24.00,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -45,7 +45,7 @@
       "search_text": "إصدار هوية أسير أمني محرر إصدار بطاقة هوية.",
       "voice_text": "خدمة إصدار هوية لأسير أمني محرر بعد الإفراج.",
       "price": 7,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -57,7 +57,7 @@
       "search_text": "إصدار هوية جمع شمل خارجي معاملات جمع الشمل.",
       "voice_text": "خدمة إصدار هوية ضمن إجراءات جمع الشمل الخارجي.",
       "price": null,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -69,7 +69,7 @@
       "search_text": "تسجيل مولود تسجيل واقعة ولادة داخل البلاد.",
       "voice_text": "خدمة تسجيل مولود داخل الأراضي الفلسطينية.",
       "price": null,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -81,7 +81,7 @@
       "search_text": "تسجيل مولود خارج البلاد تسجيل مولود فلسطيني.",
       "voice_text": "خدمة تسجيل مولود وُلد خارج البلاد.",
       "price": 10.00,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -93,7 +93,7 @@
       "search_text": "تسجيل مولود لغير مواطنين تسجيل مولود.",
       "voice_text": "خدمة تسجيل مولود لغير المواطنين.",
       "price": 10.00,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -105,7 +105,7 @@
       "search_text": "تسجيل وفاة داخل البلاد تسجيل حالة وفاة.",
       "voice_text": "خدمة تسجيل وفاة لمواطن داخل البلاد.",
       "price": null,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -117,7 +117,7 @@
       "search_text": "تسجيل وفاة مواطن خارج البلاد.",
       "voice_text": "خدمة تسجيل وفاة مواطن خارج البلاد.",
       "price": null,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -129,7 +129,7 @@
       "search_text": "تسجيل وفاة زائرين تسجيل وفاة زائر.",
       "voice_text": "خدمة تسجيل وفاة الزائرين داخل البلاد.",
       "price": null,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -141,7 +141,7 @@
       "search_text": "تغيير حالة اجتماعية زواج لمواطنين.",
       "voice_text": "خدمة تغيير الحالة الاجتماعية إلى متزوج لمواطنين.",
       "price": 5.00,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -153,7 +153,7 @@
       "search_text": "تغيير حالة اجتماعية زواج أحدهما مواطن.",
       "voice_text": "خدمة تغيير الحالة الاجتماعية في حال كان أحد الزوجين مواطن.",
       "price": 5.00,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -165,7 +165,7 @@
       "search_text": "تغيير حالة اجتماعية أرمل.",
       "voice_text": "خدمة تغيير الحالة الاجتماعية إلى أرمل.",
       "price": 5.00,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -177,7 +177,7 @@
       "search_text": "تغيير مكان الاقامة تغيير العنوان.",
       "voice_text": "خدمة تغيير مكان الإقامة للمواطن.",
       "price": 5.00,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -189,7 +189,7 @@
       "search_text": "إصدار ملحق هوية برسوم.",
       "voice_text": "خدمة إصدار ملحق هوية مقابل رسوم.",
       "price": 5.00,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -201,7 +201,7 @@
       "search_text": "إصدار شهادة ميلاد برسوم.",
       "voice_text": "خدمة إصدار شهادة ميلاد رسمية مقابل رسوم.",
       "price": 2.00,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -213,7 +213,7 @@
       "search_text": "إصدار شهادة وفاة برسوم.",
       "voice_text": "خدمة إصدار شهادة وفاة رسمية مقابل رسوم.",
       "price": 2.00,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -225,7 +225,7 @@
       "search_text": "تقديم طلب جمع شمل.",
       "voice_text": "خدمة تقديم طلب جمع شمل عائلي.",
       "price": 20.00,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -237,7 +237,7 @@
       "search_text": "إعادة المواطنة لمولود أقل من 16 سنة.",
       "voice_text": "خدمة إعادة المواطنة لمولود أقل من ستة عشر عامًا.",
       "price": null,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -249,7 +249,7 @@
       "search_text": "إعادة المواطنة لمواطن يحمل بطاقة هوية.",
       "voice_text": "خدمة إعادة المواطنة لمواطن يحمل بطاقة هوية.",
       "price": 7.00,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -261,7 +261,7 @@
       "search_text": "توثيق عقود الزواج والطلاق.",
       "voice_text": "خدمة توثيق عقود الزواج والطلاق للمواطنين في الخارج.",
       "price": 0.00,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -273,7 +273,7 @@
       "search_text": "إصدار رخصة سائق بدل فاقد.",
       "voice_text": "خدمة إصدار رخصة سائق بدل فاقد.",
       "price": 32,
-      "currency": "ILS",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -309,7 +309,7 @@
       "search_text": "اصدار هوية لأول مرة إصدار بطاقة هوية فلسطينية لأول مرة.",
       "voice_text": "خدمة إصدار هوية لأول مرة.",
       "price": 2.00,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -321,7 +321,7 @@
       "search_text": "اصدار هوية بدل تالف.",
       "voice_text": "خدمة إصدار هوية بدل تالف.",
       "price": 7.00,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -333,7 +333,7 @@
       "search_text": "اصدار جواز سفر لأول مرة تحت 18 سنة.",
       "voice_text": "خدمة إصدار جواز سفر لأول مرة للقاصرين.",
       "price": 35.00,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -345,7 +345,7 @@
       "search_text": "تجديد جواز سفر تحت 18 سنة.",
       "voice_text": "خدمة تجديد جواز سفر للقاصرين.",
       "price": 35.00,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -357,7 +357,7 @@
       "search_text": "تجديد جواز سفر أكثر من ستة أشهر.",
       "voice_text": "خدمة تجديد جواز سفر ساري.",
       "price": 35.00,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -369,7 +369,7 @@
       "search_text": "اصدار جواز سفر بدل منتهي.",
       "voice_text": "خدمة إصدار جواز سفر بدل منتهي.",
       "price": 35.00,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -393,7 +393,7 @@
       "search_text": "اصدار جواز سفر بدل فاقد.",
       "voice_text": "خدمة إصدار جواز سفر بدل فاقد.",
       "price": 35.00,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -408,7 +408,7 @@
         {
           "description": "طوابع عند تقديم الطلب",
           "amount": 20,
-          "currency": "JOD"
+"currency": "ILS"
         },
         {
           "description": "رسوم عبر بنك القاهرة عمان",
@@ -418,8 +418,7 @@
         {
           "description": "طوابع عند الموافقة واستلام الجواز",
           "amount": 20,
-          "currency": "JOD"
-        }
+"currency": "ILS"        }
       ],
       "is_active": true
     },
@@ -435,8 +434,7 @@
         {
           "description": "طوابع عند تقديم الطلب",
           "amount": 40,
-          "currency": "JOD"
-        },
+"currency": "ILS"        },
         {
           "description": "رسوم عبر بنك القاهرة عمان",
           "amount": 265,
@@ -445,8 +443,7 @@
         {
           "description": "طوابع عند الموافقة واستلام الجواز",
           "amount": 20,
-          "currency": "JOD"
-        }
+"currency": "ILS"        }
       ],
       "is_active": true
     },
@@ -459,7 +456,7 @@
       "search_text": "تغيير حالة اجتماعية طلاق للمواطنين",
       "voice_text": "خدمة تغيير الحالة الاجتماعية للمواطنين إلى طلاق",
       "price": 5,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -471,7 +468,7 @@
       "search_text": "تغيير حالة اجتماعية طلاق أحدهما مواطن",
       "voice_text": "خدمة تغيير الحالة الاجتماعية إلى طلاق عندما يكون أحد الطرفين مواطن",
       "price": 5,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -483,7 +480,7 @@
       "search_text": "إصدار جواز سفر لأول مرة فوق 18 سنة",
       "voice_text": "خدمة إصدار جواز سفر للمواطن الفلسطيني لأول مرة لمن هم فوق 18 سنة",
       "price": 35,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -495,7 +492,7 @@
       "search_text": "إصدار جواز سفر دبلوماسي لموظفي السلك الدبلوماسي",
       "voice_text": "خدمة إصدار جواز سفر دبلوماسي لموظفي السلك الدبلوماسي ومن تنطبق عليهم الشروط القانونية",
       "price": 70,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     },
     {
@@ -507,7 +504,7 @@
       "search_text": "تجديد جواز سفر ساري المفعول تجديد جواز فلسطيني سبب التجديد",
       "voice_text": "خدمة تجديد جواز سفر ساري المفعول للمواطن.",
       "price": 35.00,
-      "currency": "JOD",
+"currency": "ILS",
       "is_active": true
     }
   ],
@@ -1848,7 +1845,7 @@
       "service_id": "RESIDENCE_EXTENSION_NORMAL",
       "description": "طوابع عند تقديم الطلب",
       "amount": 20,
-      "currency": "JOD"
+"currency": "ILS"
     },
     {
       "service_id": "RESIDENCE_EXTENSION_NORMAL",
@@ -1860,13 +1857,13 @@
       "service_id": "RESIDENCE_EXTENSION_NORMAL",
       "description": "طوابع عند الموافقة واستلام الجواز",
       "amount": 20,
-      "currency": "JOD"
-    },
+"currency": "ILS"   
+ },
     {
       "service_id": "RESIDENCE_EXTENSION_MULTIPLE_VISA",
       "description": "طوابع عند تقديم الطلب",
       "amount": 40,
-      "currency": "JOD"
+"currency": "ILS"
     },
     {
       "service_id": "RESIDENCE_EXTENSION_MULTIPLE_VISA",
@@ -1878,7 +1875,7 @@
       "service_id": "RESIDENCE_EXTENSION_MULTIPLE_VISA",
       "description": "طوابع عند الموافقة واستلام الجواز",
       "amount": 20,
-      "currency": "JOD"
+"currency": "ILS"
     }
   ]
 }

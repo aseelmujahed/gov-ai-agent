@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { prisma } from '../../db/prisma.js';
 import { validateBody } from '../../middlewares/validate.js';
 import { HttpError } from '../../middlewares/errorHandler.js';
-import { convertCurrency, roundTo2Decimals } from '../../utils/currency.util';
 import { Decimal } from '@prisma/client/runtime/library';
 
 export const servicesRouter = Router();
@@ -44,11 +43,7 @@ servicesRouter.get('/', async (req, res, next) => {
     const servicesWithMeta = services.map((s) => {
       let convertedPrice = s.price;
       let convertedCurrency = s.currency;
-      if (s.price && s.currency === "JOD") {
-        convertedPrice = new Decimal(roundTo2Decimals(convertCurrency(Number(s.price), "JOD", "ILS")));
-        convertedCurrency = "ILS";
-      }
-
+   
       return {
         ...s,
         price: convertedPrice,
@@ -120,10 +115,7 @@ servicesRouter.get('/:id', async (req, res, next) => {
 
     let convertedPrice = svc.price;
     let convertedCurrency = svc.currency;
-    if (svc.price && svc.currency === "JOD") {
-      convertedPrice = new Decimal(roundTo2Decimals(convertCurrency(Number(svc.price), "JOD", "ILS")));
-      convertedCurrency = "ILS";
-    }
+  
 
     const hasMultipleFees = svc.fees.length > 1;
 
