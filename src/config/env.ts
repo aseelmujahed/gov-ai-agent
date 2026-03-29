@@ -28,6 +28,14 @@ export const env = {
   AZURE_OPENAI_EMBEDDING_DEPLOYMENT: process.env.AZURE_OPENAI_EMBEDDING_DEPLOYMENT!,
 
   // =========================
+  // SMS
+  // =========================
+  SMS_PROVIDER: process.env.SMS_PROVIDER ?? 'console',
+  SMS_API_KEY: process.env.SMS_API_KEY ?? '',
+  SMS_API_URL: process.env.SMS_API_URL ?? '',
+  SMS_SENDER: process.env.SMS_SENDER ?? 'SmartGov',
+
+  // =========================
   // EMAIL (SMTP)
   // =========================
   EMAIL_PROVIDER: process.env.EMAIL_PROVIDER ?? 'console',

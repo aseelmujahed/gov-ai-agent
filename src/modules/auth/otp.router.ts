@@ -7,6 +7,7 @@ import { prisma } from '../../db/prisma.js';
 import { validateBody } from '../../middlewares/validate.js';
 import { HttpError } from '../../middlewares/errorHandler.js';
 import { env } from '../../config/env.js';
+import { sendOTP } from '../notifications/sms.service.js';
 
 export const authRouter = Router();
 
@@ -196,6 +197,11 @@ const { firstName, secondName, thirdName, familyName } = parseName(fullName);
       console.log(`[DEV OTP SIGNUP] phone=${phoneNumber} otp=${otp} otpRequestId=${otpReq.id}`);
     }
 
+    // Send OTP via SMS (non-blocking: a failure logs but doesn't break the response)
+    sendOTP(phoneNumber, otp).catch((err) => {
+      console.error('[SMS] Failed to send signup OTP:', err?.message ?? err);
+    });
+
     return res.json({
       otpRequestId: otpReq.id,
       expiresAt: otpReq.expiresAt,
@@ -213,6 +219,7 @@ const { firstName, secondName, thirdName, familyName } = parseName(fullName);
 authRouter.post('/login/request-otp', validateBody(LoginRequestOtpSchema), async (req, res, next) => {
   try {
     const { nationalId, phoneNumber } = req.body;
+    console.log("PHONE FROM FRONT:", phoneNumber);
 
     // ✅ أدق: لازم تطابق الهوية + الرقم معاً
     const user = await prisma.user.findFirst({
@@ -259,6 +266,11 @@ if (nameIncomplete) {
     if (isDev) {
       console.log(`[DEV OTP LOGIN] phone=${phoneNumber} otp=${otp} otpRequestId=${otpReq.id}`);
     }
+
+    // Send OTP via SMS (non-blocking: a failure logs but doesn't break the response)
+    sendOTP(phoneNumber, otp).catch((err) => {
+      console.error('[SMS] Failed to send login OTP:', err?.message ?? err);
+    });
 
     return res.json({
       otpRequestId: otpReq.id,

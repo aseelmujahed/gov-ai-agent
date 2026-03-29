@@ -9,6 +9,7 @@ import {
   upsertReminderJobForAppointment,
   cancelReminderJobForAppointment
 } from '../notifications/reminders.js';
+import { sendBookingConfirmation, sendCancellation, sendUpdate } from '../notifications/sms.service.js';
 
 export const appointmentsRouter = Router();
 
@@ -135,6 +136,27 @@ try {
           appointmentDate: appointment.appointmentDate
         });
 
+        // ✅ أرسل SMS تأكيد الحجز
+        const user = await prisma.user.findUnique({
+          where: { id: userId },
+          select: { phoneNumber: true }
+        });
+
+        if (user?.phoneNumber) {
+          const formattedDate = new Intl.DateTimeFormat('ar-PS', {
+            timeZone: 'Asia/Jerusalem',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit'
+          }).format(appointment.appointmentDate);
+
+          sendBookingConfirmation(user.phoneNumber, formattedDate, svc.canonicalName).catch((err) => {
+            console.error('[SMS] Failed to send booking confirmation:', err?.message ?? err);
+          });
+        }
+
         return res.status(201).json({ appointment });
       } catch (err: any) {
         if (err?.code === 'P2002') {
@@ -249,7 +271,10 @@ appointmentsRouter.patch(
       const userId = (req as any).user.userId as string;
       const id = req.params.id;
 
-      const existing = await prisma.appointment.findUnique({ where: { id } });
+      const existing = await prisma.appointment.findUnique({
+        where: { id },
+        include: { service: { select: { canonicalName: true } } }
+      });
       if (!existing) return next(new HttpError(404, 'الموعد غير موجود.'));
       if (existing.userId !== userId) return next(new HttpError(403, 'غير مصرح.'));
 
@@ -282,6 +307,28 @@ appointmentsRouter.patch(
         appointmentDate: appointment.appointmentDate
       });
 
+      // ✅ SMS: تأكيد تعديل الموعد بعد نجاح العملية
+      const updUser = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { phoneNumber: true }
+      });
+
+      if (updUser?.phoneNumber) {
+        const formattedDate = new Intl.DateTimeFormat('ar-PS', {
+          timeZone: 'Asia/Jerusalem',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit'
+        }).format(appointment.appointmentDate);
+
+        console.log(`[SMS] Sending update confirmation to ${updUser.phoneNumber}`);
+        sendUpdate(updUser.phoneNumber, formattedDate, existing.service.canonicalName).catch((err) => {
+          console.error('[SMS] Failed to send update confirmation:', err?.message ?? err);
+        });
+      }
+
       return res.json({ appointment });
     } catch (err) {
       next(err);
@@ -298,7 +345,10 @@ appointmentsRouter.delete('/:id', requireUser, async (req, res, next) => {
     const userId = (req as any).user.userId as string;
     const id = req.params.id;
 
-    const existing = await prisma.appointment.findUnique({ where: { id } });
+    const existing = await prisma.appointment.findUnique({
+      where: { id },
+      include: { service: { select: { canonicalName: true } } }
+    });
     if (!existing) return next(new HttpError(404, 'الموعد غير موجود.'));
     if (existing.userId !== userId) return next(new HttpError(403, 'غير مصرح.'));
 
@@ -312,6 +362,19 @@ appointmentsRouter.delete('/:id', requireUser, async (req, res, next) => {
     });
 
     await cancelReminderJobForAppointment(id);
+
+    // ✅ SMS: تأكيد الإلغاء بعد نجاح العملية
+    const delUser = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { phoneNumber: true }
+    });
+
+    if (delUser?.phoneNumber) {
+      console.log(`[SMS] Sending cancellation confirmation to ${delUser.phoneNumber}`);
+      sendCancellation(delUser.phoneNumber, existing.service.canonicalName).catch((err) => {
+        console.error('[SMS] Failed to send cancellation confirmation:', err?.message ?? err);
+      });
+    }
 
     return res.status(204).send();
   } catch (err) {
