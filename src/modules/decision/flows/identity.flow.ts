@@ -2,6 +2,14 @@ import { getContext, updateContext } from "../conversation.state";
 import { startCancelAppointment } from "./cancelAppointment.flow";
 import { startModifyAppointment } from "./modifyAppointment.flow";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
+import { handleIdentityIssuanceFlow } from "../flows for services/identityIssuance.flow";
+import { handlePassportIssuanceFlow } from "../flows for services/passportIssuance.flow";
+import { handleMaritalStatusFlow } from "../flows for services/maritalStatus.flow";
+import { handleBirthRegistrationFlow } from "../flows for services/birthRegistration.flow";
+import { handleDeathRegistrationFlow } from "../flows for services/deathRegistration.flow";
+import { handleCertificatesFlow } from "../flows for services/certificates.flow";
+import { handleDrivingLicenseReplacementFlow } from "../flows for services/drivingLicenseReplacement.flow";
+import { handleRestoreCitizenshipFlow } from "../flows for services/restoreCitizenship.flow";
 
 async function readApiError(res: Response): Promise<{ message?: string; code?: string; field?: string }> {
   try {
@@ -238,7 +246,54 @@ export async function handleIdentityFlow(senderId: string, text: string, context
         };
       }
 
-      // Service not selected yet - ask for service selection
+      // ✅ Service not selected yet — check if we have a pending category from before identity verification
+      const pendingCategory = fresh.pendingServiceCategory;
+      const pendingText = fresh.pendingInitialText || "";
+
+      if (pendingCategory) {
+        // Clear the pending category so it isn't re-triggered on next message
+        updateContext(senderId, {
+          stage: "SERVICE",
+          pendingServiceCategory: undefined,
+          pendingInitialText: undefined,
+        });
+
+        const resumedContext = getContext(senderId);
+
+        console.log("🔄 [IDENTITY FLOW] Resuming dedicated service flow after OTP", {
+          senderId,
+          pendingCategory,
+          pendingText,
+        });
+
+        // Route to the correct dedicated flow handler using the original user text
+        let flowResult: { handled: boolean; response?: any } = { handled: false };
+
+        if (pendingCategory === "IDENTITY_ISSUANCE") {
+          flowResult = await handleIdentityIssuanceFlow(senderId, pendingText, resumedContext, SERVICE_API_BASE_URL);
+        } else if (pendingCategory === "PASSPORT_ISSUANCE") {
+          flowResult = await handlePassportIssuanceFlow(senderId, pendingText, resumedContext, SERVICE_API_BASE_URL);
+        } else if (pendingCategory === "MARITAL_STATUS") {
+          flowResult = await handleMaritalStatusFlow(senderId, pendingText, resumedContext, SERVICE_API_BASE_URL);
+        } else if (pendingCategory === "BIRTH_REGISTRATION") {
+          flowResult = await handleBirthRegistrationFlow(senderId, pendingText, resumedContext, SERVICE_API_BASE_URL);
+        } else if (pendingCategory === "DEATH_REGISTRATION") {
+          flowResult = await handleDeathRegistrationFlow(senderId, pendingText, resumedContext, SERVICE_API_BASE_URL);
+        } else if (pendingCategory === "CERTIFICATES") {
+          flowResult = await handleCertificatesFlow(senderId, pendingText, resumedContext, SERVICE_API_BASE_URL);
+        } else if (pendingCategory === "DRIVING_LICENSE") {
+          flowResult = await handleDrivingLicenseReplacementFlow(senderId, pendingText, resumedContext, SERVICE_API_BASE_URL);
+        } else if (pendingCategory === "CITIZENSHIP") {
+          flowResult = await handleRestoreCitizenshipFlow(senderId, pendingText, resumedContext, SERVICE_API_BASE_URL);
+        }
+
+        // If the dedicated flow handled it, return its response
+        if (flowResult.handled && flowResult.response) {
+          return { handled: true, response: flowResult.response };
+        }
+      }
+
+      // Generic fallback: no category hint and no serviceId
       updateContext(senderId, { stage: "SERVICE" });
 
       const message = "تمام. احكيلي أي خدمة بدك تحجز؟";

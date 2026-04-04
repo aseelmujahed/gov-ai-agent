@@ -90,7 +90,7 @@ export class TimeParsingTool extends BookingTool {
 
     const spokenTime =
       parsedTime.period === "PM"
-        ? `${parsedTime.displayTime} مساءً`
+        ? `${parsedTime.displayTime} مساءا`
         : `${parsedTime.displayTime} صباحًا`;
 
     const message =

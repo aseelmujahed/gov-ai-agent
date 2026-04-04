@@ -555,7 +555,7 @@ export async function handleBookingFlow(
 
     // ✅ refresh so date is definitely موجود
     const fresh = getContext(senderId);
-    const periodText = parsedTime.period === "AM" ? "صباحًا" : "مساءً";
+    const periodText = parsedTime.period === "AM" ? "صباحًا" : "مساءا";
 
     return {
       handled: true,

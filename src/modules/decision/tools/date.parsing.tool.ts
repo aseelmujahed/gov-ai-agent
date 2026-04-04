@@ -44,7 +44,7 @@ export class DateParsingTool extends BookingTool {
         const displayHours = hours > 12 ? hours - 12 : (hours === 0 ? 12 : hours);
         const displayMinutes = minutes.toString().padStart(2, '0');
         spokenTime = isPM
-          ? `${displayHours}:${displayMinutes} مساءً`
+          ? `${displayHours}:${displayMinutes} مساءا`
           : `${displayHours}:${displayMinutes} صباحًا`;
       }
 

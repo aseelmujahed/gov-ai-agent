@@ -37,7 +37,12 @@ import { mapRasaIntent } from "./intent.mapper";
 import { handleBirthRegistrationFlow } from "./flows for services/birthRegistration.flow";
 import { handlePassportIssuanceFlow } from "./flows for services/passportIssuance.flow";
 import { handleMaritalStatusFlow } from "./flows for services/maritalStatus.flow";
+import { handleCertificatesFlow } from "./flows for services/certificates.flow";
+import { handleDrivingLicenseReplacementFlow } from "./flows for services/drivingLicenseReplacement.flow";
+import { handleRestoreCitizenshipFlow } from "./flows for services/restoreCitizenship.flow";
 import { parseInquiryType } from "./inquiry.parser";
+import { semanticSearchServices } from "../semantic/semanticSearch";
+import { AzureEmbeddingProvider } from "../semantic/azureEmbeddingProvider";
 
 //decision.router.ts
 const SERVICE_API_BASE_URL = "http://localhost:4000";
@@ -277,20 +282,66 @@ router.post("/auth/sync", async (req, res) => {
 
   // ✅ نكمّل حسب السيناريو الأصلي
   if (context.afterIdentity === "BOOK_APPOINTMENT") {
+
+    // ─── Case 1: Non-dedicated service already resolved before auth ───────────
+    // A semantic match was found before IDENTITY stage; skip re-asking.
+    if (context.serviceId && context.serviceName) {
+      updateContext(sessionId, { stage: "DATE", afterIdentity: undefined });
+      const message = `لحجز خدمة ${context.serviceName} احكيلي التاريخ (مثال : عشرة واحد) `;
+      updateContext(sessionId, { lastBotMessage: message });
+      const audio = await textToSpeech(message);
+      return res.json({ ok: true, sessionId, stage: "DATE", message, audioBase64: audio.toString("base64") });
+    }
+
+    // ─── Case 2: Dedicated-flow category saved before auth ────────────────────
+    // Route to the correct flow handler using the original user text so the
+    // flow can ask its clarification questions (e.g. reason for identity renewal).
+    const pendingCategory = context.pendingServiceCategory;
+    const pendingText    = context.pendingInitialText || "";
+
+    if (pendingCategory) {
+      console.log("🔄 [AUTH SYNC] Resuming dedicated flow after OTP", { sessionId, pendingCategory, pendingText });
+
+      // Clear the pending hints so a re-open doesn't re-trigger them
+      updateContext(sessionId, {
+        stage: "SERVICE",
+        afterIdentity: undefined,
+        pendingServiceCategory: undefined,
+        pendingInitialText: undefined,
+      });
+
+      const resumedContext = getContext(sessionId);
+      let flowResult: { handled: boolean; response?: any } = { handled: false };
+
+      if (pendingCategory === "IDENTITY_ISSUANCE") {
+        flowResult = await handleIdentityIssuanceFlow(sessionId, pendingText, resumedContext, SERVICE_API_BASE_URL);
+      } else if (pendingCategory === "PASSPORT_ISSUANCE") {
+        flowResult = await handlePassportIssuanceFlow(sessionId, pendingText, resumedContext, SERVICE_API_BASE_URL);
+      } else if (pendingCategory === "MARITAL_STATUS") {
+        flowResult = await handleMaritalStatusFlow(sessionId, pendingText, resumedContext, SERVICE_API_BASE_URL);
+      } else if (pendingCategory === "BIRTH_REGISTRATION") {
+        flowResult = await handleBirthRegistrationFlow(sessionId, pendingText, resumedContext, SERVICE_API_BASE_URL);
+      } else if (pendingCategory === "DEATH_REGISTRATION") {
+        flowResult = await handleDeathRegistrationFlow(sessionId, pendingText, resumedContext, SERVICE_API_BASE_URL);
+      } else if (pendingCategory === "CERTIFICATES") {
+        flowResult = await handleCertificatesFlow(sessionId, pendingText, resumedContext, SERVICE_API_BASE_URL);
+      } else if (pendingCategory === "DRIVING_LICENSE") {
+        flowResult = await handleDrivingLicenseReplacementFlow(sessionId, pendingText, resumedContext, SERVICE_API_BASE_URL);
+      } else if (pendingCategory === "CITIZENSHIP") {
+        flowResult = await handleRestoreCitizenshipFlow(sessionId, pendingText, resumedContext, SERVICE_API_BASE_URL);
+      }
+
+      if (flowResult.handled && flowResult.response) {
+        return res.json({ ...flowResult.response, sessionId });
+      }
+    }
+
+    // ─── Case 3: No category hint and no serviceId ─ ask generically ──────────
     updateContext(sessionId, { stage: "SERVICE" });
     const message = "تمام. احكيلي أي خدمة بدك تحجز؟";
     updateContext(sessionId, { lastBotMessage: message });
-
     const audio = await textToSpeech(message);
-
-    return res.json({
-      ok: true,
-      sessionId,
-      stage: "SERVICE",
-      message,
-      audioBase64: audio.toString("base64"),
-    });
-
+    return res.json({ ok: true, sessionId, stage: "SERVICE", message, audioBase64: audio.toString("base64") });
   }
 
   if (context.afterIdentity === "MODIFY_APPOINTMENT") {
@@ -944,6 +995,81 @@ router.post("/next", async (req, res) => {
       !context.authToken &&
       !context.inquiryType
     ) {
+      // 🆕 PRE-IDENTITY SERVICE ROUTING
+      // Before entering IDENTITY, detect what kind of service the user wants.
+      // - Dedicated-flow services (هوية/جواز/زواج/...): save only the category hint.
+      //   After OTP, identity.flow.ts routes to the correct flow for clarification questions.
+      // - All other services: attempt semantic extraction and save serviceId directly.
+      //   After OTP, identity.flow.ts skips re-asking and goes straight to DATE.
+      if (!context.serviceId && !context.pendingServiceCategory) {
+        const tNorm = text
+          .trim()
+          .toLowerCase()
+          .replace(/[أإآ]/g, "ا")
+          .replace(/ة/g, "ه");
+
+        // Returns the dedicated-flow category if the text maps to a multi-step flow.
+        function detectServiceCategory(t: string): typeof context.pendingServiceCategory {
+          if (t.includes("هويه"))                                                   return "IDENTITY_ISSUANCE";
+          if (t.includes("جواز"))                                                   return "PASSPORT_ISSUANCE";
+          if (t.includes("زواج") || t.includes("طلاق") || t.includes("ارمل") || t.includes("توثيق")) return "MARITAL_STATUS";
+          if (t.includes("مولود") || t.includes("تسجيل مولود"))                   return "BIRTH_REGISTRATION";
+          if (t.includes("وفاه")  || t.includes("تسجيل وفاه"))                    return "DEATH_REGISTRATION";
+          if (t.includes("شهاده"))                                                  return "CERTIFICATES";
+          if (t.includes("رخصه")  || t.includes("سياقه") || t.includes("قياده"))  return "DRIVING_LICENSE";
+          if (t.includes("استرداد جنسيه") || t.includes("استعاده الجنسيه"))       return "CITIZENSHIP";
+          return undefined;
+        }
+
+        const detectedCategory = detectServiceCategory(tNorm);
+
+        if (detectedCategory) {
+          // ⛔ Dedicated-flow: save category + original text, NO sub-serviceId.
+          // After OTP, identity.flow.ts will call the right flow handler.
+          updateContext(senderId, {
+            pendingServiceCategory: detectedCategory,
+            pendingInitialText: text,
+          });
+          context = getContext(senderId);
+          console.log("🏷️ [PRE-IDENTITY] Dedicated-flow category saved — will route after auth:", {
+            sessionId,
+            category: detectedCategory,
+            text,
+          });
+        } else {
+          // ✅ Non-dedicated service: extract serviceId directly via semantic search.
+          try {
+            const embeddingProvider = new AzureEmbeddingProvider();
+            const semanticResults = await semanticSearchServices({
+              query: text,
+              provider: embeddingProvider,
+              topK: 1,
+            });
+            if (
+              semanticResults &&
+              semanticResults.length > 0 &&
+              semanticResults[0].score >= 0.45
+            ) {
+              const top = semanticResults[0];
+              updateContext(senderId, {
+                serviceId: top.serviceId,
+                serviceName: top.canonicalName,
+              });
+              context = getContext(senderId);
+              console.log("🧠 [PRE-IDENTITY] Service extracted from initial text:", {
+                serviceId: top.serviceId,
+                serviceName: top.canonicalName,
+                score: top.score,
+              });
+            } else {
+              console.log("🧠 [PRE-IDENTITY] No high-confidence match, will ask after auth");
+            }
+          } catch (err) {
+            console.warn("⚠️ [PRE-IDENTITY] Semantic search failed, continuing:", err);
+          }
+        }
+      }
+
       updateContext(senderId, {
         stage: "IDENTITY",
         afterIdentity: "BOOK_APPOINTMENT",

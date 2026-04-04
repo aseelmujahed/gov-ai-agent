@@ -88,7 +88,7 @@ export class ConfirmBookingAfterInquiryTool extends InquiryTool {
     }
 
     // Confirmation not recognized
-    const message = "بس للتأكيد، بدك تحجز موعد ولا لا؟ (نعم/لا)";
+    const message = "بس للتأكيد، بدك تحجز موعد ولا لا؟ نعم أم لا";
     updateContext(sessionId, { lastBotMessage: message });
     const audio = await textToSpeech(message);
     return {

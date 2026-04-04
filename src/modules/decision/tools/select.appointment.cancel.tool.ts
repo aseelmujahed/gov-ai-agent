@@ -80,7 +80,7 @@ export class SelectAppointmentCancelTool extends CancelTool {
 "${appointment.service.canonicalName}" بتاريخ ${new Date(
       appointment.appointmentDate
     ).toLocaleDateString("ar-EG")}؟
-(نعم / لا)`;
+نعم أم لا`;
 
     updateContext(sessionId, { lastBotMessage: message });
     const audio = await textToSpeech(message);

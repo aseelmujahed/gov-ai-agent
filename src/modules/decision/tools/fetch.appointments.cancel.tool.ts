@@ -90,8 +90,8 @@ export class FetchAppointmentsCancelTool extends CancelTool {
         const message = `هل أنت متأكد إنك بدك تلغي موعد:
 "${appointment.service.canonicalName}" بتاريخ ${new Date(
           appointment.appointmentDate
-        ).toLocaleDateString("ar-EG")}؟
-(نعم / لا)`;
+        ).toLocaleDateString("ar-EG")}؟ 
+نعم أم لا`;
 
         updateContext(sessionId, { lastBotMessage: message });
         const audio = await textToSpeech(message);

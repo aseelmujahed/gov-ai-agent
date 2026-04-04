@@ -18,7 +18,7 @@ export function formatTime12h(date: Date) {
       : hour === 12
         ? "ظهرًا"
         : hour > 12 && hour < 18
-          ? "مساءً"
+          ? "مساءا"
           : "ليلًا";
 
   let displayHour = hour % 12;
@@ -285,13 +285,13 @@ export async function handleModifyAppointmentFlow(
 
     // حدد الفترة لفظيًا
     const periodText =
-    hour >= 8 && hour < 12
-      ? "صباحًا"
-      : hour === 12
-        ? "ظهرًا"
-        : hour > 12 && hour < 18
-          ? "مساءً"
-          : "ليلًا";
+      hour >= 8 && hour < 12
+        ? "صباحًا"
+        : hour === 12
+          ? "ظهرًا"
+          : hour > 12 && hour < 18
+            ? "مساءا"
+            : "ليلًا";
 
     // حوّل للـ 12 ساعة بدون AM/PM
     let displayHour = hour % 12;

@@ -110,6 +110,15 @@ drivingLicenseStep?: "START" | "REASON" | "ASK_REPLACEMENT_TYPE";
   afterIdentity?: "MODIFY_APPOINTMENT" | "BOOK_APPOINTMENT" | "CANCEL_APPOINTMENT";
   serviceLocked?: boolean;
 
+  // ===== Pre-identity dedicated flow routing =====
+  // Set before entering IDENTITY when user mentions a dedicated-flow service.
+  // After OTP, identity.flow.ts uses this to route to the correct flow handler
+  // instead of asking "أي خدمة بدك تحجز؟" again.
+  pendingServiceCategory?: "IDENTITY_ISSUANCE" | "PASSPORT_ISSUANCE" | "MARITAL_STATUS" | "BIRTH_REGISTRATION" | "DEATH_REGISTRATION" | "CERTIFICATES" | "DRIVING_LICENSE" | "CITIZENSHIP";
+  // The original user text that triggered the category detection, passed to the flow handler
+  pendingInitialText?: string;
+
+
   // ===== CONFIRM stage modification tracking =====
   confirmModifyingDateOnly?: boolean; // User at CONFIRM said "بدي أغير التاريخ"
   confirmModifyingTimeOnly?: boolean; // User at CONFIRM said "بدي أغير الوقت"
