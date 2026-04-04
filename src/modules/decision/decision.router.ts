@@ -914,6 +914,23 @@ router.post("/next", async (req, res) => {
       });
     }
 
+    // 🙋 GREET INTENT — Respond with Arabic welcome message
+    if (context.intent === "GREET") {
+      console.log("🙋 [GREET] Greeting intent detected", { sessionId });
+      // Clear the greet intent so the next message parses fresh
+      updateContext(senderId, { intent: undefined });
+      const message = "أهلا ، كيف يمكنني مساعدتك؟";
+      updateContext(senderId, { lastBotMessage: message });
+      const audio = await textToSpeech(message);
+      return res.json({
+        ok: true,
+        sessionId,
+        stage: context.stage,
+        message,
+        audioBase64: audio.toString("base64"),
+      });
+    }
+
     // 🟢 BOOKING PROMPT DETECTION — After modify flow found no appointments
     // If the system just told the user they have no appointments and suggested booking,
     // detect affirmative or negative responses

@@ -12,6 +12,8 @@ export function mapRasaIntent(name: string): UserIntent {
       return "MODIFY_APPOINTMENT";
     case "cancel_appointment":
       return "CANCEL_APPOINTMENT";
+    case "greet":
+      return "GREET";
     default:
       return "UNKNOWN";
   }
