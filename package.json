@@ -21,7 +21,9 @@
   },
   "dependencies": {
     "@azure/openai": "^2.0.0",
+    "@google-cloud/speech": "^7.3.0",
     "@prisma/client": "^5.22.0",
+    "@vonage/server-sdk": "^3.27.0",
     "axios": "^1.14.0",
     "bcrypt": "^6.0.0",
     "cors": "^2.8.5",
@@ -32,7 +34,7 @@
     "jsonwebtoken": "^9.0.2",
     "microsoft-cognitiveservices-speech-sdk": "^1.47.0",
     "morgan": "^1.10.0",
-    "nodemailer": "^7.0.12",
+    "nodemailer": "^8.0.4",
     "pino": "^9.4.0",
     "pino-pretty": "^11.2.2",
     "rate-limiter-flexible": "^3.0.6",

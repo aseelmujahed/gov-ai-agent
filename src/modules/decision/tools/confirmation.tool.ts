@@ -19,7 +19,7 @@ export class ConfirmationTool extends BookingTool {
 
             if (!target) {
                 // User's response is unclear, repeat the question
-                const message = "عذراً، ما فهمت. بدك تغير التاريخ، الوقت، ولا الاثنين؟";
+                const message = "عذراً، ما فهمت. بدك تغير التاريخ، الوقت، ولا الاتنين؟";
                 updateContext(sessionId, { lastBotMessage: message });
                 const audio = await textToSpeech(message);
                 return {
@@ -181,7 +181,7 @@ export class ConfirmationTool extends BookingTool {
         // Generic modification - ask clarification
         if (confirmation === "MODIFY") {
             // Ask clarification: what do they want to modify?
-            const message = "بدك تغير التاريخ، الوقت، ولا الاثنين؟";
+            const message = "بدك تغير التاريخ، الوقت، ولا الاتنين؟";
             updateContext(sessionId, {
                 stage: "CONFIRM_MODIFY_WHAT",
                 lastBotMessage: message

@@ -5,11 +5,16 @@ import { logger } from './utils/logger.js';
 import { startRemindersWorker } from './workers/remindersWorker.js';
 import { getGoogleAccessToken } from './voice/googleAuth.js';
 import { parseIntent } from './modules/rasa/rasa.client.js';
+import { attachSttStreamServer } from './voice/sttStreamServer.js';
 
 startRemindersWorker();
 
 const app = createApp();
 const server = createServer(app);
+
+// Attach the WebSocket streaming STT server on the same HTTP server.
+// Clients connect to:  ws://<host>/voice/stream?sessionId=<id>
+attachSttStreamServer(server);
 
 server.listen(env.PORT, () => {
   logger.info({ port: env.PORT }, 'Server listening');

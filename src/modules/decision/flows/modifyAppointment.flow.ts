@@ -86,7 +86,7 @@ export async function handleModifyAppointmentFlow(
       stage: "SERVICE",
       serviceName: appointment.service.canonicalName,
     });
-    const message = `تمام، موعدك الحالي لخدمة ${appointment.service.canonicalName} بتاريخ ${dateText} على الساعة ${timeText}. بدك تغيّر التاريخ، ولا الوقت، ولا الاثنين؟`;
+    const message = `تمام، موعدك الحالي لخدمة ${appointment.service.canonicalName} بتاريخ ${dateText} على الساعة ${timeText}. بدك تغيّر التاريخ، ولا الوقت، ولا الاتنين؟`;
     updateContext(senderId, { lastBotMessage: message });
     return { handled: true, response: { ok: true, stage: "SERVICE", message } };
   }
@@ -150,7 +150,7 @@ export async function handleModifyAppointmentFlow(
     }
 
     // If unclear, re-ask
-    const message = "مش واضح. بدك تغيّر التاريخ، ولا الوقت، ولا الاثنين؟";
+    const message = "مش واضح. بدك تغيّر التاريخ، ولا الوقت، ولا الاتنين؟";
     updateContext(senderId, { lastBotMessage: message });
     return { handled: true, response: { ok: true, stage: "SERVICE", message } };
   }
@@ -377,7 +377,7 @@ export async function startModifyAppointment(
       serviceName: appointment.service.canonicalName,
     });
 
-    const message = `تمام، موعدك الحالي لخدمة ${appointment.service.canonicalName} بتاريخ ${dateText} على الساعة ${timeText}. بدك تغيّر التاريخ، ولا الوقت، ولا الاثنين؟`;
+    const message = `تمام، موعدك الحالي لخدمة ${appointment.service.canonicalName} بتاريخ ${dateText} على الساعة ${timeText}. بدك تغيّر التاريخ، ولا الوقت، ولا الاتنين؟`;
     updateContext(senderId, { lastBotMessage: message });
 
     return { ok: true, stage: "SERVICE", message };
