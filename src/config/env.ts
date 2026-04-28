@@ -33,7 +33,7 @@ export const env = {
   SMS_PROVIDER: process.env.SMS_PROVIDER ?? 'console',
   SMS_API_KEY: process.env.SMS_API_KEY ?? '',
   SMS_API_URL: process.env.SMS_API_URL ?? '',
-  SMS_SENDER: process.env.SMS_SENDER ?? 'SmartGov',
+  SMS_SENDER: process.env.SMS_SENDER ?? 'SpeakGov',
 
   // =========================
   // EMAIL (SMTP)

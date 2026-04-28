@@ -66,7 +66,7 @@ export async function handleModifyAppointmentFlow(
     }
 
     if (!appointment) {
-      const message = `ما قدرت أحدد أي موعد. احكيلي رقم من القائمة (مثلاً: 2 أو "الثاني").`;
+      const message = `ما قدرت أحدد أي موعد. احكيلي رقم من القائمة (مثلاً: 1").`;
       updateContext(senderId, { lastBotMessage: message });
       return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
     }
@@ -211,12 +211,7 @@ export async function handleModifyAppointmentFlow(
 
       updateContext(senderId, { modifyFlow: undefined, stage: "SERVICE" });
 
-      const dateText = `${finalDate
-        .getDate()
-        .toString()
-        .padStart(2, "0")}/${(finalDate.getMonth() + 1)
-          .toString()
-          .padStart(2, "0")}`;
+      const dateText = `${finalDate.getDate()}/${finalDate.getMonth() + 1}`;
 
       const message = `تم تعديل الموعد بنجاح. الموعد الجديد بتاريخ ${dateText} على الساعة ${formatTime12h(finalDate)}.`;
 
@@ -283,7 +278,6 @@ export async function handleModifyAppointmentFlow(
 
     updateContext(senderId, { modifyFlow: undefined, stage: "SERVICE" });
 
-    // حدد الفترة لفظيًا
     const periodText =
       hour >= 8 && hour < 12
         ? "صباحًا"
@@ -293,17 +287,12 @@ export async function handleModifyAppointmentFlow(
             ? "مساءا"
             : "ليلًا";
 
-    // حوّل للـ 12 ساعة بدون AM/PM
     let displayHour = hour % 12;
     if (displayHour === 0) displayHour = 12;
 
     const time = `${displayHour}:${minute}`;
 
-    // تاريخ بدون سنة
-    const date = finalDate.toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "2-digit",
-    });
+    const date = `${finalDate.getDate()}/${finalDate.getMonth() + 1}`;
 
     const message = `تمام، عدّلنا موعدك بتاريخ ${date} على الساعة ${time} ${periodText}.`;
 

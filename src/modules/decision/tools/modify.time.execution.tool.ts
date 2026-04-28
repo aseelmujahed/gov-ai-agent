@@ -67,12 +67,7 @@ export class ModifyTimeAndExecuteTool extends ModifyTool {
 
       updateContext(sessionId, { modifyFlow: undefined, stage: "SERVICE" });
 
-      const dateText = `${finalDate
-        .getDate()
-        .toString()
-        .padStart(2, "0")}/${(finalDate.getMonth() + 1)
-          .toString()
-          .padStart(2, "0")}`;
+      const dateText = `${finalDate.getDate()}/${finalDate.getMonth() + 1}`;
 
       const message = `تم تعديل الموعد بنجاح. الموعد الجديد بتاريخ ${dateText} على الساعة ${formatTime12h(finalDate)}.`;
 

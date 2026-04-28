@@ -54,7 +54,7 @@ export class SelectAppointmentTool extends ModifyTool {
     }
 
     if (!appointment) {
-      const message = `ما قدرت أحدد أي موعد. احكيلي رقم من القائمة (مثلاً: 2 أو "الثاني").`;
+      const message = `ما قدرت أحدد أي موعد. احكيلي رقم من القائمة (مثلاً: 1").`;
       updateContext(sessionId, { lastBotMessage: message });
       const audio = await textToSpeech(message);
       return {

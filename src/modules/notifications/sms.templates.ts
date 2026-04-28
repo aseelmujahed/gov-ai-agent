@@ -1,6 +1,6 @@
 // src/modules/notifications/sms.templates.ts
 
-export const SERVICE_NAME = 'SmartGov';
+export const SERVICE_NAME = 'SpeakGov';
 
 export const SMS_TEMPLATES = {
   OTP: 'عزيزي المستخدم، رمز التحقق الخاص بك هو {{code}} وهو صالح لمدة 5 دقائق. يرجى عدم مشاركته مع أي شخص آخر.',
