@@ -38,6 +38,13 @@ import { handleBirthRegistrationFlow } from "./flows for services/birthRegistrat
 import { handlePassportIssuanceFlow } from "./flows for services/passportIssuance.flow";
 import { handleMaritalStatusFlow } from "./flows for services/maritalStatus.flow";
 import { handleCertificatesFlow } from "./flows for services/certificates.flow";
+import jwt from "jsonwebtoken";
+import { env } from "../../config/env.js";
+import {
+  extractSessionIdFromRequest,
+  getOptionalAuthenticatedRequestUser,
+  linkVoiceSessionToUser,
+} from "../auth/voiceSessionLink.js";
 import { handleDrivingLicenseReplacementFlow } from "./flows for services/drivingLicenseReplacement.flow";
 import { handleRestoreCitizenshipFlow } from "./flows for services/restoreCitizenship.flow";
 import { parseInquiryType } from "./inquiry.parser";
@@ -254,6 +261,20 @@ router.post("/auth/sync", async (req, res) => {
     return res.status(400).json({ ok: false, error: "authToken is required" });
   }
 
+  let authPayload: { userId: string; role?: string };
+
+  try {
+    authPayload = jwt.verify(authToken, env.JWT_SECRET) as { userId: string; role?: string };
+  } catch {
+    return res.status(401).json({ ok: false, error: "Invalid or expired token" });
+  }
+
+  await linkVoiceSessionToUser({
+    sessionId: extractSessionIdFromRequest(req) ?? sessionId,
+    userId: authPayload.userId,
+    source: '/decision/auth/sync'
+  });
+
   const before = getContext(sessionId);
 
   console.log("🔍 [AUTH SYNC] CONTEXT BEFORE", {
@@ -444,6 +465,21 @@ router.post("/next", async (req, res) => {
     const sessionId = req.body.sessionId.trim();
     const senderId = sessionId;
     let context = getContext(senderId);
+    const authenticatedUser = getOptionalAuthenticatedRequestUser(req, "/decision/next");
+
+    if (authenticatedUser) {
+      await linkVoiceSessionToUser({
+        sessionId,
+        userId: authenticatedUser.userId,
+        source: "/decision/next",
+      });
+
+      if (context.authToken !== authenticatedUser.token) {
+        updateContext(senderId, { authToken: authenticatedUser.token });
+        context = getContext(senderId);
+      }
+    }
+
     // 🛑 BLOCK IDENTITY JUMP WHILE SERVICE FLOW IS ACTIVE
     if (context.serviceLocked && !context.serviceId) {
       updateContext(senderId, { intent: undefined });

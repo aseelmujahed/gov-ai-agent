@@ -8,6 +8,7 @@ import { validateBody } from '../../middlewares/validate.js';
 import { HttpError } from '../../middlewares/errorHandler.js';
 import { env } from '../../config/env.js';
 import { sendOTP } from '../notifications/sms.service.js';
+import { extractSessionIdFromRequest, linkVoiceSessionToUser } from './voiceSessionLink.js';
 
 export const authRouter = Router();
 
@@ -134,7 +135,8 @@ const LoginRequestOtpSchema = z.object({
 
 const VerifyOtpSchema = z.object({
   phoneNumber: z.string().min(7),
-  otp: z.string().min(1)
+  otp: z.string().min(1),
+  sessionId: z.string().trim().min(1).optional()
 });
 
 // =========================
@@ -318,6 +320,12 @@ if (otpReq.otpCode !== sanitizedOtp) return next(new HttpError(400, 'OTP invalid
     await prisma.otpRequest.update({
       where: { id: otpReq.id },
       data: { isVerified: true }
+    });
+
+    await linkVoiceSessionToUser({
+      sessionId: extractSessionIdFromRequest(req),
+      userId: user.id,
+      source: '/auth/verify-otp'
     });
 
     const token = signUserToken({ userId: user.id });

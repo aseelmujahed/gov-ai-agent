@@ -5,6 +5,11 @@ import { speechToText } from "./speechToText";
 import { textToSpeech } from "./textToSpeech";
 import { prisma } from "../db/prisma";
 import { resetContext } from "../modules/decision/conversation.state";
+import {
+  extractAuthTokenFromRequest,
+  getOptionalAuthenticatedRequestUser,
+  linkVoiceSessionToUser,
+} from "../modules/auth/voiceSessionLink.js";
 
 const DECISION_URL = "http://localhost:4000/decision/next";
 
@@ -28,6 +33,15 @@ export async function handleSpeechToText(req: Request, res: Response) {
                 ok: false,
                 error: "sessionId is required",
             });
+        }
+
+        const authenticatedUser = getOptionalAuthenticatedRequestUser(req, "/voice/stt");
+        if (authenticatedUser) {
+          await linkVoiceSessionToUser({
+            sessionId,
+            userId: authenticatedUser.userId,
+            source: "/voice/stt",
+          });
         }
 
         console.log(`\n${"─".repeat(60)}`);
@@ -60,9 +74,13 @@ export async function handleSpeechToText(req: Request, res: Response) {
         console.log("🧠 STT Result:", text);
         console.log("🎙️ VOICE STT → DECISION", { sessionId, text });
         console.time(`${label} 3_DECISION`);
+        const forwardedAuthToken = extractAuthTokenFromRequest(req);
         const decisionResponse = await fetch(DECISION_URL, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(forwardedAuthToken ? { Authorization: `Bearer ${forwardedAuthToken}` } : {}),
+          },
             body: JSON.stringify({ text, sessionId }),
         });
 
@@ -158,6 +176,15 @@ export async function updateVoiceMode(req: Request, res: Response) {
       },
     });
 
+    const authenticatedUser = getOptionalAuthenticatedRequestUser(req, "/voice/mode");
+    if (authenticatedUser) {
+      await linkVoiceSessionToUser({
+        sessionId,
+        userId: authenticatedUser.userId,
+        source: "/voice/mode",
+      });
+    }
+
     return res.json({
       ok: true,
       voiceOutputMode: session.voiceOutputMode,
@@ -189,6 +216,15 @@ export async function createVoiceSession(req: Request, res: Response) {
       },
       update: {}, // no-op if already exists
     });
+
+    const authenticatedUser = getOptionalAuthenticatedRequestUser(req, "/voice/session");
+    if (authenticatedUser) {
+      await linkVoiceSessionToUser({
+        sessionId,
+        userId: authenticatedUser.userId,
+        source: "/voice/session",
+      });
+    }
 
     console.log(`✅ Voice session ${sessionId} created in DB`);
     return res.status(201).json({ ok: true, sessionId });
