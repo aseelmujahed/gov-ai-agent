@@ -207,7 +207,6 @@ export async function startCancelAppointment(
     });
 
     const message = `أي موعد بدك تلغيه؟
-احكيلي رقم الموعد من القائمة:
 ${upcoming
             .map(
                 (a, i) =>
@@ -218,7 +217,8 @@ ${upcoming
                         month: "numeric",
                     })}`
             )
-            .join("\n")}`;
+            .join("\n")}
+            احكيلي رقم الموعد من القائمة مثال: الأول`;
 
     updateContext(senderId, { lastBotMessage: message });
 

@@ -9,11 +9,13 @@ const LOCAL_TO_UTC_OFFSET = 0;
 
 const ARABIC_NUMBERS: Record<string, number> = {
   "وحدة": 1,
+  "وحده": 1,
   "واحد": 1,
   "تنين": 2,
   "الثانيه": 2,
   "اثنين": 2,
   "تنتين": 2,
+  "ثنتين": 2,
 
   "ثلاثه": 3,
   "ثلاثة": 3,

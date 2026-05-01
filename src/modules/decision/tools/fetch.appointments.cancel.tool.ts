@@ -111,20 +111,20 @@ export class FetchAppointmentsCancelTool extends CancelTool {
         appointments: upcoming,
         stage: "SERVICE",
       });
-
       const message = `أي موعد بدك تلغيه؟
-احكيلي رقم الموعد من القائمة:
 ${upcoming
-  .map(
-    (a, i) =>
-      `${i + 1}. ${a.service.canonicalName} بتاريخ ${new Date(
-        a.appointmentDate
-      ).toLocaleDateString("ar-EG", {
-        day: "numeric",
-        month: "numeric",
-      })}`
-  )
-  .join("\n")}`;
+          .map(
+            (a, i) =>
+              `${i + 1}. ${a.service.canonicalName} بتاريخ ${new Date(
+                a.appointmentDate
+              ).toLocaleDateString("ar-EG", {
+                day: "numeric",
+                month: "numeric",
+              })}`
+          )
+          .join("\n")}
+
+احكيلي رقم الموعد من القائمة (مثال: الأول)`;
 
       updateContext(sessionId, { lastBotMessage: message });
       const audio = await textToSpeech(message);

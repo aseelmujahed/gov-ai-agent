@@ -54,7 +54,7 @@ export class SelectAppointmentCancelTool extends CancelTool {
     }
 
     if (!appointment) {
-      const message = "ما قدرت أحدد أي موعد. احكيلي رقم الموعد من القائمة.";
+      const message = `ما قدرت أحدد أي موعد. احكيلي رقم من القائمة (مثلاً: الأول").`;
       updateContext(sessionId, { lastBotMessage: message });
       const audio = await textToSpeech(message);
       return {

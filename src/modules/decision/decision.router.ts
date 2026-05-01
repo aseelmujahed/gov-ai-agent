@@ -209,11 +209,9 @@ function containsAny(t: string, arr: string[]) {
 export function isNegativeForBooking(text: string) {
   const t = (text || "").toLowerCase().replace(/\s+/g, " ").trim();
   const negators = ["لا بديش", "بديش", "ما بديش", "ما بدي", "مش بديش", "مش بدي", "لا", "ما", "مش", "مو", "موش", "بدش"];
-  const bookingKeywords = ["احجز", "حجز", "موعد", "حجز" /* duplicate okay */];
+  const bookingKeywords = ["احجز", "حجز", "موعد"];
 
   if (containsAny(t, negators) && containsAny(t, bookingKeywords)) return true;
-
-  if (t.length <= 12 && containsAny(t, negators)) return true;
 
   return false;
 }
@@ -685,7 +683,7 @@ router.post("/next", async (req, res) => {
     if (context.stage === "DATE" || context.stage === "TIME" ||
       context.stage === "CONFIRM") {
       // 🔴 CHECK FOR NEGATIVE BOOKING — allow user to cancel during DATE/TIME/CONFIRM
-      if (isNegativeForBooking(text)) {
+      if (isNegativeForBooking(text) || containsAny(text, ["لا", "ما", "مش", "مو", "موش", "بديش"])) {
         console.log("🔴 [NEGATIVE BOOKING] Detected during DATE/TIME/CONFIRM stage", {
           sessionId,
           stage: context.stage,
@@ -959,7 +957,7 @@ router.post("/next", async (req, res) => {
 
         context = getContext(senderId);
       }
-      else if (isNegativeForBooking(normalizedText)) {
+      else if (isNegativeForBooking(normalizedText) || containsAny(normalizedText, ["لا", "ما", "مش", "مو", "موش", "بديش"])) {
         console.log("🔴 [BOOKING PROMPT] Negative response detected, cancelling booking prompt", { sessionId, text: normalizedText });
         updateContext(senderId, {
           intent: undefined,
@@ -984,8 +982,20 @@ router.post("/next", async (req, res) => {
     }
 
     // NEGATIVE BOOKING / STOP BOOKING — If user has booking intent but expresses negative, cancel the booking intent.
+  const isInActiveServiceFlow = !!(
+      context.identityIssuanceStep ||
+      context.passportIssuanceStep ||
+      (context.maritalStep && context.maritalStep !== "DONE") ||
+      context.birthStep ||
+      context.deathStep ||
+      context.certificateStep ||
+      context.restoreCitizenshipStep ||
+      context.drivingLicenseStep ||
+      context.pendingQuestion
+    );
+
     if (
-      context.intent === "BOOK_APPOINTMENT" &&
+      !isInActiveServiceFlow &&      context.intent === "BOOK_APPOINTMENT" &&
       isNegativeForBooking(text)
     ) {
       console.log("🔒 NEGATIVE BOOKING detected — clearing BOOK_APPOINTMENT intent", { sessionId, text });

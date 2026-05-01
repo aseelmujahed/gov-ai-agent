@@ -66,7 +66,7 @@ export async function handleModifyAppointmentFlow(
     }
 
     if (!appointment) {
-      const message = `ما قدرت أحدد أي موعد. احكيلي رقم من القائمة (مثلاً: 1").`;
+      const message = `ما قدرت أحدد أي موعد. احكيلي رقم من القائمة (مثلاً: "الأول").`;
       updateContext(senderId, { lastBotMessage: message });
       return { handled: true, response: { ok: true, sessionId: senderId, stage: "SERVICE", message } };
     }
