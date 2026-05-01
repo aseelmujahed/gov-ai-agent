@@ -4,6 +4,7 @@ import { convertToPcm } from "./audioConverter";
 import { speechToText } from "./speechToText";
 import { textToSpeech } from "./textToSpeech";
 import { prisma } from "../db/prisma";
+import { resetContext } from "../modules/decision/conversation.state";
 
 const DECISION_URL = "http://localhost:4000/decision/next";
 
@@ -112,6 +113,7 @@ export async function handleSpeechToText(req: Request, res: Response) {
             message: decisionResult.message,
             audioBase64: audioBuffer.toString("base64"),
             voiceOutputMode,
+          terminalIntent: decisionResult.terminalIntent,
         };
         console.timeEnd(`${label} 5_SERIALIZE`);
 
@@ -209,6 +211,8 @@ export async function completeVoiceSession(req: Request, res: Response) {
       where: { id: sessionId },
       data: { sessionStatus: "COMPLETED" },
     });
+
+    resetContext(sessionId);
 
     console.log(`✅ Voice session ${sessionId} marked as COMPLETED`);
     return res.json({ ok: true });

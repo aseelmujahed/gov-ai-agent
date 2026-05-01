@@ -19,6 +19,7 @@ export type UserIntent =
   | "MODIFY_APPOINTMENT"
   | "CANCEL_APPOINTMENT"
   | "GREET"
+  | "THANKS"
   | "UNKNOWN";
 
 export type ConversationContext = {

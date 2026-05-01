@@ -932,6 +932,26 @@ router.post("/next", async (req, res) => {
       });
     }
 
+    if (context.intent === "THANKS") {
+      console.log("🙏 [THANKS] Terminal thanks intent detected", { sessionId });
+      updateContext(senderId, {
+        intent: undefined,
+        lastBotMessage:  "العفو، وإذا احتجت أي مساعدة أنا موجود بأي وقت",
+      });
+
+      const message = "العفو، وإذا احتجت أي مساعدة أنا موجود بأي وقت";
+      const audio = await textToSpeech(message);
+
+      return res.json({
+        ok: true,
+        sessionId,
+        stage: context.stage,
+        message,
+        audioBase64: audio.toString("base64"),
+        terminalIntent: "THANKS",
+      });
+    }
+
     // 🟢 BOOKING PROMPT DETECTION — After modify flow found no appointments
     // If the system just told the user they have no appointments and suggested booking,
     // detect affirmative or negative responses
