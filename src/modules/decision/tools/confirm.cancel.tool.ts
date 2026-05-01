@@ -32,7 +32,7 @@ export class ConfirmAndExecuteCancelTool extends CancelTool {
     }
 
     if (isNo) {
-      updateContext(sessionId, { cancelFlow: undefined, stage: "SERVICE" });
+      updateContext(sessionId, { cancelFlow: undefined, stage: "SERVICE", intent: undefined });
       const message = "تمام، ما لغينا الموعد.";
       updateContext(sessionId, { lastBotMessage: message });
       const audio = await textToSpeech(message);
@@ -75,6 +75,7 @@ export class ConfirmAndExecuteCancelTool extends CancelTool {
       updateContext(sessionId, {
         cancelFlow: undefined,
         stage: "SERVICE",
+        intent: undefined,
         confirmedAppointmentId: undefined // Clear the confirmed appointment if it was canceled
       });
 

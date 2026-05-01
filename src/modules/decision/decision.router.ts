@@ -798,7 +798,10 @@ router.post("/next", async (req, res) => {
           context.drivingLicenseStep ||
           context.pendingQuestion;
 
-        if (!isActiveBookingFlow) {
+        // 🔒 Skip modify override if text contains inquiry signals — e.g. "بدي استفسر عن سعر تغيير مكان السكن"
+        const inquirySignals = ["استفسر", "استفسار", "سعر", "رسوم", "تكلفة", "كم بتكلف", "مستندات", "أوراق", "اوراق", "وثائق"];
+        const textHasInquirySignal = inquirySignals.some(s => text.includes(s));
+        if (!isActiveBookingFlow && !textHasInquirySignal) {
           const modifyKeywords = ["اعدل", "عدل", "تعديل", "تغيير", "احرف", "بدي اعدل", "بدي أعدل", "أبدي اعدل"];
           if (modifyKeywords.some(keyword => text.toLowerCase().includes(keyword))) {
             console.log("🟠 [MODIFY OVERRIDE] Modify keywords detected, setting MODIFY_APPOINTMENT intent", {

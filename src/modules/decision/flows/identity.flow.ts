@@ -100,7 +100,7 @@ export async function handleIdentityFlow(senderId: string, text: string, context
       return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
     }
     updateContext(senderId, { nationalId });
-    const message = "تمام. احكيلي رقم تلفونك.";
+    const message = "تمام. و رقم تلفونك.";
     updateContext(senderId, { lastBotMessage: message });
     return { handled: true, response: { ok: true, stage: "IDENTITY", message } };
   }
