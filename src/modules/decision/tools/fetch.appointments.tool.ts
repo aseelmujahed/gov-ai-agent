@@ -107,23 +107,25 @@ export class FetchAppointmentsTool extends ModifyTool {
         appointments: upcoming,
         stage: "SERVICE",
       });
-      const message = `أي موعد بدك تعدله؟
 
-${upcoming
-          .map(
-            (a, i) =>
-              `${i + 1}. ${a.service.canonicalName} بتاريخ ${new Date(
-                a.appointmentDate
-              ).toLocaleDateString("ar-EG", {
-                day: "numeric",
-                month: "numeric",
-              })}`
-          )
-          .join("\n")}
+      const ORDINALS = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر"];
 
-احكيلي رقم الموعد من القائمة
-مثال: الأول`;
+      const ordinalList = upcoming
+        .map(
+          (a, i) =>
+            `${ORDINALS[i] ?? i + 1}: ${a.service.canonicalName} بتاريخ ${new Date(
+              a.appointmentDate
+            ).toLocaleDateString("ar-EG", {
+              day: "numeric",
+              month: "numeric",
+            })}`
+        )
+        .join("\n");
 
+const message = `أي موعد بدك تعدله؟
+${ordinalList}
+
+احكيلي رقم الموعد (مثال: الأول):`;        
       updateContext(sessionId, { lastBotMessage: message });
       const audio = await textToSpeech(message);
       return {
