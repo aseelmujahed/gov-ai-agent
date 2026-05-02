@@ -2,6 +2,7 @@ import { updateContext, type ConversationContext } from "../conversation.state";
 import { parseDateFromText } from "../date.parser";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { BookingTool, type ToolResult } from "../agent/booking.agent";
+import { formatDateForSpeech } from "../../../utils/dateSpeechFormatter";
 
 export class DateParsingTool extends BookingTool {
   name = "DateParsingTool";
@@ -48,7 +49,8 @@ export class DateParsingTool extends BookingTool {
           : `${displayHours}:${displayMinutes} صباحًا`;
       }
 
-      const message = `الحجز لخدمة ${serviceName}. بتاريخ ${parsedDate.date}، الساعة ${spokenTime}. هل أؤكد الحجز؟`;
+      const spokenDate = formatDateForSpeech(parsedDate.date, { includeYear: true });
+      const message = `الحجز لخدمة ${serviceName}. بتاريخ ${spokenDate}، الساعة ${spokenTime}. هل أؤكد الحجز؟`;
 
       updateContext(sessionId, {
         date: parsedDate.date,
@@ -72,10 +74,10 @@ export class DateParsingTool extends BookingTool {
     updateContext(sessionId, {
       date: parsedDate.date,
       stage: "TIME",
-      lastBotMessage: `تمام، التاريخ ${parsedDate.date}. أي ساعة مناسبة؟`
+      lastBotMessage: `تمام، التاريخ ${formatDateForSpeech(parsedDate.date, { includeYear: true })}. أي ساعة مناسبة؟`
     });
 
-    const message = `تمام، التاريخ ${parsedDate.date}. أي ساعة مناسبة؟`;
+    const message = `تمام، التاريخ ${formatDateForSpeech(parsedDate.date, { includeYear: true })}. أي ساعة مناسبة؟`;
     const audio = await textToSpeech(message);
     return {
       success: true,

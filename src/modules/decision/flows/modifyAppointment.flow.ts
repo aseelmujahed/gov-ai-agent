@@ -2,6 +2,7 @@ import { updateContext } from "../conversation.state";
 import { parseArabicListNumber } from "../numberWord.parser";
 import { parseTimeFromText } from "../time.parser";
 import { parseDateFromText } from "../date.parser";
+import { formatDateForSpeech } from "../../../utils/dateSpeechFormatter";
 
 type UpcomingAppointment = {
   id: string;
@@ -73,7 +74,7 @@ export async function handleModifyAppointmentFlow(
 
     // After selecting appointment, ask what they want to change
     const d = new Date(appointment.appointmentDate);
-    const dateText = `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+    const dateText = formatDateForSpeech(appointment.appointmentDate, { includeYear: true });
     const timeText = formatTime12h(d);
 
     updateContext(senderId, {
@@ -211,7 +212,7 @@ export async function handleModifyAppointmentFlow(
 
       updateContext(senderId, { modifyFlow: undefined, stage: "SERVICE" });
 
-      const dateText = `${finalDate.getDate()}/${finalDate.getMonth() + 1}`;
+      const dateText = formatDateForSpeech(finalDate);
 
       const message = `تم تعديل الموعد بنجاح. الموعد الجديد بتاريخ ${dateText} على الساعة ${formatTime12h(finalDate)}.`;
 
@@ -292,7 +293,7 @@ export async function handleModifyAppointmentFlow(
 
     const time = `${displayHour}:${minute}`;
 
-    const date = `${finalDate.getDate()}/${finalDate.getMonth() + 1}`;
+    const date = formatDateForSpeech(finalDate);
 
     const message = `تمام، عدّلنا موعدك بتاريخ ${date} على الساعة ${time} ${periodText}.`;
 
@@ -353,7 +354,7 @@ export async function startModifyAppointment(
   if (upcoming.length === 1) {
     const appointment = upcoming[0];
     const d = new Date(appointment.appointmentDate);
-    const dateText = `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+    const dateText = formatDateForSpeech(appointment.appointmentDate, { includeYear: true });
     const timeText = formatTime12h(d);
 
     updateContext(senderId, {
@@ -385,12 +386,7 @@ export async function startModifyAppointment(
 ${upcoming
       .map(
         (a, i) =>
-          `${i + 1}. ${a.service.canonicalName} بتاريخ ${new Date(
-            a.appointmentDate
-          ).toLocaleDateString("ar-EG", {
-            day: "numeric",
-            month: "numeric",
-          })}`
+          `${i + 1}. ${a.service.canonicalName} بتاريخ ${formatDateForSpeech(a.appointmentDate)}`
       )
       .join("\n")}`;
 

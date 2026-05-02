@@ -1,5 +1,6 @@
 import { updateContext } from "../conversation.state";
 import { parseArabicListNumber } from "../numberWord.parser";
+import { formatDateForSpeech } from "../../../utils/dateSpeechFormatter";
 
 type UpcomingAppointment = {
     id: string;
@@ -66,9 +67,7 @@ export async function handleCancelAppointmentFlow(
             stage: "CONFIRM",
         });
 
-        const message = `هل أنت متأكد إنك بدك تلغي موعد خدمة ${appointment.service.canonicalName} بتاريخ ${new Date(
-            appointment.appointmentDate
-        ).toLocaleDateString("ar-EG")}؟ احكي نعم أو لا.`;
+        const message = `هل أنت متأكد إنك بدك تلغي موعد خدمة ${appointment.service.canonicalName} بتاريخ ${formatDateForSpeech(appointment.appointmentDate, { includeYear: true })}؟ احكي نعم أو لا.`;
 
         updateContext(senderId, { lastBotMessage: message });
 
@@ -190,9 +189,7 @@ export async function startCancelAppointment(
             stage: "CONFIRM",
         });
 
-        const message = `هل أنت متأكد إنك بدك تلغي موعد خدمة ${appointment.service.canonicalName} بتاريخ ${new Date(
-            appointment.appointmentDate
-        ).toLocaleDateString("ar-EG")}؟ احكي نعم أو لا.`;
+        const message = `هل أنت متأكد إنك بدك تلغي موعد خدمة ${appointment.service.canonicalName} بتاريخ ${formatDateForSpeech(appointment.appointmentDate, { includeYear: true })}؟ احكي نعم أو لا.`;
 
         updateContext(senderId, { lastBotMessage: message });
 
@@ -210,12 +207,7 @@ export async function startCancelAppointment(
 ${upcoming
             .map(
                 (a, i) =>
-                    `${i + 1}. ${a.service.canonicalName} بتاريخ ${new Date(
-                        a.appointmentDate
-                    ).toLocaleDateString("ar-EG", {
-                        day: "numeric",
-                        month: "numeric",
-                    })}`
+                    `${i + 1}. ${a.service.canonicalName} بتاريخ ${formatDateForSpeech(a.appointmentDate)}`
             )
             .join("\n")}
             احكيلي رقم الموعد من القائمة مثال: الأول`;

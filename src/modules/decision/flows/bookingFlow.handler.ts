@@ -8,6 +8,7 @@ import { handleDrivingLicenseReplacementFlow } from "../flows for services/drivi
 import { parseInquiryType } from "../inquiry.parser";
 import { detectInterrupt } from "../interrupt.detector";
 import { parseTimeFromText } from "../time.parser";
+import { formatDateForSpeech } from "../../../utils/dateSpeechFormatter";
 const embeddingProvider = new AzureEmbeddingProvider();
 
 export async function handleBookingFlow(
@@ -562,7 +563,7 @@ export async function handleBookingFlow(
       response: {
         ok: true,
         stage: "CONFIRM",
-        message: `تمام. موعدك لخدمة ${fresh.serviceName} بتاريخ ${fresh.date}، الساعة ${parsedTime.displayTime} ${periodText}. هل الموعد مناسب؟`,
+        message: `تمام. موعدك لخدمة ${fresh.serviceName} بتاريخ ${formatDateForSpeech(fresh.date!, { includeYear: true })}، الساعة ${parsedTime.displayTime} ${periodText}. هل الموعد مناسب؟`,
       },
     };
   }

@@ -1,6 +1,7 @@
 import { updateContext, type ConversationContext } from "../conversation.state";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { ModifyTool, type ModifyToolResult } from "../agent/modify.agent";
+import { formatDateForSpeech } from "../../../utils/dateSpeechFormatter";
 
 type UpcomingAppointment = {
   id: string;
@@ -85,9 +86,7 @@ export class FetchAppointmentsTool extends ModifyTool {
           serviceName: appointment.service.canonicalName,
         });
 
-        const message = `تمام. موعدك لخدمة "${appointment.service.canonicalName}" بتاريخ ${new Date(
-          appointment.appointmentDate
-        ).toLocaleDateString("ar-EG")}.\nاحكيلي التاريخ الجديد.`;
+        const message = `تمام. موعدك لخدمة "${appointment.service.canonicalName}" بتاريخ ${formatDateForSpeech(appointment.appointmentDate, { includeYear: true })}.\nاحكيلي التاريخ الجديد.`;
 
         updateContext(sessionId, { lastBotMessage: message });
         const audio = await textToSpeech(message);
@@ -101,7 +100,6 @@ export class FetchAppointmentsTool extends ModifyTool {
         };
       }
 
-      // Multiple appointments - ask which one
       updateContext(sessionId, {
         modifyFlow: { step: "ASK_WHICH_APPOINTMENT" },
         appointments: upcoming,
@@ -113,19 +111,14 @@ export class FetchAppointmentsTool extends ModifyTool {
       const ordinalList = upcoming
         .map(
           (a, i) =>
-            `${ORDINALS[i] ?? i + 1}: ${a.service.canonicalName} بتاريخ ${new Date(
-              a.appointmentDate
-            ).toLocaleDateString("ar-EG", {
-              day: "numeric",
-              month: "numeric",
-            })}`
+            `${ORDINALS[i] ?? i + 1}: ${a.service.canonicalName} بتاريخ ${formatDateForSpeech(a.appointmentDate)}`
         )
         .join("\n");
 
-const message = `أي موعد بدك تعدله؟
+      const message = `أي موعد بدك تعدله؟
 ${ordinalList}
 
-احكيلي رقم الموعد (مثال: الأول):`;        
+احكيلي رقم الموعد (مثال: الأول):`;
       updateContext(sessionId, { lastBotMessage: message });
       const audio = await textToSpeech(message);
       return {

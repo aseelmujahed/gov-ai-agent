@@ -1,6 +1,7 @@
 import { updateContext, type ConversationContext } from "../conversation.state";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { CancelTool, type CancelToolResult } from "../agent/cancel.agent";
+import { formatDateForSpeech } from "../../../utils/dateSpeechFormatter";
 
 type UpcomingAppointment = {
   id: string;
@@ -88,9 +89,7 @@ export class FetchAppointmentsCancelTool extends CancelTool {
         });
 
         const message = `هل أنت متأكد إنك بدك تلغي موعد:
-"${appointment.service.canonicalName}" بتاريخ ${new Date(
-          appointment.appointmentDate
-        ).toLocaleDateString("ar-EG")}؟ 
+      "${appointment.service.canonicalName}" بتاريخ ${formatDateForSpeech(appointment.appointmentDate, { includeYear: true })}؟ 
 نعم أم لا`;
 
         updateContext(sessionId, { lastBotMessage: message });
@@ -117,12 +116,7 @@ export class FetchAppointmentsCancelTool extends CancelTool {
       const ordinalList = upcoming
         .map(
           (a, i) =>
-            `${ORDINALS[i] ?? i + 1}: ${a.service.canonicalName} بتاريخ ${new Date(
-              a.appointmentDate
-            ).toLocaleDateString("ar-EG", {
-              day: "numeric",
-              month: "numeric",
-            })}`
+            `${ORDINALS[i] ?? i + 1}: ${a.service.canonicalName} بتاريخ ${formatDateForSpeech(a.appointmentDate)}`
         )
         .join("\n");
 

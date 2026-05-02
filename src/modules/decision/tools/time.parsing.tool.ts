@@ -2,6 +2,7 @@ import { updateContext, type ConversationContext } from "../conversation.state";
 import { parseTimeFromText } from "../time.parser";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { BookingTool, type ToolResult } from "../agent/booking.agent";
+import { formatDateForSpeech } from "../../../utils/dateSpeechFormatter";
 
 export class TimeParsingTool extends BookingTool {
   isSpecialFlow = false;
@@ -86,7 +87,7 @@ export class TimeParsingTool extends BookingTool {
     // ===============================
 
     const serviceName = context.serviceName;
-    const date = context.date;
+    const spokenDate = formatDateForSpeech(context.date!, { includeYear: true });
 
     const spokenTime =
       parsedTime.period === "PM"
@@ -95,7 +96,7 @@ export class TimeParsingTool extends BookingTool {
 
     const message =
       `الحجز لخدمة ${serviceName}.` +
-      ` بتاريخ ${date}، الساعة ${spokenTime}. ` +
+      ` بتاريخ ${spokenDate}، الساعة ${spokenTime}. ` +
       `هل أؤكد الحجز؟`;
 
     updateContext(sessionId, {

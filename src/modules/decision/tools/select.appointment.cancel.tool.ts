@@ -2,6 +2,7 @@ import { updateContext, type ConversationContext } from "../conversation.state";
 import { parseArabicListNumber } from "../numberWord.parser";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { CancelTool, type CancelToolResult } from "../agent/cancel.agent";
+import { formatDateForSpeech } from "../../../utils/dateSpeechFormatter";
 
 type UpcomingAppointment = {
   id: string;
@@ -77,9 +78,7 @@ export class SelectAppointmentCancelTool extends CancelTool {
     });
 
     const message = `هل أنت متأكد إنك بدك تلغي موعد:
-"${appointment.service.canonicalName}" بتاريخ ${new Date(
-      appointment.appointmentDate
-    ).toLocaleDateString("ar-EG")}؟
+  "${appointment.service.canonicalName}" بتاريخ ${formatDateForSpeech(appointment.appointmentDate, { includeYear: true })}؟
 نعم أم لا`;
 
     updateContext(sessionId, { lastBotMessage: message });

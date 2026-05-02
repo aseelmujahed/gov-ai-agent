@@ -3,6 +3,7 @@ import { textToSpeech } from "../../../voice/textToSpeech";
 import { ModifyTool, type ModifyToolResult } from "../agent/modify.agent";
 import { formatTime12h } from "../flows/modifyAppointment.flow";
 import { parseTimeFromText } from "../time.parser";
+import { formatDateForSpeech } from "../../../utils/dateSpeechFormatter";
 
 export class ModifyTimeAndExecuteTool extends ModifyTool {
   name = "ModifyTimeAndExecuteTool";
@@ -67,7 +68,7 @@ export class ModifyTimeAndExecuteTool extends ModifyTool {
 
       updateContext(sessionId, { modifyFlow: undefined, stage: "SERVICE" });
 
-      const dateText = `${finalDate.getDate()}/${finalDate.getMonth() + 1}`;
+      const dateText = formatDateForSpeech(finalDate);
 
       const message = `تم تعديل الموعد بنجاح. الموعد الجديد بتاريخ ${dateText} على الساعة ${formatTime12h(finalDate)}.`;
 
