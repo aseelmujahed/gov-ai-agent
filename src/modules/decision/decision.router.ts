@@ -50,6 +50,7 @@ import { handleRestoreCitizenshipFlow } from "./flows for services/restoreCitize
 import { parseInquiryType } from "./inquiry.parser";
 import { semanticSearchServices } from "../semantic/semanticSearch";
 import { AzureEmbeddingProvider } from "../semantic/azureEmbeddingProvider";
+import { shouldForceTerminalIntentParse } from "./terminalIntent.guard";
 
 //decision.router.ts
 const SERVICE_API_BASE_URL = "http://localhost:4000";
@@ -933,14 +934,29 @@ router.post("/next", async (req, res) => {
       if (context.inquiryType && context.serviceId) {
         console.log("🔒 Inquiry active — intent parsing skipped");
         // بس نمنع intent parsing، مش نوقف الطلب
-      } else if (shouldParseIntent(context)) {
+      } else {
+        const shouldRunStandardIntentParse = shouldParseIntent(context);
+        const shouldRunTerminalIntentParse =
+          !shouldRunStandardIntentParse && shouldForceTerminalIntentParse(text);
+
+        if (shouldRunStandardIntentParse || shouldRunTerminalIntentParse) {
         const parsed = await parseIntent(text);
-        updateContext(senderId, {
-          intent: mapRasaIntent(parsed.name),
-          intentConfidence: parsed.confidence,
-        });
-        context = getContext(senderId);
-        console.log("🧠 INTENT PARSED", parsed);
+          const mappedIntent = mapRasaIntent(parsed.name);
+
+          if (shouldRunStandardIntentParse || mappedIntent === "THANKS") {
+            updateContext(senderId, {
+              intent: mappedIntent,
+              intentConfidence: parsed.confidence,
+            });
+            context = getContext(senderId);
+          }
+
+          console.log("🧠 INTENT PARSED", {
+            ...parsed,
+            forcedTerminalParse: shouldRunTerminalIntentParse,
+            mappedIntent,
+          });
+        }
       }
 
     } catch (error) {
@@ -971,8 +987,33 @@ router.post("/next", async (req, res) => {
     if (context.intent === "THANKS") {
       console.log("🙏 [THANKS] Terminal thanks intent detected", { sessionId });
       updateContext(senderId, {
+        stage: "SERVICE",
+        serviceId: undefined,
+        serviceName: undefined,
+        serviceAlternatives: undefined,
+        date: undefined,
+        time: undefined,
+        bookingPrompt: undefined,
+        inquiryType: undefined,
+        inquiryMode: "NONE",
+        inquiryInterrupt: undefined,
+        afterIdentity: undefined,
+        modifyFlow: undefined,
+        cancelFlow: undefined,
+        identityIssuanceStep: undefined,
+        passportIssuanceStep: undefined,
+        maritalStep: undefined,
+        birthStep: undefined,
+        deathStep: undefined,
+        certificateStep: undefined,
+        restoreCitizenshipStep: undefined,
+        restoreCitizenshipPending: undefined,
+        restoreCitizenshipResolved: undefined,
+        drivingLicenseStep: undefined,
+        pendingQuestion: undefined,
         intent: undefined,
-        lastBotMessage:  "العفو، وإذا احتجت أي مساعدة أنا موجود بأي وقت",
+        intentConfidence: undefined,
+        lastBotMessage: "العفو، وإذا احتجت أي مساعدة أنا موجود بأي وقت",
       });
 
       const message = "العفو، وإذا احتجت أي مساعدة أنا موجود بأي وقت";
