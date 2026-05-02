@@ -1,5 +1,5 @@
 // maritalStatus.flow.ts
-import { getContext, updateContext, ConversationStage } from "../conversation.state";
+import { getContext, updateContext, ConversationStage, resetAfterDuplicateBooking } from "../conversation.state";
 import { fetchServiceById } from "../service.api";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
@@ -144,21 +144,11 @@ async function finalizeService(params: {
     );
 
     if (check.exists) {
-      updateContext(senderId, {
-        maritalStep: "ASK_TYPE",
-        maritalType: undefined,
-        maritalKind: undefined,
-        serviceId: undefined,
-        serviceName: undefined,
-        stage: "SERVICE",
-        inquiryMode: "NONE",
-        afterIdentity: undefined,
-      });
-
+      resetAfterDuplicateBooking(senderId);
       return await respond(
         senderId,
         "SERVICE",
-        "عندك موعد قادم لهذه الخدمة بالفعل، وما بتقدر تحجز موعد ثاني."
+        "عندك موعد قادم لهذه الخدمة بالفعل، ولا يمكنك الحجز مرة أخرى."
       );
     }
   }

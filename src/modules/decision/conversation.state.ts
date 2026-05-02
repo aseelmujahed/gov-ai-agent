@@ -172,3 +172,45 @@ export function updateContext(
 export function resetContext(senderId: string) {
   store.delete(senderId);
 }
+
+/**
+ * Shared reset called by every service flow when a duplicate booking is detected.
+ *
+ * Sets serviceLocked=true so the router's guard on the NEXT message will clear
+ * `intent` (see: `if (context.serviceLocked && !context.serviceId) { intent: undefined }`).
+ * Without that, the stale BOOK_APPOINTMENT intent would keep routing back to the
+ * booking agent instead of the inquiry agent.
+ *
+ * All active flow steps are also cleared so no flow-lock (`selectAgent` returning null)
+ * can trap the session after the duplicate is blocked.
+ */
+export function resetAfterDuplicateBooking(senderId: string): void {
+  updateContext(senderId, {
+    stage: "SERVICE",
+    serviceId: undefined,
+    serviceName: undefined,
+    afterIdentity: undefined,
+    bookingPrompt: undefined,
+    inquiryMode: "NONE",
+    inquiryType: undefined,
+    // ← KEY: triggers `intent: undefined` on the very next message in decision.router
+    serviceLocked: true,
+    // Clear every service-flow step so no flow-lock survives
+    identityIssuanceStep: undefined,
+    passportIssuanceStep: undefined,
+    maritalStep: undefined,
+    maritalType: undefined,
+    maritalKind: undefined,
+    birthStep: undefined,
+    birthWhere: undefined,
+    deathStep: undefined,
+    deathWhere: undefined,
+    certificateStep: undefined,
+    drivingLicenseStep: undefined,
+    restoreCitizenshipStep: undefined,
+    restoreCitizenshipPending: undefined,
+    pendingQuestion: undefined,
+    pendingServiceCategory: undefined,
+    pendingInitialText: undefined,
+  });
+}

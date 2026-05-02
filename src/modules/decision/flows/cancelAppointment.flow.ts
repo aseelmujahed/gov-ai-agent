@@ -202,17 +202,23 @@ export async function startCancelAppointment(
         appointments: upcoming,
         stage: "SERVICE",
     });
+    const ORDINALS = [
+  "الأول", "الثاني", "الثالث", "الرابع", "الخامس",
+  "السادس", "السابع", "الثامن", "التاسع", "العاشر"
+];
 
-    const message = `أي موعد بدك تلغيه؟
-${upcoming
-            .map(
-                (a, i) =>
-                    `${i + 1}. ${a.service.canonicalName} بتاريخ ${formatDateForSpeech(a.appointmentDate)}`
-            )
-            .join("\n")}
-            احكيلي رقم الموعد من القائمة مثال: الأول`;
+const ordinalList = upcoming
+  .map((a, i) => {
+    const label = ORDINALS[i] || `${i + 1}`;
+    return `${label}: ${a.service.canonicalName} بتاريخ ${formatDateForSpeech(a.appointmentDate)}`;
+  })
+  .join("\n");
 
-    updateContext(senderId, { lastBotMessage: message });
+const message = `أي موعد بدك تلغيه؟
+${ordinalList}
 
+احكيلي رقم الموعد (مثال: الأول):`;
+
+updateContext(senderId, { lastBotMessage: message });
     return { ok: true, stage: "SERVICE", message };
 }

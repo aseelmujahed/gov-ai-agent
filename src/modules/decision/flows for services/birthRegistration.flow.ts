@@ -1,4 +1,4 @@
-import { getContext, updateContext } from "../conversation.state";
+import { getContext, updateContext, resetAfterDuplicateBooking } from "../conversation.state";
 import { fetchServiceById } from "../service.api";
 import { parseInquiryType } from "../inquiry.parser";
 import { handleServiceInquiry } from "../flows/serviceInquiry.handler";
@@ -78,13 +78,8 @@ async function finalizeBirthService(
     if (preCheck.exists) {
       const message =
         "تمام، إنت حاجز موعد لهاي الخدمة بالفعل وما بزبط تحجز مرة ثانية.";
-      updateContext(senderId, {
-        stage: "SERVICE",
-        serviceId: undefined,
-        serviceName: undefined,
-        afterIdentity: undefined,
-        lastBotMessage: message
-      });
+      resetAfterDuplicateBooking(senderId);
+      updateContext(senderId, { lastBotMessage: message });
       return { ok: true, stage: "SERVICE", message };
     }
 

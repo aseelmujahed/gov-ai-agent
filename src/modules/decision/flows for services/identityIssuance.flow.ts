@@ -1,4 +1,4 @@
-import { getContext, updateContext, ConversationStage } from "../conversation.state";
+import { getContext, updateContext, ConversationStage, resetAfterDuplicateBooking } from "../conversation.state";
 import { detectIdentityIssuanceReason, normalize } from "../identityIssuance.matcher";
 import { fetchServiceById } from "../service.api";
 import { textToSpeech } from "../../../voice/textToSpeech";
@@ -75,13 +75,7 @@ async function finalizeIdentityService(params: {
     );
 
     if (check.exists) {
-      updateContext(senderId, {
-        stage: "SERVICE",
-        serviceId: undefined,
-        serviceName: undefined,
-        afterIdentity: undefined,
-      });
-
+      resetAfterDuplicateBooking(senderId);
       return await respond(
         senderId,
         "SERVICE",

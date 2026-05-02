@@ -1,5 +1,5 @@
 // passportIssuance.flow.ts
-import { updateContext, ConversationStage } from "../conversation.state";
+import { updateContext, ConversationStage, resetAfterDuplicateBooking } from "../conversation.state";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
 import { detectPassportIssuanceReason } from "../PassportIssuance.matcher";
@@ -71,13 +71,7 @@ async function finalizePassportService(
       context.authToken
     );
     if (check.exists) {
-      updateContext(senderId, {
-        stage: "SERVICE",
-        serviceId: undefined,
-        serviceName: undefined,
-        afterIdentity: undefined,
-      });
-
+      resetAfterDuplicateBooking(senderId);
       return await respond(
         senderId,
         "SERVICE",

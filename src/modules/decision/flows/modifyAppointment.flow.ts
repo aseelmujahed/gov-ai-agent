@@ -374,23 +374,38 @@ export async function startModifyAppointment(
   }
 
   // أكثر من موعد
-  updateContext(senderId, {
-    modifyFlow: { step: "ASK_WHICH_APPOINTMENT" },
-    appointments: upcoming,
-    stage: "SERVICE",
-  });
+  const ORDINALS = [
+  "الأول",
+  "الثاني",
+  "الثالث",
+  "الرابع",
+  "الخامس",
+  "السادس",
+  "السابع",
+  "الثامن",
+  "التاسع",
+  "العاشر",
+];
 
-  const message = `أي موعد بدك تعدله؟
-احكيلي رقم الموعد من القائمة:
+updateContext(senderId, {
+  modifyFlow: { step: "ASK_WHICH_APPOINTMENT" },
+  appointments: upcoming,
+  stage: "SERVICE",
+});
 
-${upcoming
-      .map(
-        (a, i) =>
-          `${i + 1}. ${a.service.canonicalName} بتاريخ ${formatDateForSpeech(a.appointmentDate)}`
-      )
-      .join("\n")}`;
+const ordinalList = upcoming
+  .map((a, i) => {
+    const label = ORDINALS[i] || `رقم ${i + 1}`;
+    return `${label}: ${a.service.canonicalName} بتاريخ ${formatDateForSpeech(a.appointmentDate)}`;
+  })
+  .join("\n");
 
-  updateContext(senderId, { lastBotMessage: message });
+const message = `أي موعد بدك تعدله؟
+${ordinalList}
+
+احكيلي رقم الموعد (مثال: الأول ):`;
+
+updateContext(senderId, { lastBotMessage: message });
 
   return { ok: true, stage: "SERVICE", message };
 }
