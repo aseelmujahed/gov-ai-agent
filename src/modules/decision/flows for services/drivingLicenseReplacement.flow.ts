@@ -1,5 +1,5 @@
 import { getContext, updateContext, resetAfterDuplicateBooking } from "../conversation.state";
-import { fetchServiceById } from "../service.api";
+import { fetchServiceSummary } from "../service.summary";
 import { parseInquiryType } from "../inquiry.parser";
 import { handleServiceInquiry } from "../flows/serviceInquiry.handler";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
@@ -33,10 +33,7 @@ export async function finalizeDrivingLicenseService(
         : "ISSUE_NEW_DRIVING_LICENSE";
 
 
-  const serviceRes = await fetchServiceById(
-    SERVICE_API_BASE_URL,
-    serviceId
-  );
+  const service = await fetchServiceSummary(serviceId);
 
   // const serviceName =
   //   serviceRes?.service?.canonicalName ??
@@ -44,7 +41,7 @@ export async function finalizeDrivingLicenseService(
   //     ? "إصدار رخصة سائق بدل فاقد"
   //     : "إصدار رخصة سائق بدل تالف");
   const serviceName =
-    serviceRes?.service?.canonicalName ??
+    service?.canonicalName ??
     (type === "LOST"
       ? "إصدار رخصة سائق بدل فاقد"
       : type === "DAMAGED"

@@ -13,11 +13,16 @@ export const servicesRouter = Router();
 servicesRouter.get('/', async (req, res, next) => {
   try {
     const query = String(req.query.query ?? '').trim();
+    const category = String(req.query.category ?? '').trim();
     const page = Math.max(1, Number(req.query.page ?? 1));
     const limit = Math.min(50, Math.max(1, Number(req.query.limit ?? 20)));
-    const skip = (page - 1) * limit;
 
     const where: any = { isActive: true };
+    const categoryWhere: any = { isActive: true };
+
+    if (category) {
+      where.categoryKey = category;
+    }
 
     // بحث بسيط: canonicalName / searchText
     if (query) {
@@ -25,20 +30,44 @@ servicesRouter.get('/', async (req, res, next) => {
         { canonicalName: { contains: query, mode: 'insensitive' } },
         { searchText: { contains: query, mode: 'insensitive' } }
       ];
+      categoryWhere.OR = where.OR;
     }
 
-    const [total, services] = await Promise.all([
+    const [total, categoryRows] = await Promise.all([
       prisma.service.count({ where }),
       prisma.service.findMany({
-        where,
-        include: {
-          fees: true
+        where: categoryWhere,
+        select: {
+          category: true,
+          categoryKey: true
         },
-        orderBy: { createdAt: 'desc' },
-        skip,
-        take: limit
+        orderBy: {
+          categoryKey: 'asc'
+        }
       })
     ]);
+
+    const categories = Array.from(
+      new Map(
+        categoryRows
+          .filter((row) => row.category && row.categoryKey)
+          .map((row) => [row.categoryKey, { key: row.categoryKey, label: row.category }])
+      ).values()
+    );
+
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const safePage = Math.min(page, totalPages);
+    const skip = (safePage - 1) * limit;
+
+    const services = await prisma.service.findMany({
+      where,
+      include: {
+        fees: true
+      },
+      orderBy: { createdAt: 'desc' },
+      skip,
+      take: limit
+    });
 
     const servicesWithMeta = services.map((s) => {
       let convertedPrice = s.price;
@@ -53,11 +82,13 @@ servicesRouter.get('/', async (req, res, next) => {
     });
 
     res.json({
-      page,
+      page: safePage,
       limit,
       total,
-      totalPages: Math.ceil(total / limit),
+      totalPages,
       query,
+      category,
+      categories,
       services: servicesWithMeta
     });
   } catch (err) {

@@ -1,5 +1,5 @@
 import { getContext, updateContext, resetAfterDuplicateBooking } from "../conversation.state";
-import { fetchServiceById } from "../service.api";
+import { fetchServiceSummary } from "../service.summary";
 import { parseInquiryType } from "../inquiry.parser";
 import { handleServiceInquiry } from "../flows/serviceInquiry.handler";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
@@ -90,8 +90,8 @@ async function finalizeRestoreService(
   const before = getContext(senderId);
   const bookingRequested = isBookingRequested(before);
 
-  const serviceRes = await fetchServiceById(SERVICE_API_BASE_URL, serviceId);
-  const serviceName = serviceRes?.service?.canonicalName ?? fallbackName;
+  const service = await fetchServiceSummary(serviceId);
+  const serviceName = service?.canonicalName ?? fallbackName;
 
   // Lock restore so other flows don't steal it
   updateContext(senderId, {

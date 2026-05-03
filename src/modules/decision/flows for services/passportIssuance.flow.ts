@@ -3,7 +3,7 @@ import { updateContext, ConversationStage, resetAfterDuplicateBooking } from "..
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
 import { detectPassportIssuanceReason } from "../PassportIssuance.matcher";
-import { fetchServiceById } from "../service.api";
+import { fetchServiceSummary } from "../service.summary";
 import { parseInquiryType } from "../inquiry.parser";
 import { handleServiceInquiry } from "../flows/serviceInquiry.handler";
 
@@ -56,9 +56,9 @@ async function finalizePassportService(
   context: any,
   serviceId: string
 ) {
-  const serviceRes = await fetchServiceById(SERVICE_API_BASE_URL, serviceId);
+  const service = await fetchServiceSummary(serviceId);
 
-  if (!serviceRes?.service) {
+  if (!service) {
     return await respond(senderId, "SERVICE", "صار في مشكلة وأنا بجيب معلومات الخدمة.");
   }
 
@@ -83,7 +83,7 @@ async function finalizePassportService(
   updateContext(senderId, {
     passportIssuanceStep: undefined,
     serviceId,
-    serviceName: serviceRes.service.canonicalName,
+    serviceName: service.canonicalName,
     stage: booking ? "DATE" : "SERVICE",
     inquiryMode: booking ? "NONE" : (context.inquiryType ? "NONE" : "WAITING_FOR_TYPE"),
     serviceLocked: undefined
@@ -101,8 +101,8 @@ async function finalizePassportService(
   }
 
   const message = booking
-    ? ` لحجز خدمة ${serviceRes.service.canonicalName} احكيلي التاريخ (مثال : عشرة واحد) `
-    : `تمام. خدمة ${serviceRes.service.canonicalName}.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
+    ? ` لحجز خدمة ${service.canonicalName} احكيلي التاريخ (مثال : عشرة واحد) `
+    : `تمام. خدمة ${service.canonicalName}.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
 
   return await respond(senderId, booking ? "DATE" : "SERVICE", message);
 }

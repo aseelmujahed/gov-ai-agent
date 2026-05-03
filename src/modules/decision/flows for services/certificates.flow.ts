@@ -1,5 +1,5 @@
 import { getContext, updateContext, resetAfterDuplicateBooking } from "../conversation.state";
-import { fetchServiceById } from "../service.api";
+import { fetchServiceSummary } from "../service.summary";
 import { parseInquiryType } from "../inquiry.parser";
 import { handleServiceInquiry } from "../flows/serviceInquiry.handler";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
@@ -38,8 +38,8 @@ async function finalizeCertificateService(
   const before = getContext(senderId);
   const bookingRequested = isBookingRequested(before);
 
-  const serviceRes = await fetchServiceById(SERVICE_API_BASE_URL, serviceId);
-  const serviceName = serviceRes?.service?.canonicalName ?? fallbackName;
+  const service = await fetchServiceSummary(serviceId);
+  const serviceName = service?.canonicalName ?? fallbackName;
 
   updateContext(senderId, {
     certificateStep: undefined,

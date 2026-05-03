@@ -1,6 +1,6 @@
 import { getContext, updateContext, ConversationStage, resetAfterDuplicateBooking } from "../conversation.state";
 import { detectIdentityIssuanceReason, normalize } from "../identityIssuance.matcher";
-import { fetchServiceById } from "../service.api";
+import { fetchServiceSummary } from "../service.summary";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
 import { parseInquiryType } from "../inquiry.parser";
@@ -36,12 +36,12 @@ async function finalizeIdentityService(params: {
 }) {
   const { senderId, context, SERVICE_API_BASE_URL, serviceId } = params;
 
-  const serviceRes = await fetchServiceById(SERVICE_API_BASE_URL, serviceId);
-  if (!serviceRes?.service) {
+  const service = await fetchServiceSummary(serviceId);
+  if (!service) {
     return await respond(senderId, "SERVICE", "صار في مشكلة وأنا بجيب معلومات الخدمة.");
   }
 
-  const serviceName = serviceRes.service.canonicalName;
+  const serviceName = service.canonicalName;
   const booking = (
     context.intent === "BOOK_APPOINTMENT" ||
     context.afterIdentity === "BOOK_APPOINTMENT"

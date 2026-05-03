@@ -1,6 +1,6 @@
 // maritalStatus.flow.ts
 import { getContext, updateContext, ConversationStage, resetAfterDuplicateBooking } from "../conversation.state";
-import { fetchServiceById } from "../service.api";
+import { fetchServiceSummary } from "../service.summary";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
 import { handleServiceInquiry } from "../flows/serviceInquiry.handler";
@@ -86,8 +86,8 @@ async function finalizeService(params: {
 
   const ctxBefore = getContext(senderId);
 
-  const serviceRes = await fetchServiceById(SERVICE_API_BASE_URL, serviceId);
-  if (!serviceRes?.service) {
+  const service = await fetchServiceSummary(serviceId);
+  if (!service) {
     updateContext(senderId, {
       maritalStep: undefined,
       maritalType: undefined,
@@ -96,7 +96,7 @@ async function finalizeService(params: {
     return await respond(senderId, "SERVICE", "صار في مشكلة وأنا بجيب معلومات الخدمة.");
   }
 
-  const serviceName = serviceRes.service.canonicalName;
+  const serviceName = service.canonicalName;
 
   // 1) ثبّت الخدمة أولاً (مهم عشان handleServiceInquiry يعرف شو الخدمة)
   updateContext(senderId, {
