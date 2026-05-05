@@ -64,8 +64,42 @@ export function getPassportDocumentsAudio(serviceId: string): Buffer | null {
 }
 
 /**
+ * Returns the pre-generated combined documents+price audio as a Buffer for a passport service.
+ *
+ * ONLY valid for "BOTH" (documents + price) inquiry responses.
+ * File naming convention: <SERVICE_ID>_DOCS_PRICE.mp3
+ * Returns null if:
+ *  - serviceId is not a passport service
+ *  - The audio file does not exist on disk → caller must fall back to TTS
+ *
+ * NEVER reuses the documents-only (_DOCUMENTS.mp3) audio for this response.
+ */
+export function getPassportDocsPriceAudio(serviceId: string): Buffer | null {
+  if (!PASSPORT_SERVICE_IDS.has(serviceId)) {
+    return null;
+  }
+
+  const fileName = `${serviceId}_DOCS_PRICE.mp3`;
+  const filePath = path.resolve(process.cwd(), "audio", "passport", fileName);
+
+  if (!fs.existsSync(filePath)) {
+    console.warn(`[PASSPORT AUDIO] ⚠️ DOCS_PRICE file missing — fallback to TTS: ${filePath}`);
+    return null;
+  }
+
+  try {
+    const buffer = fs.readFileSync(filePath);
+    console.log(`[PASSPORT AUDIO] ✅ DOCS_PRICE audio loaded (${buffer.length} bytes): ${serviceId}`);
+    return buffer;
+  } catch (err) {
+    console.error(`[PASSPORT AUDIO] ❌ Failed to read DOCS_PRICE file — fallback to TTS: ${filePath}`, err);
+    return null;
+  }
+}
+
+/**
  * Returns true if the given serviceId belongs to the passport service group.
  */
 export function isPassportService(serviceId: string | undefined): boolean {
   return !!serviceId && PASSPORT_SERVICE_IDS.has(serviceId);
-}
+}

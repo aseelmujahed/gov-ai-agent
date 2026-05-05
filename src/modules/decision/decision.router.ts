@@ -51,7 +51,7 @@ import { parseInquiryType } from "./inquiry.parser";
 import { semanticSearchServices } from "../semantic/semanticSearch";
 import { AzureEmbeddingProvider } from "../semantic/azureEmbeddingProvider";
 import { shouldForceTerminalIntentParse } from "./terminalIntent.guard";
-import { getPassportDocumentsAudio, isPassportService } from "./passportPreGeneratedAudio";
+import { getPassportDocumentsAudio, getPassportDocsPriceAudio, isPassportService } from "./passportPreGeneratedAudio";
 
 //decision.router.ts
 const SERVICE_API_BASE_URL = "http://localhost:4000";
@@ -92,8 +92,9 @@ inquiryAgent.registerTool(new ConfirmBookingAfterInquiryTool());
 
 /**
  * Resolves the audio buffer for an inquiry response.
- * - For passport DOCUMENTS inquiries: uses pre-generated audio (NEVER calls TTS).
- * - For all other cases: calls Google TTS.
+ * - DOCUMENTS + passport service  → pre-generated _DOCUMENTS.mp3 (NEVER calls TTS)
+ * - BOTH (docs+price) + passport  → pre-generated _DOCS_PRICE.mp3 (NEVER calls TTS)
+ * - PRICE only / non-passport     → Google TTS
  * Falls back to TTS if the pre-generated file is missing.
  */
 async function resolveInquiryAudio(
@@ -101,13 +102,22 @@ async function resolveInquiryAudio(
   inquiryType: string | undefined,
   message: string
 ): Promise<Buffer> {
-  if (inquiryType === "DOCUMENTS" && isPassportService(serviceId)) {
-    const preGen = getPassportDocumentsAudio(serviceId!);
-    if (preGen) {
-      console.log(`[PASSPORT AUDIO] ✅ Inquiry resolved from pre-generated file — TTS skipped: ${serviceId}`);
-      return preGen;
+  if (isPassportService(serviceId)) {
+    if (inquiryType === "DOCUMENTS") {
+      const preGen = getPassportDocumentsAudio(serviceId!);
+      if (preGen) {
+        console.log(`[PASSPORT AUDIO] ✅ DOCUMENTS audio resolved — TTS skipped: ${serviceId}`);
+        return preGen;
+      }
+      console.warn(`[PASSPORT AUDIO] ⚠️ DOCUMENTS file missing for ${serviceId} — falling back to TTS`);
+    } else if (inquiryType === "BOTH") {
+      const preGen = getPassportDocsPriceAudio(serviceId!);
+      if (preGen) {
+        console.log(`[PASSPORT AUDIO] ✅ DOCS_PRICE audio resolved — TTS skipped: ${serviceId}`);
+        return preGen;
+      }
+      console.warn(`[PASSPORT AUDIO] ⚠️ DOCS_PRICE file missing for ${serviceId} — falling back to TTS`);
     }
-    console.warn(`[PASSPORT AUDIO] ⚠️ Pre-generated file missing for ${serviceId} — falling back to TTS`);
   }
   return textToSpeech(message);
 }
@@ -1831,6 +1841,10 @@ router.post("/next", async (req, res) => {
       });
 
       try {
+        // 🎯 Snapshot before agent/tool clears inquiryType from context
+        const _preAgentSvcId = context.serviceId;
+        const _preAgentInquiryType = context.inquiryType;
+
         const agentResponse = await selectedAgent.processMessage(senderId, text);
 
         console.log("🤖 [AGENT DELEGATION] AFTER", {
@@ -1843,7 +1857,11 @@ router.post("/next", async (req, res) => {
           responseMessage: agentResponse.message
         });
 
-        const audio = await textToSpeech(agentResponse.message);
+        // Use pre-generated audio if already attached by the tool (e.g. FetchServiceInfoTool);
+        // otherwise resolve via passport pre-gen check → TTS fallback.
+        const audioBase64 = (agentResponse as any).audioBase64
+          ?? (await resolveInquiryAudio(_preAgentSvcId, _preAgentInquiryType, agentResponse.message)).toString("base64");
+
         console.log("🤖 [AGENT DELEGATION] END - context check", {
           sessionId,
           afterIdentity: getContext(senderId).afterIdentity
@@ -1853,7 +1871,7 @@ router.post("/next", async (req, res) => {
           sessionId,
           stage: agentResponse.stage,
           message: agentResponse.message,
-          audioBase64: audio.toString("base64"),
+          audioBase64,
           ...(agentResponse.completed && { completed: true })
         });
       } catch (error) {

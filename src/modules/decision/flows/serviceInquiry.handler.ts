@@ -3,7 +3,7 @@ import { parseConfirmation } from "../confirm.parser";
 import { getContext, updateContext } from "../conversation.state";
 import { fetchServiceById } from "../service.api";
 import { formatCurrencyILS } from "../../../utils/currencyFormatter.util";
-import { getPassportDocumentsAudio, isPassportService } from "../passportPreGeneratedAudio";
+import { getPassportDocumentsAudio, getPassportDocsPriceAudio, isPassportService } from "../passportPreGeneratedAudio";
 const SERVICE_API_BASE_URL = "http://localhost:4000";
 
 export async function handleServiceInquiry(
@@ -99,6 +99,28 @@ const message = `تمام، سعر الخدمة هو ${price}، والمستند
         bookingPrompt: "WAITING_CONFIRM",
         lastBotMessage: message,
       });
+
+      // 🎯 PASSPORT PRE-GENERATED AUDIO RULE (BOTH)
+      // For passport services, ALWAYS use the dedicated _DOCS_PRICE.mp3 file.
+      // NEVER mix pre-generated documents audio with TTS for price.
+      // NEVER call TTS if the combined audio file exists.
+      if (isPassportService(context.serviceId)) {
+        const preGenBuffer = getPassportDocsPriceAudio(context.serviceId!);
+        if (preGenBuffer) {
+          console.log(`[PASSPORT AUDIO] ✅ Returning DOCS_PRICE pre-generated audio — skipping TTS: ${context.serviceId}`);
+          return {
+            handled: true,
+            response: {
+              ok: true,
+              stage: "SERVICE",
+              message,
+              audioBase64: preGenBuffer.toString("base64"),
+              preGeneratedAudio: true,
+            },
+          };
+        }
+        console.warn(`[PASSPORT AUDIO] ⚠️ DOCS_PRICE file missing for ${context.serviceId} — caller must handle TTS fallback`);
+      }
 
       return {
         handled: true,

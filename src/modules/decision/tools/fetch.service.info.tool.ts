@@ -3,6 +3,7 @@ import { fetchServiceById } from "../service.api";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { InquiryTool, type InquiryToolResult } from "../agent/inquiry.agent";
 import { formatCurrencyForVoice } from "../../../utils/currencyVoice.util";
+import { getPassportDocumentsAudio, getPassportDocsPriceAudio, isPassportService } from "../passportPreGeneratedAudio";
 
 export class FetchServiceInfoTool extends InquiryTool {
   name = "FetchServiceInfoTool";
@@ -55,6 +56,20 @@ priceText = formatCurrencyForVoice(amountILS, "ILS", "ar");
         ...(context.inquiryInterrupt ? {} : { bookingPrompt: "WAITING_CONFIRM" }),
         lastBotMessage: message,
       });
+
+      // 🎯 PASSPORT PRE-GENERATED AUDIO RULE (BOTH)
+      // NEVER call TTS for passport BOTH responses when pre-generated audio exists.
+      if (!context.inquiryInterrupt && isPassportService(context.serviceId)) {
+        const preGen = getPassportDocsPriceAudio(context.serviceId!);
+        if (preGen) {
+          console.log(`[PASSPORT AUDIO] ✅ FetchServiceInfoTool: DOCS_PRICE pre-gen used — TTS skipped: ${context.serviceId}`);
+          return {
+            success: true,
+            response: { message, stage: "SERVICE", audioBase64: preGen.toString("base64") }
+          };
+        }
+        console.warn(`[PASSPORT AUDIO] ⚠️ FetchServiceInfoTool: DOCS_PRICE file missing for ${context.serviceId} — falling back to TTS`);
+      }
 
       const audio = await textToSpeech(message);
       return {
@@ -120,6 +135,20 @@ priceText = formatCurrencyForVoice(amountILS, "ILS", "ar");
         ...(context.inquiryInterrupt ? {} : { bookingPrompt: "WAITING_CONFIRM" }),
         lastBotMessage: message,
       });
+
+      // 🎯 PASSPORT PRE-GENERATED AUDIO RULE (DOCUMENTS)
+      // NEVER call TTS for passport DOCUMENTS responses when pre-generated audio exists.
+      if (!context.inquiryInterrupt && isPassportService(context.serviceId)) {
+        const preGen = getPassportDocumentsAudio(context.serviceId!);
+        if (preGen) {
+          console.log(`[PASSPORT AUDIO] ✅ FetchServiceInfoTool: DOCUMENTS pre-gen used — TTS skipped: ${context.serviceId}`);
+          return {
+            success: true,
+            response: { message, stage: "SERVICE", audioBase64: preGen.toString("base64") }
+          };
+        }
+        console.warn(`[PASSPORT AUDIO] ⚠️ FetchServiceInfoTool: DOCUMENTS file missing for ${context.serviceId} — falling back to TTS`);
+      }
 
       const audio = await textToSpeech(message);
       return {

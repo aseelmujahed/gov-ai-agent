@@ -15,7 +15,8 @@
     "prisma:push": "prisma db push",
     "seed": "tsx scripts/seed.ts",
     "seed:services": "tsx scripts/seed_services.ts",
-    "audio:passport-documents": "tsx scripts/generatePassportDocumentsAudio.ts"
+    "audio:passport-documents": "tsx scripts/generatePassportDocumentsAudio.ts",
+    "audio:passport-docs-price": "tsx scripts/generatePassportDocsPriceAudio.ts"
   },
   "prisma": {
     "seed": "tsx scripts/seed.ts"
