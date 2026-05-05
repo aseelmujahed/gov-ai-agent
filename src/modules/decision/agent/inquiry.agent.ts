@@ -147,7 +147,7 @@ export class InquiryAgent {
     return {
       success: true,
       response: {
-        message: "كيف يمكنني مساعدتك في الاستفسار عن الخدمات؟",
+        message: "كيف يمكنني مساعدتك في الاستفسار عن الخدمة؟",
         stage: context.stage
       }
     };

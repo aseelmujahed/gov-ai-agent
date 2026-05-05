@@ -87,6 +87,8 @@ function preprocessTextForTTS(text: string): string {
 }
 
 export async function textToSpeech(text: string): Promise<Buffer> {
+  console.log("TTS CALLED");
+
   if (TTS_CACHE.has(text)) {
     console.log("[TTS] Cache hit — skipping API call");
     return TTS_CACHE.get(text)!;

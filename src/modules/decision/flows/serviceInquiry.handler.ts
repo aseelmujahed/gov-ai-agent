@@ -3,6 +3,7 @@ import { parseConfirmation } from "../confirm.parser";
 import { getContext, updateContext } from "../conversation.state";
 import { fetchServiceById } from "../service.api";
 import { formatCurrencyILS } from "../../../utils/currencyFormatter.util";
+import { getPassportDocumentsAudio, isPassportService } from "../passportPreGeneratedAudio";
 const SERVICE_API_BASE_URL = "http://localhost:4000";
 
 export async function handleServiceInquiry(
@@ -158,6 +159,28 @@ const message = `تمام، سعر الخدمة هو ${price}، والمستند
       updateContext(senderId, {
         lastBotMessage: message,
       });
+
+      // 🎯 PASSPORT PRE-GENERATED AUDIO RULE
+      // For passport services, ALWAYS use pre-generated audio for document responses.
+      // NEVER call Google TTS when a pre-generated audio file exists.
+      if (isPassportService(context.serviceId)) {
+        const preGenBuffer = getPassportDocumentsAudio(context.serviceId!);
+        if (preGenBuffer) {
+          console.log(`[PASSPORT AUDIO] ✅ Returning pre-generated audio for documents — skipping TTS: ${context.serviceId}`);
+          return {
+            handled: true,
+            response: {
+              ok: true,
+              stage: "SERVICE",
+              message,
+              audioBase64: preGenBuffer.toString("base64"),
+              preGeneratedAudio: true,
+            },
+          };
+        }
+        // File missing — log clearly and fall through to caller's TTS
+        console.warn(`[PASSPORT AUDIO] ⚠️ Pre-generated file missing for ${context.serviceId} — caller must handle TTS fallback`);
+      }
 
       return {
         handled: true,

@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import path from 'path';
 import { requestContext } from './middlewares/requestContext.js';
 import { errorHandler, notFound } from './middlewares/errorHandler.js';
 import { servicesRouter } from './modules/services/services.router.js';
@@ -23,6 +24,7 @@ export function createApp() {
   app.use(cors());
   app.use(express.json({ limit: '2mb' }));
   app.use(morgan('dev'));
+  app.use('/audio', express.static(path.resolve(process.cwd(), 'audio')));
   app.use(requestContext);
   app.use(
     "/voice",

@@ -51,6 +51,7 @@ import { parseInquiryType } from "./inquiry.parser";
 import { semanticSearchServices } from "../semantic/semanticSearch";
 import { AzureEmbeddingProvider } from "../semantic/azureEmbeddingProvider";
 import { shouldForceTerminalIntentParse } from "./terminalIntent.guard";
+import { getPassportDocumentsAudio, isPassportService } from "./passportPreGeneratedAudio";
 
 //decision.router.ts
 const SERVICE_API_BASE_URL = "http://localhost:4000";
@@ -88,6 +89,28 @@ inquiryAgent.registerTool(new InquiryServiceSelectionTool());
 inquiryAgent.registerTool(new ParseInquiryTypeTool());
 inquiryAgent.registerTool(new FetchServiceInfoTool());
 inquiryAgent.registerTool(new ConfirmBookingAfterInquiryTool());
+
+/**
+ * Resolves the audio buffer for an inquiry response.
+ * - For passport DOCUMENTS inquiries: uses pre-generated audio (NEVER calls TTS).
+ * - For all other cases: calls Google TTS.
+ * Falls back to TTS if the pre-generated file is missing.
+ */
+async function resolveInquiryAudio(
+  serviceId: string | undefined,
+  inquiryType: string | undefined,
+  message: string
+): Promise<Buffer> {
+  if (inquiryType === "DOCUMENTS" && isPassportService(serviceId)) {
+    const preGen = getPassportDocumentsAudio(serviceId!);
+    if (preGen) {
+      console.log(`[PASSPORT AUDIO] ✅ Inquiry resolved from pre-generated file — TTS skipped: ${serviceId}`);
+      return preGen;
+    }
+    console.warn(`[PASSPORT AUDIO] ⚠️ Pre-generated file missing for ${serviceId} — falling back to TTS`);
+  }
+  return textToSpeech(message);
+}
 
 function selectAgent(context: ConversationContext, text?: string) {
   // 🔴 LEVEL 0: PENDING QUESTION HAS ABSOLUTE PRIORITY
@@ -1226,6 +1249,9 @@ router.post("/next", async (req, res) => {
 
       // إذا الهوية حددت خدمة
       if (context.serviceId && context.inquiryType) {
+        // 🎯 Snapshot before agent may clear inquiryType from context
+        const _svcId = context.serviceId;
+        const _inquiryType = context.inquiryType;
         const inquiryResponse = await inquiryAgent.processMessage(senderId, text);
 
         updateContext(senderId, {
@@ -1233,7 +1259,7 @@ router.post("/next", async (req, res) => {
           inquiryMode: "NONE",
         });
 
-        const audio = await textToSpeech(inquiryResponse.message);
+        const audio = await resolveInquiryAudio(_svcId, _inquiryType, inquiryResponse.message);
 
         return res.json({
           ok: true,
@@ -1283,6 +1309,9 @@ router.post("/next", async (req, res) => {
       context = getContext(senderId);
 
       if (context.serviceId && context.inquiryType) {
+        // 🎯 Snapshot before agent may clear inquiryType from context
+        const _svcId = context.serviceId;
+        const _inquiryType = context.inquiryType;
         const inquiryResponse = await inquiryAgent.processMessage(senderId, text);
 
         updateContext(senderId, {
@@ -1290,7 +1319,7 @@ router.post("/next", async (req, res) => {
           inquiryMode: "NONE",
         });
 
-        const audio = await textToSpeech(inquiryResponse.message);
+        const audio = await resolveInquiryAudio(_svcId, _inquiryType, inquiryResponse.message);
 
         return res.json({
           ok: true,
@@ -1534,17 +1563,22 @@ router.post("/next", async (req, res) => {
             );
 
             if (result?.handled && result.response) {
-              const audio = await textToSpeech(result.response.message);
+              // 🎯 Use pre-generated audio if already attached (e.g. passport documents); otherwise call TTS
+              const audioBase64 = result.response.audioBase64
+                ?? (await textToSpeech(result.response.message)).toString("base64");
               return res.json({
                 ...result.response,
                 sessionId,
-                audioBase64: audio.toString("base64"),
+                audioBase64,
               });
             }
 
             // ✅ If flow resolved service for inquiry, handle it
             const refreshedContext = getContext(senderId);
             if (refreshedContext.serviceId && refreshedContext.inquiryType) {
+              // 🎯 Snapshot before agent may clear inquiryType from context
+              const _svcId = refreshedContext.serviceId;
+              const _inquiryType = refreshedContext.inquiryType;
               const inquiryResponse = await inquiryAgent.processMessage(senderId, text);
 
               updateContext(senderId, {
@@ -1552,7 +1586,7 @@ router.post("/next", async (req, res) => {
                 inquiryMode: "NONE",
               });
 
-              const audio = await textToSpeech(inquiryResponse.message);
+              const audio = await resolveInquiryAudio(_svcId, _inquiryType, inquiryResponse.message);
 
               return res.json({
                 ok: true,
@@ -1594,11 +1628,13 @@ router.post("/next", async (req, res) => {
             );
 
             if (result?.handled && result.response) {
-              const audio = await textToSpeech(result.response.message);
+              // 🎯 Use pre-generated audio if already attached (e.g. passport documents); otherwise call TTS
+              const audioBase64 = result.response.audioBase64
+                ?? (await textToSpeech(result.response.message)).toString("base64");
               return res.json({
                 ...result.response,
                 sessionId,
-                audioBase64: audio.toString("base64"),
+                audioBase64,
               });
             }
 
@@ -1649,6 +1685,9 @@ router.post("/next", async (req, res) => {
         // ✅ If flow resolved service for inquiry, handle it
         const refreshedContext = getContext(senderId);
         if (refreshedContext.serviceId && refreshedContext.inquiryType) {
+          // 🎯 Snapshot before agent may clear inquiryType from context
+          const _svcId = refreshedContext.serviceId;
+          const _inquiryType = refreshedContext.inquiryType;
           const inquiryResponse = await inquiryAgent.processMessage(senderId, text);
 
           updateContext(senderId, {
@@ -1656,7 +1695,7 @@ router.post("/next", async (req, res) => {
             inquiryMode: "NONE",
           });
 
-          const audio = await textToSpeech(inquiryResponse.message);
+          const audio = await resolveInquiryAudio(_svcId, _inquiryType, inquiryResponse.message);
 
           return res.json({
             ok: true,
@@ -1678,17 +1717,22 @@ router.post("/next", async (req, res) => {
         );
 
         if (result?.handled && result.response) {
-          const audio = await textToSpeech(result.response.message);
+          // 🎯 Use pre-generated audio if already attached (e.g. passport documents); otherwise call TTS
+          const audioBase64 = result.response.audioBase64
+            ?? (await textToSpeech(result.response.message)).toString("base64");
           return res.json({
             ...result.response,
             sessionId,
-            audioBase64: audio.toString("base64"),
+            audioBase64,
           });
         }
 
         // ✅ If flow resolved service for inquiry, handle it
         const refreshedContext = getContext(senderId);
         if (refreshedContext.serviceId && refreshedContext.inquiryType) {
+          // 🎯 Snapshot before agent may clear inquiryType from context
+          const _svcId = refreshedContext.serviceId;
+          const _inquiryType = refreshedContext.inquiryType;
           const inquiryResponse = await inquiryAgent.processMessage(senderId, text);
 
           updateContext(senderId, {
@@ -1696,7 +1740,7 @@ router.post("/next", async (req, res) => {
             inquiryMode: "NONE",
           });
 
-          const audio = await textToSpeech(inquiryResponse.message);
+          const audio = await resolveInquiryAudio(_svcId, _inquiryType, inquiryResponse.message);
 
           return res.json({
             ok: true,

@@ -110,6 +110,7 @@ export class DrivingLicenseReplacementTool extends BookingTool {
 
       const isChange =
         normalized.includes("تغيير") ||
+        normalized.includes("لتغيير") ||
         normalized.includes("تبديل"); 
 
       // 🔹 CHANGE ⇒ DAMAGED مباشرة
