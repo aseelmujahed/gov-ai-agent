@@ -174,19 +174,6 @@ function selectAgent(context: ConversationContext, text?: string) {
     }
     return bookingAgent;
   }
-  // 🟢 DRIVING LICENSE (NEW / LOST / DAMAGED) — BEFORE INQUIRY
-  if (
-    context.stage === "SERVICE" &&
-    !context.serviceId &&
-    text &&
-    (
-      text.includes("رخص") || // Matches رخصة and رخصه
-      text.includes("سياق") || // Matches سياقة and سياقه
-      text.includes("قياد")    // Matches قيادة and قياده
-    )
-  ) {
-    return bookingAgent;
-  }
 
   // Inquiry (ONLY in SERVICE)
   if (

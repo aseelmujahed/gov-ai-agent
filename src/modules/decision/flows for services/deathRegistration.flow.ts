@@ -1,4 +1,4 @@
-import { getContext, updateContext, resetAfterDuplicateBooking } from "../conversation.state";
+import { getContext, updateContext, resetAfterDuplicateBooking, hasExplicitBookingRequest } from "../conversation.state";
 import { fetchServiceSummary } from "../service.summary";
 import { parseInquiryType } from "../inquiry.parser";
 import { handleServiceInquiry } from "../flows/serviceInquiry.handler";
@@ -46,9 +46,6 @@ function inquiryKeyword(type: InquiryType) {
   return type === "DOCUMENTS" ? "المستندات" : "السعر";
 }
 
-function isBookingRequested(ctx: any) {
-  return !!ctx.authToken || ctx.afterIdentity === "BOOK_APPOINTMENT";
-}
 async function finalizeDeathService(
   senderId: string,
   SERVICE_API_BASE_URL: string,
@@ -56,7 +53,7 @@ async function finalizeDeathService(
   fallbackName: string
 ) {
   const before = getContext(senderId);
-  const bookingRequested = isBookingRequested(before);
+  const bookingRequested = hasExplicitBookingRequest(before);
 
   const service = await fetchServiceSummary(serviceId);
   const serviceName = service?.canonicalName ?? fallbackName;

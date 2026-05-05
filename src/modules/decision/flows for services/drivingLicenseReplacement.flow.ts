@@ -1,4 +1,4 @@
-import { getContext, updateContext, resetAfterDuplicateBooking } from "../conversation.state";
+import { getContext, updateContext, resetAfterDuplicateBooking, hasExplicitBookingRequest } from "../conversation.state";
 import { fetchServiceSummary } from "../service.summary";
 import { parseInquiryType } from "../inquiry.parser";
 import { handleServiceInquiry } from "../flows/serviceInquiry.handler";
@@ -9,17 +9,13 @@ function inquiryKeyword(type: "PRICE" | "DOCUMENTS" | "BOTH") {
 }
 const has = (t: string, arr: string[]) => arr.some((w) => t.includes(w));
 
-function isBookingRequested(ctx: any) {
-  return !!ctx.authToken || ctx.afterIdentity === "BOOK_APPOINTMENT";
-}
-
 export async function finalizeDrivingLicenseService(
   senderId: string,
   SERVICE_API_BASE_URL: string,
   type: "LOST" | "DAMAGED" | "NEW"
 ) {
   const before = getContext(senderId);
-  const bookingRequested = isBookingRequested(before);
+  const bookingRequested = hasExplicitBookingRequest(before);
 
   // const serviceId =
   //   type === "LOST"

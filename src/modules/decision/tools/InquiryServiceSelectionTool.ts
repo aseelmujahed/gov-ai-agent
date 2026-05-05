@@ -5,6 +5,64 @@ import { AzureEmbeddingProvider } from "../../semantic/azureEmbeddingProvider";
 import { semanticSearchServices } from "../../semantic/semanticSearch";
 import { FetchServiceInfoTool } from "./fetch.service.info.tool";
 
+function normalizeArabic(text: string): string {
+    return (text ?? "")
+        .trim()
+        .toLowerCase()
+        .replace(/[أإآ]/g, "ا")
+        .replace(/ة/g, "ه")
+        .replace(/ى/g, "ي")
+        .replace(/[٠-٩]/g, d => "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)])
+        .replace(/[؟?!.،,]/g, "")
+        .replace(/\s+/g, " ");
+}
+
+function detectDrivingLicenseService(text: string): { serviceId: string; canonicalName: string } | null {
+    const normalized = normalizeArabic(text);
+    const hasDrivingMention =
+        normalized.includes("رخص") ||
+        normalized.includes("سياق") ||
+        normalized.includes("قياد") ||
+        normalized.includes("license") ||
+        normalized.includes("driving");
+
+    const hasOtherService = ["هويه", "جواز", "شهاده", "وفاه", "مولود", "زواج", "جنسيه", "مواطنه"].some(keyword =>
+        normalized.includes(keyword)
+    );
+
+    if (!hasDrivingMention || hasOtherService) {
+        return null;
+    }
+
+    const isLost = ["فاقد", "ضايع", "مفقود", "انسرقت"].some(keyword => normalized.includes(keyword));
+    if (isLost) {
+        return {
+            serviceId: "DRIVING_LICENSE_LOST",
+            canonicalName: "إصدار رخصة سائق بدل فاقد",
+        };
+    }
+
+    const isDamaged = ["تالف", "تالفه", "مكسور", "ممزق", "تغيير", "تبديل"].some(keyword => normalized.includes(keyword));
+    if (isDamaged) {
+        return {
+            serviceId: "DRIVING_LICENSE_DAMAGED",
+            canonicalName: "إصدار رخصة سائق بدل تالف",
+        };
+    }
+
+    const isNew = ["اول مره", "اول مرة", "لاول مره", "لاول مرة", "رخصه جديده", "رخصة جديدة", "اصدار", "استخراج"].some(keyword =>
+        normalized.includes(keyword)
+    );
+    if (isNew) {
+        return {
+            serviceId: "ISSUE_NEW_DRIVING_LICENSE",
+            canonicalName: "إصدار رخصة سياقة جديدة",
+        };
+    }
+
+    return null;
+}
+
 function extractServiceQuery(text: string): string {
     const normalized = text.trim();
 
@@ -89,7 +147,7 @@ export class InquiryServiceSelectionTool extends InquiryTool {
         return (
             context.stage === "SERVICE" &&
             !context.serviceId &&
-            !!context.inquiryType &&
+            (!!context.inquiryType || context.intent === "INQUIRY") &&
             context.inquiryMode !== "WAITING_FOR_TYPE" &&
             !context.deathStep
         );
@@ -119,6 +177,36 @@ export class InquiryServiceSelectionTool extends InquiryTool {
 
         // Extract core service query from inquiry context
         const serviceQuery = extractServiceQuery(text);
+
+        const dedicatedDrivingService = detectDrivingLicenseService(serviceQuery);
+        if (dedicatedDrivingService) {
+            const inferredType = inferInquiryType(text);
+
+            updateContext(sessionId, {
+                serviceId: dedicatedDrivingService.serviceId,
+                serviceName: dedicatedDrivingService.canonicalName,
+                inquiryType: inferredType ?? undefined,
+                inquiryMode: inferredType ? "NONE" : "WAITING_FOR_TYPE",
+            });
+
+            if (inferredType) {
+                const fetchTool = new FetchServiceInfoTool();
+                return fetchTool.execute(getContext(sessionId), text, sessionId);
+            }
+
+            const message = `خدمة "${dedicatedDrivingService.canonicalName}".\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
+            updateContext(sessionId, { lastBotMessage: message });
+
+            const audio = await textToSpeech(message);
+            return {
+                success: true,
+                response: {
+                    message,
+                    stage: "SERVICE",
+                    audioBase64: audio.toString("base64"),
+                },
+            };
+        }
 
         const results = await semanticSearchServices({
             query: serviceQuery,

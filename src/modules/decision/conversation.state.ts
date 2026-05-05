@@ -169,6 +169,14 @@ export function updateContext(
   store.set(senderId, { ...current, ...ctx });
 }
 
+export function hasExplicitBookingRequest(ctx: ConversationContext): boolean {
+  return (
+    ctx.intent === "BOOK_APPOINTMENT" ||
+    ctx.afterIdentity === "BOOK_APPOINTMENT" ||
+    ctx.bookingPrompt === "WAITING_CONFIRM"
+  );
+}
+
 export function resetContext(senderId: string) {
   store.delete(senderId);
 }

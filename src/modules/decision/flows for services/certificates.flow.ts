@@ -1,4 +1,4 @@
-import { getContext, updateContext, resetAfterDuplicateBooking } from "../conversation.state";
+import { getContext, updateContext, resetAfterDuplicateBooking, hasExplicitBookingRequest } from "../conversation.state";
 import { fetchServiceSummary } from "../service.summary";
 import { parseInquiryType } from "../inquiry.parser";
 import { handleServiceInquiry } from "../flows/serviceInquiry.handler";
@@ -25,10 +25,6 @@ const hasNormalized = (rawText: string, keywords: string[]) => {
   return keywords.some((w) => t.includes(normalizeArabic(w)));
 };
 
-function isBookingRequested(ctx: any) {
-  return !!ctx.authToken || ctx.afterIdentity === "BOOK_APPOINTMENT";
-}
-
 async function finalizeCertificateService(
   senderId: string,
   SERVICE_API_BASE_URL: string,
@@ -36,7 +32,7 @@ async function finalizeCertificateService(
   fallbackName: string
 ) {
   const before = getContext(senderId);
-  const bookingRequested = isBookingRequested(before);
+  const bookingRequested = hasExplicitBookingRequest(before);
 
   const service = await fetchServiceSummary(serviceId);
   const serviceName = service?.canonicalName ?? fallbackName;

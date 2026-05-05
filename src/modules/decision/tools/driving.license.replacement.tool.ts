@@ -17,6 +17,7 @@ export class DrivingLicenseReplacementTool extends BookingTool {
     const normalizedText = this.normalize(text);
 
     const drivingKeywords = [
+      "الرخصه",
       "رخصة",
       "رخصة سائق",
       "رخصة قيادة",

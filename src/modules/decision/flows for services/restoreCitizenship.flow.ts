@@ -1,4 +1,4 @@
-import { getContext, updateContext, resetAfterDuplicateBooking } from "../conversation.state";
+import { getContext, updateContext, resetAfterDuplicateBooking, hasExplicitBookingRequest } from "../conversation.state";
 import { fetchServiceSummary } from "../service.summary";
 import { parseInquiryType } from "../inquiry.parser";
 import { handleServiceInquiry } from "../flows/serviceInquiry.handler";
@@ -20,11 +20,6 @@ function normalizeArabic(text: string): string {
     .replace(/[٠-٩]/g, (d) => "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)])
     .replace(/[؟?!.،,]/g, "")
     .replace(/\s+/g, " ");
-}
-
-function isBookingRequested(ctx: any) {
-  // booking is "requested" if the user is already authenticated OR came from the booking intent
-  return !!ctx.authToken || ctx.afterIdentity === "BOOK_APPOINTMENT";
 }
 
 function isRestoreIntent(normalized: string): boolean {
@@ -88,7 +83,7 @@ async function finalizeRestoreService(
   fallbackName: string
 ) {
   const before = getContext(senderId);
-  const bookingRequested = isBookingRequested(before);
+  const bookingRequested = hasExplicitBookingRequest(before);
 
   const service = await fetchServiceSummary(serviceId);
   const serviceName = service?.canonicalName ?? fallbackName;
