@@ -101,7 +101,7 @@ export async function handleModifyAppointmentFlow(
     // Check for "both" intent
     if (normalizedText.includes("الاثنين") || normalizedText.includes("الاتنين") ||
       normalizedText.includes("كلهم") || normalizedText.includes("التاريخ والوقت") || normalizedText.includes("الجهتين") ||
-      normalizedText.includes("الوقت والتاريخ")) {
+      normalizedText.includes("الوقت والتاريخ")||normalizedText.includes("جهتين")) {
       updateContext(senderId, {
         modifyFlow: {
           step: "WAITING_NEW_DATE",
