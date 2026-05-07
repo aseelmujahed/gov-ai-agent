@@ -11,6 +11,11 @@ export type DocumentsAudioInput = {
   text: string;
 };
 
+export type StaticAudioInput = {
+  key: string;
+  text: string;
+};
+
 export type DocumentsAudioSummary = {
   processed: number;
   generated: string[];
@@ -19,6 +24,12 @@ export type DocumentsAudioSummary = {
 };
 
 type GenerateDocumentsAudioOptions = {
+  outputDir: string;
+  fileNameSuffix?: string;
+  logger?: Pick<Console, "log" | "error">;
+};
+
+type GenerateStaticAudioOptions = {
   outputDir: string;
   fileNameSuffix?: string;
   logger?: Pick<Console, "log" | "error">;
@@ -189,6 +200,51 @@ const audio = await synthesizeMp3(finalText);      await fs.writeFile(outputPath
       const reason = error instanceof Error ? error.message : String(error);
       logger.error(`[ERROR] ${service.key} -> ${reason}`);
       summary.failed.push({ key: service.key, reason });
+    }
+  }
+
+  return summary;
+}
+
+export async function generateStaticAudioFiles(
+  entries: StaticAudioInput[],
+  options: GenerateStaticAudioOptions,
+): Promise<DocumentsAudioSummary> {
+  const logger = options.logger ?? console;
+  const fileNameSuffix = options.fileNameSuffix ?? "";
+
+  await fs.mkdir(options.outputDir, { recursive: true });
+
+  const summary: DocumentsAudioSummary = {
+    processed: 0,
+    generated: [],
+    skipped: [],
+    failed: [],
+  };
+
+  for (const entry of entries) {
+    summary.processed += 1;
+
+    const outputPath = buildOutputPath(options.outputDir, entry.key, fileNameSuffix);
+
+    logger.log(`[START] ${entry.key}`);
+
+    try {
+      if (await fileExists(outputPath)) {
+        logger.log(`[SKIPPED] ${entry.key} -> ${outputPath}`);
+        summary.skipped.push(outputPath);
+        continue;
+      }
+
+      const audio = await synthesizeMp3(entry.text.trim());
+      await fs.writeFile(outputPath, audio, { flag: "wx" });
+
+      logger.log(`[SUCCESS] ${entry.key} -> ${outputPath}`);
+      summary.generated.push(outputPath);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      logger.error(`[ERROR] ${entry.key} -> ${reason}`);
+      summary.failed.push({ key: entry.key, reason });
     }
   }
 

@@ -51,6 +51,7 @@ import { parseInquiryType } from "./inquiry.parser";
 import { semanticSearchServices } from "../semantic/semanticSearch";
 import { AzureEmbeddingProvider } from "../semantic/azureEmbeddingProvider";
 import { shouldForceTerminalIntentParse } from "./terminalIntent.guard";
+import { getIntentPreGeneratedAudio, INTENT_AUDIO_MESSAGES } from "./intentPreGeneratedAudio";
 import { getIdentityDocsPriceAudio, getIdentityDocumentsAudio, isIdentityService } from "./identityPreGeneratedAudio";
 import { getPassportDocumentsAudio, getPassportDocsPriceAudio, isPassportService } from "./passportPreGeneratedAudio";
 
@@ -1022,9 +1023,9 @@ router.post("/next", async (req, res) => {
       console.log("🙋 [GREET] Greeting intent detected", { sessionId });
       // Clear the greet intent so the next message parses fresh
       updateContext(senderId, { intent: undefined });
-      const message = "أهلا ، كيف يمكنني مساعدتك؟";
+      const message = INTENT_AUDIO_MESSAGES.GREET;
       updateContext(senderId, { lastBotMessage: message });
-      const audio = await textToSpeech(message);
+      const audio = getIntentPreGeneratedAudio("GREET");
       return res.json({
         ok: true,
         sessionId,
@@ -1063,11 +1064,11 @@ router.post("/next", async (req, res) => {
         pendingQuestion: undefined,
         intent: undefined,
         intentConfidence: undefined,
-        lastBotMessage: "العفو، وإذا احتجت أي مساعدة أنا موجود بأي وقت",
+        lastBotMessage: INTENT_AUDIO_MESSAGES.THANKS,
       });
 
-      const message = "العفو، وإذا احتجت أي مساعدة أنا موجود بأي وقت";
-      const audio = await textToSpeech(message);
+      const message = INTENT_AUDIO_MESSAGES.THANKS;
+      const audio = getIntentPreGeneratedAudio("THANKS");
 
       return res.json({
         ok: true,
