@@ -3,6 +3,7 @@ import { parseConfirmation } from "../confirm.parser";
 import { getContext, updateContext } from "../conversation.state";
 import { fetchServiceById } from "../service.api";
 import { formatCurrencyILS } from "../../../utils/currencyFormatter.util";
+import { getIdentityDocsPriceAudio, getIdentityDocumentsAudio, isIdentityService } from "../identityPreGeneratedAudio";
 import { getPassportDocumentsAudio, getPassportDocsPriceAudio, isPassportService } from "../passportPreGeneratedAudio";
 const SERVICE_API_BASE_URL = "http://localhost:4000";
 
@@ -122,6 +123,24 @@ const message = `تمام، سعر الخدمة هو ${price}، والمستند
         console.warn(`[PASSPORT AUDIO] ⚠️ DOCS_PRICE file missing for ${context.serviceId} — caller must handle TTS fallback`);
       }
 
+      if (isIdentityService(context.serviceId)) {
+        const preGenBuffer = getIdentityDocsPriceAudio(context.serviceId!);
+        if (preGenBuffer) {
+          console.log(`[IDENTITY AUDIO] ✅ Returning DOCS_PRICE pre-generated audio — skipping TTS: ${context.serviceId}`);
+          return {
+            handled: true,
+            response: {
+              ok: true,
+              stage: "SERVICE",
+              message,
+              audioBase64: preGenBuffer.toString("base64"),
+              preGeneratedAudio: true,
+            },
+          };
+        }
+        console.warn(`[IDENTITY AUDIO] ⚠️ DOCS_PRICE file missing for ${context.serviceId} — caller must handle TTS fallback`);
+      }
+
       return {
         handled: true,
         response: {
@@ -202,6 +221,24 @@ const message = `تمام، سعر الخدمة هو ${price}، والمستند
         }
         // File missing — log clearly and fall through to caller's TTS
         console.warn(`[PASSPORT AUDIO] ⚠️ Pre-generated file missing for ${context.serviceId} — caller must handle TTS fallback`);
+      }
+
+      if (isIdentityService(context.serviceId)) {
+        const preGenBuffer = getIdentityDocumentsAudio(context.serviceId!);
+        if (preGenBuffer) {
+          console.log(`[IDENTITY AUDIO] ✅ Returning pre-generated audio for documents — skipping TTS: ${context.serviceId}`);
+          return {
+            handled: true,
+            response: {
+              ok: true,
+              stage: "SERVICE",
+              message,
+              audioBase64: preGenBuffer.toString("base64"),
+              preGeneratedAudio: true,
+            },
+          };
+        }
+        console.warn(`[IDENTITY AUDIO] ⚠️ Pre-generated file missing for ${context.serviceId} — caller must handle TTS fallback`);
       }
 
       return {

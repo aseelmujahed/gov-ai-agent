@@ -8,6 +8,9 @@ export const IDENTITY_ISSUANCE_KEYWORDS = {
     "بدل فاقد",
     "فاقد",
     "ضائعة",
+    "ضائعة",
+    "لفقدان",
+    "فقدان"
   ],
   DAMAGED: [
     "تالف",

@@ -51,6 +51,7 @@ import { parseInquiryType } from "./inquiry.parser";
 import { semanticSearchServices } from "../semantic/semanticSearch";
 import { AzureEmbeddingProvider } from "../semantic/azureEmbeddingProvider";
 import { shouldForceTerminalIntentParse } from "./terminalIntent.guard";
+import { getIdentityDocsPriceAudio, getIdentityDocumentsAudio, isIdentityService } from "./identityPreGeneratedAudio";
 import { getPassportDocumentsAudio, getPassportDocsPriceAudio, isPassportService } from "./passportPreGeneratedAudio";
 
 //decision.router.ts
@@ -93,7 +94,9 @@ inquiryAgent.registerTool(new ConfirmBookingAfterInquiryTool());
 /**
  * Resolves the audio buffer for an inquiry response.
  * - DOCUMENTS + passport service  → pre-generated _DOCUMENTS.mp3 (NEVER calls TTS)
+ * - DOCUMENTS + identity service  → pre-generated _DOCUMENTS.mp3 (NEVER calls TTS)
  * - BOTH (docs+price) + passport  → pre-generated _DOCS_PRICE.mp3 (NEVER calls TTS)
+ * - BOTH (docs+price) + identity  → pre-generated _DOCS_PRICE.mp3 (NEVER calls TTS)
  * - PRICE only / non-passport     → Google TTS
  * Falls back to TTS if the pre-generated file is missing.
  */
@@ -119,7 +122,34 @@ async function resolveInquiryAudio(
       console.warn(`[PASSPORT AUDIO] ⚠️ DOCS_PRICE file missing for ${serviceId} — falling back to TTS`);
     }
   }
+
+  if (isIdentityService(serviceId) && inquiryType === "DOCUMENTS") {
+    const preGen = getIdentityDocumentsAudio(serviceId!);
+    if (preGen) {
+      console.log(`[IDENTITY AUDIO] ✅ DOCUMENTS audio resolved — TTS skipped: ${serviceId}`);
+      return preGen;
+    }
+    console.warn(`[IDENTITY AUDIO] ⚠️ DOCUMENTS file missing for ${serviceId} — falling back to TTS`);
+  } else if (isIdentityService(serviceId) && inquiryType === "BOTH") {
+    const preGen = getIdentityDocsPriceAudio(serviceId!);
+    if (preGen) {
+      console.log(`[IDENTITY AUDIO] ✅ DOCS_PRICE audio resolved — TTS skipped: ${serviceId}`);
+      return preGen;
+    }
+    console.warn(`[IDENTITY AUDIO] ⚠️ DOCS_PRICE file missing for ${serviceId} — falling back to TTS`);
+  }
+
   return textToSpeech(message);
+}
+
+async function finalizeResponseAudioBase64(response: { message: string; audioBase64?: string }): Promise<string> {
+  if (response.audioBase64) {
+    console.log("[AUDIO FINALIZER] Existing audioBase64 detected — skipping TTS");
+    return response.audioBase64;
+  }
+
+  console.log("[AUDIO FINALIZER] No audio attached — generating TTS");
+  return (await textToSpeech(response.message)).toString("base64");
 }
 
 function selectAgent(context: ConversationContext, text?: string) {
@@ -575,8 +605,8 @@ router.post("/next", async (req, res) => {
 
       const identity = await handleIdentityFlow(senderId, text, context, SERVICE_API_BASE_URL);
       if (identity.handled) {
-        const audio = await textToSpeech(identity.response.message);
-        return res.json({ ...identity.response, sessionId, audioBase64: audio.toString("base64") });
+        const audioBase64 = await finalizeResponseAudioBase64(identity.response);
+        return res.json({ ...identity.response, sessionId, audioBase64 });
       }
 
       console.log("🔐 [IDENTITY PRIORITY] Identity flow not handled, continuing to agents", {
@@ -596,11 +626,11 @@ router.post("/next", async (req, res) => {
       );
 
       if (birthFlow.handled && birthFlow.response) {
-        const audio = await textToSpeech(birthFlow.response.message);
+        const audioBase64 = await finalizeResponseAudioBase64(birthFlow.response);
         return res.json({
           ...birthFlow.response,
           sessionId,
-          audioBase64: audio.toString("base64"),
+          audioBase64,
         });
       }
     }
@@ -1281,11 +1311,11 @@ router.post("/next", async (req, res) => {
       }
 
       if (identityIssuance.handled && identityIssuance.response) {
-        const audio = await textToSpeech(identityIssuance.response.message);
+        const audioBase64 = await finalizeResponseAudioBase64(identityIssuance.response);
         return res.json({
           ...identityIssuance.response,
           sessionId,
-          audioBase64: audio.toString("base64"),
+          audioBase64,
         });
       }
 
@@ -1300,11 +1330,11 @@ router.post("/next", async (req, res) => {
       context = getContext(senderId);
 
       if (maritalStatus && maritalStatus.handled && maritalStatus.response) {
-        const audio = await textToSpeech(maritalStatus.response.message);
+        const audioBase64 = await finalizeResponseAudioBase64(maritalStatus.response);
         return res.json({
           ...maritalStatus.response,
           sessionId,
-          audioBase64: audio.toString("base64"),
+          audioBase64,
         });
       }
 
@@ -1341,11 +1371,11 @@ router.post("/next", async (req, res) => {
       }
 
       if (passportIssuance.handled && passportIssuance.response) {
-        const audio = await textToSpeech(passportIssuance.response.message);
+        const audioBase64 = await finalizeResponseAudioBase64(passportIssuance.response);
         return res.json({
           ...passportIssuance.response,
           sessionId,
-          audioBase64: audio.toString("base64"),
+          audioBase64,
         });
       }
     }
@@ -1381,11 +1411,9 @@ router.post("/next", async (req, res) => {
       }
     }
 
-    // 🔴 MODIFY without auth → IDENTITY
     if (
       context.intent === "MODIFY_APPOINTMENT" &&
-      !context.authToken &&
-      !context.inquiryType   // 🔒 أثناء inquiry تجاهل intent
+      !context.authToken
     ) {
       updateContext(senderId, {
         stage: "IDENTITY",
@@ -1423,20 +1451,18 @@ router.post("/next", async (req, res) => {
       );
 
       if (cancelFlow.handled) {
-        const audio = await textToSpeech(cancelFlow.response.message);
+        const audioBase64 = await finalizeResponseAudioBase64(cancelFlow.response);
         return res.json({
           ...cancelFlow.response,
           sessionId,
-          audioBase64: audio.toString("base64")
+          audioBase64,
         });
       }
     }
 
-    // 🎯 MODIFY with auth → Initialize modify flow
     // BUT: Don't initialize if user is in cancel flow (e.g., confirming cancellation)
     if (
       context.intent === "MODIFY_APPOINTMENT" &&
-      context.authToken &&
       !context.modifyFlow &&
       !context.cancelFlow // ✅ Don't override cancel flow
     ) {
@@ -1471,11 +1497,11 @@ router.post("/next", async (req, res) => {
       );
 
       if (modifyFlow.handled) {
-        const audio = await textToSpeech(modifyFlow.response.message);
+        const audioBase64 = await finalizeResponseAudioBase64(modifyFlow.response);
         return res.json({
           ...modifyFlow.response,
           sessionId,
-          audioBase64: audio.toString("base64")
+          audioBase64,
         });
       }
     }
@@ -1532,11 +1558,11 @@ router.post("/next", async (req, res) => {
     );
 
     if (deathFlow.handled && deathFlow.response) {
-      const audio = await textToSpeech(deathFlow.response.message);
+      const audioBase64 = await finalizeResponseAudioBase64(deathFlow.response);
       return res.json({
         ...deathFlow.response,
         sessionId,
-        audioBase64: audio.toString("base64"),
+        audioBase64,
       });
     }
 
@@ -1573,9 +1599,7 @@ router.post("/next", async (req, res) => {
             );
 
             if (result?.handled && result.response) {
-              // 🎯 Use pre-generated audio if already attached (e.g. passport documents); otherwise call TTS
-              const audioBase64 = result.response.audioBase64
-                ?? (await textToSpeech(result.response.message)).toString("base64");
+              const audioBase64 = await finalizeResponseAudioBase64(result.response);
               return res.json({
                 ...result.response,
                 sessionId,
@@ -1619,11 +1643,11 @@ router.post("/next", async (req, res) => {
             );
 
             if (result?.handled) {
-              const audio = await textToSpeech(result.response.message);
+              const audioBase64 = await finalizeResponseAudioBase64(result.response);
               return res.json({
                 ...result.response,
                 sessionId,
-                audioBase64: audio.toString("base64"),
+                audioBase64,
               });
             }
             break;
@@ -1638,9 +1662,7 @@ router.post("/next", async (req, res) => {
             );
 
             if (result?.handled && result.response) {
-              // 🎯 Use pre-generated audio if already attached (e.g. passport documents); otherwise call TTS
-              const audioBase64 = result.response.audioBase64
-                ?? (await textToSpeech(result.response.message)).toString("base64");
+              const audioBase64 = await finalizeResponseAudioBase64(result.response);
               return res.json({
                 ...result.response,
                 sessionId,
@@ -1684,11 +1706,11 @@ router.post("/next", async (req, res) => {
         );
 
         if (result?.handled && result.response) {
-          const audio = await textToSpeech(result.response.message);
+          const audioBase64 = await finalizeResponseAudioBase64(result.response);
           return res.json({
             ...result.response,
             sessionId,
-            audioBase64: audio.toString("base64"),
+            audioBase64,
           });
         }
 
@@ -1727,9 +1749,7 @@ router.post("/next", async (req, res) => {
         );
 
         if (result?.handled && result.response) {
-          // 🎯 Use pre-generated audio if already attached (e.g. passport documents); otherwise call TTS
-          const audioBase64 = result.response.audioBase64
-            ?? (await textToSpeech(result.response.message)).toString("base64");
+          const audioBase64 = await finalizeResponseAudioBase64(result.response);
           return res.json({
             ...result.response,
             sessionId,
@@ -1771,11 +1791,11 @@ router.post("/next", async (req, res) => {
         );
 
         if (result?.handled && result.response) {
-          const audio = await textToSpeech(result.response.message);
+          const audioBase64 = await finalizeResponseAudioBase64(result.response);
           return res.json({
             ...result.response,
             sessionId,
-            audioBase64: audio.toString("base64"),
+            audioBase64,
           });
         }
       }
@@ -1860,7 +1880,11 @@ router.post("/next", async (req, res) => {
         // Use pre-generated audio if already attached by the tool (e.g. FetchServiceInfoTool);
         // otherwise resolve via passport pre-gen check → TTS fallback.
         const audioBase64 = (agentResponse as any).audioBase64
-          ?? (await resolveInquiryAudio(_preAgentSvcId, _preAgentInquiryType, agentResponse.message)).toString("base64");
+          ? await finalizeResponseAudioBase64({
+              message: agentResponse.message,
+              audioBase64: (agentResponse as any).audioBase64,
+            })
+          : (await resolveInquiryAudio(_preAgentSvcId, _preAgentInquiryType, agentResponse.message)).toString("base64");
 
         console.log("🤖 [AGENT DELEGATION] END - context check", {
           sessionId,

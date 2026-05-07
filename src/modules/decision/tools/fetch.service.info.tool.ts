@@ -3,6 +3,7 @@ import { fetchServiceById } from "../service.api";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { InquiryTool, type InquiryToolResult } from "../agent/inquiry.agent";
 import { formatCurrencyForVoice } from "../../../utils/currencyVoice.util";
+import { getIdentityDocsPriceAudio, getIdentityDocumentsAudio, isIdentityService } from "../identityPreGeneratedAudio";
 import { getPassportDocumentsAudio, getPassportDocsPriceAudio, isPassportService } from "../passportPreGeneratedAudio";
 
 export class FetchServiceInfoTool extends InquiryTool {
@@ -69,6 +70,18 @@ priceText = formatCurrencyForVoice(amountILS, "ILS", "ar");
           };
         }
         console.warn(`[PASSPORT AUDIO] ⚠️ FetchServiceInfoTool: DOCS_PRICE file missing for ${context.serviceId} — falling back to TTS`);
+      }
+
+      if (!context.inquiryInterrupt && isIdentityService(context.serviceId)) {
+        const preGen = getIdentityDocsPriceAudio(context.serviceId!);
+        if (preGen) {
+          console.log(`[IDENTITY AUDIO] ✅ FetchServiceInfoTool: DOCS_PRICE pre-gen used — TTS skipped: ${context.serviceId}`);
+          return {
+            success: true,
+            response: { message, stage: "SERVICE", audioBase64: preGen.toString("base64") }
+          };
+        }
+        console.warn(`[IDENTITY AUDIO] ⚠️ FetchServiceInfoTool: DOCS_PRICE file missing for ${context.serviceId} — falling back to TTS`);
       }
 
       const audio = await textToSpeech(message);
@@ -148,6 +161,18 @@ priceText = formatCurrencyForVoice(amountILS, "ILS", "ar");
           };
         }
         console.warn(`[PASSPORT AUDIO] ⚠️ FetchServiceInfoTool: DOCUMENTS file missing for ${context.serviceId} — falling back to TTS`);
+      }
+
+      if (!context.inquiryInterrupt && isIdentityService(context.serviceId)) {
+        const preGen = getIdentityDocumentsAudio(context.serviceId!);
+        if (preGen) {
+          console.log(`[IDENTITY AUDIO] ✅ FetchServiceInfoTool: DOCUMENTS pre-gen used — TTS skipped: ${context.serviceId}`);
+          return {
+            success: true,
+            response: { message, stage: "SERVICE", audioBase64: preGen.toString("base64") }
+          };
+        }
+        console.warn(`[IDENTITY AUDIO] ⚠️ FetchServiceInfoTool: DOCUMENTS file missing for ${context.serviceId} — falling back to TTS`);
       }
 
       const audio = await textToSpeech(message);
