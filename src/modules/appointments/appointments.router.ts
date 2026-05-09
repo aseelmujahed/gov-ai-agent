@@ -25,10 +25,6 @@ const RescheduleSchema = z.object({
   date: z.string().datetime()
 });
 
-const MAX_UPCOMING_APPOINTMENTS = 3;
-const MAX_RESCHEDULES_PER_APPOINTMENT = 2;
-const REBOOK_COOLDOWN_MINUTES = 60;
-
 // =========================
 // helper: DB now + lazy mark PAST
 // =========================
@@ -73,10 +69,6 @@ async function markExpiredUpcomingAsPast(userId: string, now: Date) {
   }
 }
 
-function sameSlot(a: Date, b: Date) {
-  return a.getTime() === b.getTime();
-}
-
 // =========================
 // CREATE
 // POST /appointments
@@ -102,28 +94,11 @@ appointmentsRouter.post(
         return next(new HttpError(400, 'لا يمكنك حجز موعد بتاريخ أو بوقت في الماضي'));
       }
 
-      await markExpiredUpcomingAsPast(userId, now);
-
-      const upcomingAppointments = await prisma.appointment.findMany({
-        where: {
-          userId,
-          status: 'UPCOMING',
-          appointmentDate: { gte: now }
-        },
-        select: { id: true, serviceId: true, appointmentDate: true }
+      // ✅ API pre-check: ممنوع إذا في UPCOMING لنفس الخدمة
+      const existing = await prisma.appointment.findFirst({
+        where: { userId, serviceId, status: 'UPCOMING' },
+        select: { id: true }
       });
-
-      if (upcomingAppointments.length >= MAX_UPCOMING_APPOINTMENTS) {
-        return next(
-          new HttpError(
-            409,
-            `لا يمكنك حجز أكثر من ${MAX_UPCOMING_APPOINTMENTS} مواعيد قادمة في نفس الوقت.`
-          )
-        );
-      }
-
-      // ✅ ممنوع أكثر من موعد فعال لنفس الخدمة.
-      const existing = upcomingAppointments.find((a) => a.serviceId === serviceId);
 
       // if (existing) {
       //   return next(
@@ -141,34 +116,6 @@ appointmentsRouter.post(
     )
   );
 }
-
-      // ✅ ممنوع حجز موعد متداخل/نفس slot الزمني.
-      const hasOverlappingSlot = upcomingAppointments.some((a) => sameSlot(a.appointmentDate, dt));
-      if (hasOverlappingSlot) {
-        return next(
-          new HttpError(409, 'لديك موعد آخر في نفس الوقت. اختر وقتًا مختلفًا.')
-        );
-      }
-
-      // ✅ بعد الإلغاء لنفس الخدمة: منع إعادة الحجز لمدة 60 دقيقة.
-      const latestCancelledSameService = await prisma.appointment.findFirst({
-        where: { userId, serviceId, status: 'CANCELLED' },
-        orderBy: { updatedAt: 'desc' },
-        select: { updatedAt: true }
-      });
-      if (latestCancelledSameService) {
-        const cooldownMs = REBOOK_COOLDOWN_MINUTES * 60 * 1000;
-        const elapsedMs = now.getTime() - latestCancelledSameService.updatedAt.getTime();
-        if (elapsedMs < cooldownMs) {
-          const remainingMinutes = Math.ceil((cooldownMs - elapsedMs) / 60000);
-          return next(
-            new HttpError(
-              429,
-              `تم إلغاء موعد هذه الخدمة مؤخرًا. يمكنك إعادة الحجز بعد ${remainingMinutes} دقيقة.`
-            )
-          );
-        }
-      }
 
 try {
         const appointment = await prisma.appointment.create({
@@ -342,37 +289,12 @@ appointmentsRouter.patch(
         return next(new HttpError(400, 'لا يمكنك إعادة جدولة موعد لوقت/تاريخ في الماضي.'));
       }
 
-      await markExpiredUpcomingAsPast(userId, now);
-
-      if (existing.rescheduleCount >= MAX_RESCHEDULES_PER_APPOINTMENT) {
-        return next(
-          new HttpError(
-            409,
-            `لا يمكنك إعادة جدولة هذا الموعد أكثر من ${MAX_RESCHEDULES_PER_APPOINTMENT} مرات.`
-          )
-        );
-      }
-
-      const hasOverlappingSlot = await prisma.appointment.findFirst({
-        where: {
-          userId,
-          status: 'UPCOMING',
-          id: { not: id },
-          appointmentDate: dt
-        },
-        select: { id: true }
-      });
-      if (hasOverlappingSlot) {
-        return next(new HttpError(409, 'لديك موعد آخر في نفس الوقت. اختر وقتًا مختلفًا.'));
-      }
-
       const appointment = await prisma.appointment.update({
         where: { id },
         data: {
           appointmentDate: dt,
           appointmentTime: dt,
-          status: 'UPCOMING',
-          rescheduleCount: { increment: 1 }
+          status: 'UPCOMING'
         }
       });
 
