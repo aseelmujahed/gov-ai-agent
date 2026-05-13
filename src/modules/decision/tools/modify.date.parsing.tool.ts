@@ -59,7 +59,7 @@ export class ModifyDateParsingTool extends ModifyTool {
       stage: "TIME",
     });
 
-    const message = "تمام. احكيلي الساعة الجديدة.";
+    const message = "تمام.متى الساعة الجديدة؟.";
     updateContext(sessionId, { lastBotMessage: message });
     const audio = await textToSpeech(message);
     return {

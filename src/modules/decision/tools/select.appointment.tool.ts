@@ -77,7 +77,7 @@ export class SelectAppointmentTool extends ModifyTool {
       serviceName: appointment.service.canonicalName,
     });
 
-    const message = "تمام. احكيلي التاريخ الجديد.";
+    const message = "تمام. خبرني التاريخ الجديد.";
     updateContext(sessionId, { lastBotMessage: message });
     const audio = await textToSpeech(message);
     return {

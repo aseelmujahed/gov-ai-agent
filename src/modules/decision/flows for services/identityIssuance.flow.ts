@@ -86,7 +86,7 @@ async function finalizeIdentityService(params: {
 
   // 3) Default Responses
   const message = booking
-    ? ` لحجز خدمة ${serviceName} احكيلي التاريخ (مثال : عشرة واحد) `
+    ? ` لحجز خدمة ${serviceName} خبرني التاريخ (مثال : عشرين خمسة ) `
     : `تمام. خدمة ${serviceName}.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
 
   return await respond(senderId, booking ? "DATE" : "SERVICE", message);
@@ -163,7 +163,7 @@ export async function handleIdentityIssuanceFlow(
     return await respond(
       senderId,
       "SERVICE",
-      "تمام. تغيير الهوية ممكن يكون لسببين: تالفة أو تعديل بيانات. شو السبب؟"
+      "تمام. تغيير الهوية ممكن يكون لسببين: تالفة أو تعديل بيانات. ما السبب؟"
     );
   }
 
@@ -199,7 +199,7 @@ export async function handleIdentityIssuanceFlow(
     return await respond(
       senderId,
       "SERVICE",
-      "تمام. تجديد الهوية ممكن يكون لعدة أسباب. شو السبب؟ الهوية ضاعت، الهوية تالفة، ولا بدك تعديل بيانات؟"
+      "شو السبب؟ الهوية مفقودة، تالفة، أو بدك تعدّل بيانات؟"
     );
   }
 
@@ -227,7 +227,7 @@ export async function handleIdentityIssuanceFlow(
 
     if (isYes) {
       updateContext(senderId, { identityIssuanceStep: "REASON" });
-      return await respond(senderId, "SERVICE", "تمام، شو السبب؟ هل الهوية ضاعت، تالفة، أو بدك تعديل بيانات؟");
+      return await respond(senderId, "SERVICE", "تمام، ما السبب؟ هل الهوية مفقودة، تالفة، أو بدك تعديل بيانات؟");
     }
   }
 
@@ -235,7 +235,7 @@ export async function handleIdentityIssuanceFlow(
   if (context.identityIssuanceStep === "REASON") {
     const reason = detectIdentityIssuanceReason(text);
     if (!reason) {
-      return await respond(senderId, "SERVICE", "بس للتأكيد، شو السبب؟ هل الهوية ضاعت، تالفة، أو بدك تعديل بيانات؟");
+      return await respond(senderId, "SERVICE", "بس للتأكيد، ما السبب؟ هل الهوية مفقودة، تالفة، أو بدك تعديل بيانات؟");
     }
 
     let sid: string;

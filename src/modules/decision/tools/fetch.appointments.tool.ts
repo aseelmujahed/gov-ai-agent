@@ -86,7 +86,7 @@ export class FetchAppointmentsTool extends ModifyTool {
           serviceName: appointment.service.canonicalName,
         });
 
-        const message = `تمام. موعدك لخدمة "${appointment.service.canonicalName}" بتاريخ ${formatDateForSpeech(appointment.appointmentDate, { includeYear: true })}.\nاحكيلي التاريخ الجديد.`;
+        const message = `تمام. موعدك لخدمة "${appointment.service.canonicalName}" بتاريخ ${formatDateForSpeech(appointment.appointmentDate, { includeYear: true })}.\nخبرني التاريخ الجديد.`;
 
         updateContext(sessionId, { lastBotMessage: message });
         const audio = await textToSpeech(message);

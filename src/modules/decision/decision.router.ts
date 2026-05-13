@@ -153,6 +153,19 @@ async function finalizeResponseAudioBase64(response: { message: string; audioBas
   return (await textToSpeech(response.message)).toString("base64");
 }
 
+function buildBackToServiceReply(sessionId: string) {
+  const message = INTENT_AUDIO_MESSAGES.BACK_TO_SERVICE;
+  const audio = getIntentPreGeneratedAudio("BACK_TO_SERVICE");
+
+  return {
+    ok: true,
+    sessionId,
+    stage: "SERVICE" as const,
+    message,
+    audioBase64: audio.toString("base64"),
+  };
+}
+
 function selectAgent(context: ConversationContext, text?: string) {
   // 🔴 LEVEL 0: PENDING QUESTION HAS ABSOLUTE PRIORITY
   // If a flow has asked a question and is waiting for an answer, route back to that flow
@@ -358,7 +371,7 @@ router.post("/auth/sync", async (req, res) => {
     // A semantic match was found before IDENTITY stage; skip re-asking.
     if (context.serviceId && context.serviceName) {
       updateContext(sessionId, { stage: "DATE", afterIdentity: undefined });
-      const message = `لحجز خدمة ${context.serviceName} احكيلي التاريخ (مثال : عشرة واحد) `;
+      const message = `لحجز خدمة ${context.serviceName} خبرني التاريخ (مثال : عشرين خمسة ) `;
       updateContext(sessionId, { lastBotMessage: message });
       const audio = await textToSpeech(message);
       return res.json({ ok: true, sessionId, stage: "DATE", message, audioBase64: audio.toString("base64") });
@@ -644,7 +657,9 @@ router.post("/next", async (req, res) => {
         text.includes("شو لازم") ||
         text.includes("شو بدي أجيب") ||
         text.includes("كم") ||
-        text.includes("السعر")
+        text.includes("السعر") ||
+        text.includes("الأوراق") ||
+        text.includes("الاوراق") 
       )
     ) {
       console.log("🟡 [INQUIRY INTERRUPT]", {
@@ -698,15 +713,8 @@ router.post("/next", async (req, res) => {
     ) {
       console.log("🔒 NEGATIVE CANCEL/STOP action detected", { sessionId, text });
       updateContext(senderId, { cancelFlow: undefined, intent: undefined, inquiryType: undefined });
-      const message = "تمام. اذا بدك أي استفسار احكيلي"; updateContext(senderId, { lastBotMessage: message, stage: "SERVICE" });
-      const audio = await textToSpeech(message);
-      return res.json({
-        ok: true,
-        sessionId,
-        stage: "SERVICE",
-        message,
-        audioBase64: audio.toString("base64")
-      });
+      updateContext(senderId, { lastBotMessage: INTENT_AUDIO_MESSAGES.BACK_TO_SERVICE, stage: "SERVICE" });
+      return res.json(buildBackToServiceReply(sessionId));
     }
 
     // 🛑 GLOBAL CANCEL — ALWAYS PRIORITY
@@ -746,16 +754,8 @@ router.post("/next", async (req, res) => {
           serviceLocked: undefined
         });
 
-        const message = "تمام. اذا بدك أي استفسار احكيلي";
-        updateContext(senderId, { lastBotMessage: message });
-        const audio = await textToSpeech(message);
-        return res.json({
-          ok: true,
-          sessionId,
-          stage: "SERVICE",
-          message,
-          audioBase64: audio.toString("base64")
-        });
+        updateContext(senderId, { lastBotMessage: INTENT_AUDIO_MESSAGES.BACK_TO_SERVICE, stage: "SERVICE" });
+        return res.json(buildBackToServiceReply(sessionId));
       }
 
       // 🧠 Otherwise, cancel an existing scheduled appointment
@@ -787,16 +787,8 @@ router.post("/next", async (req, res) => {
           bookingPrompt: undefined,
           afterIdentity: undefined
         });
-        const message = "تمام. اذا بدك أي استفسار احكيلي";
-        updateContext(senderId, { lastBotMessage: message });
-        const audio = await textToSpeech(message);
-        return res.json({
-          ok: true,
-          sessionId,
-          stage: "SERVICE",
-          message,
-          audioBase64: audio.toString("base64")
-        });
+        updateContext(senderId, { lastBotMessage: INTENT_AUDIO_MESSAGES.BACK_TO_SERVICE, stage: "SERVICE" });
+        return res.json(buildBackToServiceReply(sessionId));
       }
 
       const selectedAgent = selectAgent(context, text);
@@ -1116,16 +1108,8 @@ router.post("/next", async (req, res) => {
           date: undefined,
           time: undefined,
         });
-        const message = "تمام. اذا بدك أي استفسار احكيلي";
-        updateContext(senderId, { lastBotMessage: message });
-        const audio = await textToSpeech(message);
-        return res.json({
-          ok: true,
-          sessionId,
-          stage: "SERVICE",
-          message,
-          audioBase64: audio.toString("base64")
-        });
+        updateContext(senderId, { lastBotMessage: INTENT_AUDIO_MESSAGES.BACK_TO_SERVICE, stage: "SERVICE" });
+        return res.json(buildBackToServiceReply(sessionId));
       }
     }
 
@@ -1148,10 +1132,8 @@ router.post("/next", async (req, res) => {
     ) {
       console.log("🔒 NEGATIVE BOOKING detected — clearing BOOK_APPOINTMENT intent", { sessionId, text });
       updateContext(senderId, { intent: undefined, afterIdentity: undefined, bookingPrompt: undefined });
-      const message = "تمام. اذا بدك أي استفسار احكيلي";
-      updateContext(senderId, { lastBotMessage: message, stage: "SERVICE" });
-      const audio = await textToSpeech(message);
-      return res.json({ ok: true, sessionId, stage: "SERVICE", message, audioBase64: audio.toString("base64") });
+      updateContext(senderId, { lastBotMessage: INTENT_AUDIO_MESSAGES.BACK_TO_SERVICE, stage: "SERVICE" });
+      return res.json(buildBackToServiceReply(sessionId));
     }
 
     // 🚫 NEGATIVE INQUIRY — stop inquiry flow or inquiry waiting

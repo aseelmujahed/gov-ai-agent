@@ -394,7 +394,7 @@ export async function handleBookingFlow(
         response: {
           ok: true,
           stage: "DATE",
-          message: ` لحجز خدمة ${best.canonicalName} احكيلي التاريخ (مثال : عشرة واحد) `,
+          message: ` لحجز خدمة ${best.canonicalName} خبرني التاريخ (مثال : عشرين خمسة ) `,
         },
       };
     }
@@ -486,7 +486,7 @@ export async function handleBookingFlow(
         response: {
           ok: true,
           stage: "DATE",
-          message: ` لحجز خدمة ${context.serviceName} احكيلي التاريخ (مثال : عشرة واحد) `,
+          message: ` لحجز خدمة ${context.serviceName} خبرني التاريخ (مثال : عشرين خمسة ) `,
         },
       };
     }

@@ -46,10 +46,13 @@ const BOTH_KEYWORDS = [
   "التنين",
   "الإتنين",
   "الأثنين",
+  "االتنين",
   "both",
   "all",
   "two",
   "everything",
+  "السعر والمستندات", 
+  "تنين"
 ];
 
 function normalize(text: string): string {

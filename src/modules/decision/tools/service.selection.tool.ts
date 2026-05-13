@@ -230,7 +230,7 @@ export class ServiceSelectionTool extends BookingTool {
           };
         }
       }
-      const message = ` لحجز خدمة ${top.canonicalName} احكيلي التاريخ (مثال : عشرة واحد) `;
+      const message = ` لحجز خدمة ${top.canonicalName} خبرني التاريخ (مثال : عشرين خمسة ) `;
 
       updateContext(sessionId, {
         serviceId: top.serviceId,
@@ -318,7 +318,7 @@ export class ServiceSelectionTool extends BookingTool {
           }
         }
 
-        const message = ` لحجز خدمة ${alt.canonicalName} احكيلي التاريخ (مثال : عشرة واحد) `;
+        const message = ` لحجز خدمة ${alt.canonicalName} خبرني التاريخ (مثال : عشرين خمسة ) `;
 
         updateContext(sessionId, {
           serviceId: alt.serviceId,

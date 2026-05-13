@@ -4,6 +4,7 @@ import path from "path";
 export const INTENT_AUDIO_MESSAGES = {
   GREET: "أهلا ، كيف يمكنني مساعدتك؟",
   THANKS: "العفو، وإذا احتجت أي مساعدة أنا موجود بأي وقت",
+  BACK_TO_SERVICE: "تمام، إذا احتجت أي مساعدة تانية، خبرني.",
 } as const;
 
 export type SupportedIntentAudio = keyof typeof INTENT_AUDIO_MESSAGES;

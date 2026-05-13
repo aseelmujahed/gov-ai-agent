@@ -67,8 +67,7 @@ export async function handleCancelAppointmentFlow(
             stage: "CONFIRM",
         });
 
-        const message = `هل أنت متأكد إنك بدك تلغي موعد خدمة ${appointment.service.canonicalName} بتاريخ ${formatDateForSpeech(appointment.appointmentDate, { includeYear: true })}؟ احكي نعم أو لا.`;
-
+        const message = `هل أنت متأكد من إلغاء موعد خدمة ${appointment.service.canonicalName} بتاريخ ${formatDateForSpeech(appointment.appointmentDate, { includeYear: true })}؟ احكي نعم أو لا.`;
         updateContext(senderId, { lastBotMessage: message });
 
         return { handled: true, response: { ok: true, stage: "CONFIRM", message } };
@@ -189,8 +188,7 @@ export async function startCancelAppointment(
             stage: "CONFIRM",
         });
 
-        const message = `هل أنت متأكد إنك بدك تلغي موعد خدمة ${appointment.service.canonicalName} بتاريخ ${formatDateForSpeech(appointment.appointmentDate, { includeYear: true })}؟ احكي نعم أو لا.`;
-
+        const message = `هل أنت متأكد من إلغاء موعد خدمة ${appointment.service.canonicalName} بتاريخ ${formatDateForSpeech(appointment.appointmentDate, { includeYear: true })}؟ احكي نعم أو لا.`;
         updateContext(senderId, { lastBotMessage: message });
 
         return { ok: true, stage: "CONFIRM", message };

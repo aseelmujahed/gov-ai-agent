@@ -1,5 +1,8 @@
-import { getGoogleAccessToken, invalidateGoogleAccessToken } from "./googleAuth";
 import { spawn } from "child_process";
+
+import { getGoogleAccessToken, invalidateGoogleAccessToken } from "./googleAuth";
+import { getPreGeneratedStaticTtsAudio } from "./preGeneratedStaticTts.js";
+import { normalizeTtsText } from "./staticTtsCatalog.js";
 
 const GOOGLE_TTS_URL =
   "https://texttospeech.googleapis.com/v1beta1/text:synthesize";
@@ -87,17 +90,24 @@ function preprocessTextForTTS(text: string): string {
 }
 
 export async function textToSpeech(text: string): Promise<Buffer> {
-  console.log("TTS CALLED");
+  const cacheKey = normalizeTtsText(text);
 
-  if (TTS_CACHE.has(text)) {
-    console.log("[TTS] Cache hit — skipping API call");
-    return TTS_CACHE.get(text)!;
+  const preGeneratedAudio = await getPreGeneratedStaticTtsAudio(cacheKey);
+  if (preGeneratedAudio) {
+    return preGeneratedAudio;
   }
+
+  if (TTS_CACHE.has(cacheKey)) {
+    console.log(`[TTS CACHE HIT] ${cacheKey}`);
+    return TTS_CACHE.get(cacheKey)!;
+  }
+
+  console.log(`[TTS CACHE MISS] ${cacheKey}`);
 
   const accessToken = await getGoogleAccessToken();
 
   // Preprocess text for dates
-  const processedText = preprocessTextForTTS(text);
+  const processedText = preprocessTextForTTS(cacheKey);
 
   const requestBody = {
     audioConfig: {
@@ -157,7 +167,7 @@ export async function textToSpeech(text: string): Promise<Buffer> {
     TTS_CACHE.delete(TTS_CACHE.keys().next().value as string);
   }
 
-  TTS_CACHE.set(text, audio);
+  TTS_CACHE.set(cacheKey, audio);
 
   return audio;
 }

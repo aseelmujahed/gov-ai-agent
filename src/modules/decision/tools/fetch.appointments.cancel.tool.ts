@@ -88,7 +88,7 @@ export class FetchAppointmentsCancelTool extends CancelTool {
           stage: "CONFIRM",
         });
 
-        const message = `هل أنت متأكد إنك بدك تلغي موعد:
+        const message = `هل انت متاكد من الغاء موعد:
       "${appointment.service.canonicalName}" بتاريخ ${formatDateForSpeech(appointment.appointmentDate, { includeYear: true })}؟ 
 نعم أم لا`;
 

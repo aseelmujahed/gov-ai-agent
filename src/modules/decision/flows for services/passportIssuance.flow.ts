@@ -101,7 +101,7 @@ async function finalizePassportService(
   }
 
   const message = booking
-    ? ` لحجز خدمة ${service.canonicalName} احكيلي التاريخ (مثال : عشرة واحد) `
+    ? ` لحجز خدمة ${service.canonicalName} خبرني التاريخ (مثال : عشرين خمسة ) `
     : `تمام. خدمة ${service.canonicalName}.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
 
   return await respond(senderId, booking ? "DATE" : "SERVICE", message);
@@ -300,7 +300,7 @@ export async function handlePassportIssuanceFlow(
       return await respond(
         senderId,
         "SERVICE",
-        "شو السبب؟ ضاع، تالف، منتهي، ولا بدك تجديد؟"
+        "ما السبب؟ الجواز مفقود، تالف، منتهي، أو تجديد؟"
       );
     }
 
@@ -339,7 +339,7 @@ export async function handlePassportIssuanceFlow(
       return await respond(
         senderId,
         "SERVICE",
-        "شو السبب؟ ضاع، تالف، منتهي، ولا تجديد؟"
+        "ما السبب؟ الجواز مفقود، تالف، منتهي، أو تجديد؟"
       );
     }
 

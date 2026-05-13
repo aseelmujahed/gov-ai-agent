@@ -288,7 +288,7 @@ const message = `تمام، سعر الخدمة هو ${price}، والمستند
         bookingPrompt: undefined
       });
 
-      const message = ` لحجز خدمة ${context.serviceName} احكيلي التاريخ (مثال : عشرة واحد) `;
+      const message = ` لحجز خدمة ${context.serviceName} خبرني التاريخ (مثال : عشرين خمسة ) `;
       updateContext(senderId, { lastBotMessage: message });
 
       return {
@@ -307,7 +307,7 @@ const message = `تمام، سعر الخدمة هو ${price}، والمستند
         inquiryMode: undefined
       });
 
-      const message = "تمام، إذا بدك أي استفسار ثاني احكيلي.";
+      const message = "تمام، إذا عندك أي استفسار ثاني خبرني.";
       updateContext(senderId, { lastBotMessage: message });
 
       return {

@@ -139,7 +139,7 @@ async function finalizeRestoreService(
       bookingPrompt: undefined,
     });
 
-    const message = ` لحجز خدمة ${serviceName} احكيلي التاريخ (مثال : عشرة واحد) `;
+    const message = ` لحجز خدمة ${serviceName} خبرني التاريخ (مثال : عشرين خمسة ) `;
     updateContext(senderId, { lastBotMessage: message });
     return { ok: true, stage: "DATE", message };
   }

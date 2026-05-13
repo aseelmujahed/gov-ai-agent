@@ -111,7 +111,7 @@ export async function handleModifyAppointmentFlow(
         },
         stage: "DATE",
       });
-      const message = "تمام. احكيلي التاريخ الجديد.";
+      const message = "تمام. خبرني التاريخ الجديد.";
       updateContext(senderId, { lastBotMessage: message });
       return { handled: true, response: { ok: true, stage: "DATE", message } };
     }
@@ -127,7 +127,7 @@ export async function handleModifyAppointmentFlow(
         },
         stage: "DATE",
       });
-      const message = "تمام. احكيلي التاريخ الجديد.";
+      const message = "تمام. خبرني التاريخ الجديد.";
       updateContext(senderId, { lastBotMessage: message });
       return { handled: true, response: { ok: true, stage: "DATE", message } };
     }
@@ -145,7 +145,7 @@ export async function handleModifyAppointmentFlow(
         },
         stage: "TIME",
       });
-      const message = "تمام. احكيلي الساعة الجديدة.";
+      const message = "تمام.متى الساعة الجديدة؟.";
       updateContext(senderId, { lastBotMessage: message });
       return { handled: true, response: { ok: true, stage: "TIME", message } };
     }
@@ -232,7 +232,7 @@ export async function handleModifyAppointmentFlow(
       stage: "TIME",
     });
 
-    const message = "تمام. احكيلي الساعة الجديدة.";
+    const message = "تمام.متى الساعة الجديدة؟.";
     updateContext(senderId, { lastBotMessage: message });
     return { handled: true, response: { ok: true, stage: "TIME", message } };
   }

@@ -174,7 +174,7 @@ async function finalizeService(params: {
   return await respond(
     senderId,
     "DATE",
-    `لحجز خدمة ${serviceName} احكيلي التاريخ (مثال : عشرة واحد) `
+    `لحجز خدمة ${serviceName} خبرني التاريخ (مثال : عشرين خمسة ) `
   );
 }
 
