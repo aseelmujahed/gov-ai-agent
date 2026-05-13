@@ -80,7 +80,7 @@ export const STATIC_TTS_AUDIO_ENTRIES = [
   },
   {
     key: "PASSPORT_REASON_PROMPT",
-    text: "ما السبب؟ الجواز مفقود، تالف، منتهي، أو تجديد؟",
+    text: "ما السبب؟ الجواز مفقود، تالف،أو بدك تجديد؟",
   },
   {
     key: "PASSPORT_RENEWAL_AGE_PROMPT",

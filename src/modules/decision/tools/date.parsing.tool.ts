@@ -15,7 +15,7 @@ export class DateParsingTool extends BookingTool {
     const parsedDate = parseDateFromText(text);
 
     if (!parsedDate) {
-      const message = "عذراً، ما فهمت التاريخ. ممكن تحكيه أوضح؟ (مثال: عشرين خمسة )";
+      const message = "عُذراً، ما فهمت التاريخ. ممكن تحكيه أوضح؟ (مثال: عشرين خمسة )";
       updateContext(sessionId, { lastBotMessage: message });
       const audio = await textToSpeech(message);
       return {

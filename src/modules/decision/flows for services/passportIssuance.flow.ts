@@ -300,7 +300,7 @@ export async function handlePassportIssuanceFlow(
       return await respond(
         senderId,
         "SERVICE",
-        "ما السبب؟ الجواز مفقود، تالف، منتهي، أو تجديد؟"
+        "ما السبب؟ الجواز مفقود، تالف،أو بدك تجديد؟"
       );
     }
 
@@ -339,7 +339,7 @@ export async function handlePassportIssuanceFlow(
       return await respond(
         senderId,
         "SERVICE",
-        "ما السبب؟ الجواز مفقود، تالف، منتهي، أو تجديد؟"
+        "ما السبب؟ الجواز مفقود، تالف،أو بدك تجديد؟"
       );
     }
 

@@ -9,7 +9,8 @@ export function parseConfirmation(text: string): ConfirmResult {
   // Check for "both" modification
   if (
     (normalized.includes("أغير") || normalized.includes("اغير") || normalized.includes("أعدل") || normalized.includes("اعدل") || normalized.includes("تغيير") || normalized.includes("تعديل")) &&
-    (normalized.includes("الاثنين") || normalized.includes("الاتنين") || normalized.includes("كلهم") || normalized.includes("كل شي") || normalized.includes("الجهتين")||normalized.includes("جهتين"))
+    (normalized.includes("الاثنين") || normalized.includes("الاتنين") || normalized.includes("كلهم") || normalized.includes("كل شي") || normalized.includes("الجهتين")||normalized.includes("جهتين")
+  ||normalized.includes("كلاهما")|| normalized.includes("التنين") || normalized.includes("اثنين"))
   ) {
     return "MODIFY_BOTH";
   }
