@@ -2,6 +2,7 @@ import { updateContext, type ConversationContext } from "../conversation.state";
 import { parseConfirmation } from "../confirm.parser";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { InquiryTool, type InquiryToolResult } from "../agent/inquiry.agent";
+import { buildBookingDatePrompt } from "../bookingText";
 
 export class ConfirmBookingAfterInquiryTool extends InquiryTool {
   name = "ConfirmBookingAfterInquiryTool";
@@ -48,13 +49,13 @@ export class ConfirmBookingAfterInquiryTool extends InquiryTool {
         bookingPrompt: undefined
       });
 
-      const message = ` لحجز خدمة ${context.serviceName} خبرني التاريخ (مثال : عشرين خمسة ) `;
+      const { message, ttsMessage } = buildBookingDatePrompt(context.serviceName ?? "");
 
       updateContext(sessionId, {
         lastBotMessage: message,
       });
 
-      const audio = await textToSpeech(message);
+      const audio = await textToSpeech(ttsMessage);
       return {
         success: true,
         response: {

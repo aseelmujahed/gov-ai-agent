@@ -2,7 +2,7 @@ import { updateContext, type ConversationContext } from "../conversation.state";
 import { parseTimeFromText } from "../time.parser";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { BookingTool, type ToolResult } from "../agent/booking.agent";
-import { formatDateForSpeech } from "../../../utils/dateSpeechFormatter";
+import { buildBookingConfirmationPrompt } from "../bookingText";
 
 export class TimeParsingTool extends BookingTool {
   isSpecialFlow = false;
@@ -86,18 +86,18 @@ export class TimeParsingTool extends BookingTool {
     // ✅ الوقت صالح → نكمّل
     // ===============================
 
-    const serviceName = context.serviceName;
-    const spokenDate = formatDateForSpeech(context.date!, { includeYear: true });
+    const serviceName = context.serviceName ?? "";
 
-    const spokenTime =
+    const timeText =
       parsedTime.period === "PM"
         ? `${parsedTime.displayTime} مساءا`
         : `${parsedTime.displayTime} صباحًا`;
 
-    const message =
-      `الحجز لخدمة ${serviceName}.` +
-      ` بتاريخ ${spokenDate}، الساعة ${spokenTime}. ` +
-      `هل أؤكد الحجز؟`;
+    const { message, ttsMessage } = buildBookingConfirmationPrompt(
+      serviceName,
+      context.date!,
+      timeText
+    );
 
     updateContext(sessionId, {
       time: parsedTime.dbTime,
@@ -106,7 +106,7 @@ export class TimeParsingTool extends BookingTool {
       lastBotMessage: message,
     });
 
-    const audio = await textToSpeech(message);
+    const audio = await textToSpeech(ttsMessage);
 
     return {
       success: true,

@@ -2,7 +2,11 @@ import { updateContext, type ConversationContext } from "../conversation.state";
 import { parseDateFromText } from "../date.parser";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { BookingTool, type ToolResult } from "../agent/booking.agent";
-import { formatDateForSpeech } from "../../../utils/dateSpeechFormatter";
+import {
+  buildBookingConfirmationPrompt,
+  buildBookingDateParseErrorPrompt,
+  buildBookingDateSelectedPrompt,
+} from "../bookingText";
 
 export class DateParsingTool extends BookingTool {
   name = "DateParsingTool";
@@ -15,9 +19,9 @@ export class DateParsingTool extends BookingTool {
     const parsedDate = parseDateFromText(text);
 
     if (!parsedDate) {
-      const message = "عُذراً، ما فهمت التاريخ. ممكن تحكيه أوضح؟ (مثال: عشرين خمسة )";
+      const { message, ttsMessage } = buildBookingDateParseErrorPrompt();
       updateContext(sessionId, { lastBotMessage: message });
-      const audio = await textToSpeech(message);
+      const audio = await textToSpeech(ttsMessage);
       return {
         success: true,
         response: {
@@ -34,23 +38,26 @@ export class DateParsingTool extends BookingTool {
     if (isModifyingDateOnly) {
       // User only wanted to change the date, skip TIME and go to CONFIRM
       // Build confirmation message with service, date, and preserved time
-      const serviceName = context.serviceName;
+      const serviceName = context.serviceName ?? "";
       const time = context.time || ""; // Preserved time
 
       // Format time for display (convert from 24h to 12h with period)
-      let spokenTime = "";
+      let timeText = "";
       if (time) {
         const [hours, minutes] = time.split(':').map(Number);
         const isPM = hours >= 12;
         const displayHours = hours > 12 ? hours - 12 : (hours === 0 ? 12 : hours);
         const displayMinutes = minutes.toString().padStart(2, '0');
-        spokenTime = isPM
+        timeText = isPM
           ? `${displayHours}:${displayMinutes} مساءا`
           : `${displayHours}:${displayMinutes} صباحًا`;
       }
 
-      const spokenDate = formatDateForSpeech(parsedDate.date, { includeYear: true });
-      const message = `الحجز لخدمة ${serviceName}. بتاريخ ${spokenDate}، الساعة ${spokenTime}. هل أؤكد الحجز؟`;
+      const { message, ttsMessage } = buildBookingConfirmationPrompt(
+        serviceName,
+        parsedDate.date,
+        timeText
+      );
 
       updateContext(sessionId, {
         date: parsedDate.date,
@@ -59,7 +66,7 @@ export class DateParsingTool extends BookingTool {
         lastBotMessage: message
       });
 
-      const audio = await textToSpeech(message);
+      const audio = await textToSpeech(ttsMessage);
       return {
         success: true,
         response: {
@@ -71,14 +78,15 @@ export class DateParsingTool extends BookingTool {
     }
 
     // Normal flow: go to TIME stage
+    const { message, ttsMessage } = buildBookingDateSelectedPrompt(parsedDate.date);
+
     updateContext(sessionId, {
       date: parsedDate.date,
       stage: "TIME",
-      lastBotMessage: `تمام، التاريخ ${formatDateForSpeech(parsedDate.date, { includeYear: true })}. أي ساعة مناسبة؟`
+      lastBotMessage: message
     });
 
-    const message = `تمام، التاريخ ${formatDateForSpeech(parsedDate.date, { includeYear: true })}. أي ساعة مناسبة؟`;
-    const audio = await textToSpeech(message);
+    const audio = await textToSpeech(ttsMessage);
     return {
       success: true,
       response: {

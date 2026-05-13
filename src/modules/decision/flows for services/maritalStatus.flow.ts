@@ -5,10 +5,11 @@ import { textToSpeech } from "../../../voice/textToSpeech";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
 import { handleServiceInquiry } from "../flows/serviceInquiry.handler";
 import { parseInquiryType } from "../inquiry.parser";
+import { buildBookingDatePrompt } from "../bookingText";
 
 // ---------- Helpers ----------
-async function respond(senderId: string, stage: string, message: string) {
-  const audio = await textToSpeech(message);
+async function respond(senderId: string, stage: string, message: string, ttsMessage = message) {
+  const audio = await textToSpeech(ttsMessage);
 
   updateContext(senderId, { lastBotMessage: message, stage: stage as ConversationStage });
 
@@ -171,11 +172,9 @@ async function finalizeService(params: {
     maritalType: undefined,
     maritalKind: undefined
   });
-  return await respond(
-    senderId,
-    "DATE",
-    `لحجز خدمة ${serviceName} خبرني التاريخ (مثال : عشرين خمسة ) `
-  );
+  const { message, ttsMessage } = buildBookingDatePrompt(serviceName);
+
+  return await respond(senderId, "DATE", message, ttsMessage);
 }
 
 export type FlowResult =

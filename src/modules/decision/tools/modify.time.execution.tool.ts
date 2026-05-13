@@ -1,9 +1,9 @@
 import { updateContext, type ConversationContext } from "../conversation.state";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { ModifyTool, type ModifyToolResult } from "../agent/modify.agent";
+import { buildModifyAppointmentSuccessPrompt } from "../bookingText";
 import { formatTime12h } from "../flows/modifyAppointment.flow";
 import { parseTimeFromText } from "../time.parser";
-import { formatDateForSpeech } from "../../../utils/dateSpeechFormatter";
 
 export class ModifyTimeAndExecuteTool extends ModifyTool {
   name = "ModifyTimeAndExecuteTool";
@@ -68,12 +68,11 @@ export class ModifyTimeAndExecuteTool extends ModifyTool {
 
       updateContext(sessionId, { modifyFlow: undefined, stage: "SERVICE" });
 
-      const dateText = formatDateForSpeech(finalDate);
-
-      const message = `تم تعديل الموعد بنجاح. الموعد الجديد بتاريخ ${dateText} على الساعة ${formatTime12h(finalDate)}.`;
+      const timeText = formatTime12h(finalDate);
+      const { message, ttsMessage } = buildModifyAppointmentSuccessPrompt(finalDate, timeText);
 
       updateContext(sessionId, { lastBotMessage: message });
-      const audio = await textToSpeech(message);
+      const audio = await textToSpeech(ttsMessage);
       return {
         success: true,
         response: {

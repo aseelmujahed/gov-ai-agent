@@ -38,6 +38,7 @@ import { handleBirthRegistrationFlow } from "./flows for services/birthRegistrat
 import { handlePassportIssuanceFlow } from "./flows for services/passportIssuance.flow";
 import { handleMaritalStatusFlow } from "./flows for services/maritalStatus.flow";
 import { handleCertificatesFlow } from "./flows for services/certificates.flow";
+import { buildBookingDatePrompt } from "./bookingText";
 import jwt from "jsonwebtoken";
 import { env } from "../../config/env.js";
 import {
@@ -372,9 +373,9 @@ router.post("/auth/sync", async (req, res) => {
     // A semantic match was found before IDENTITY stage; skip re-asking.
     if (context.serviceId && context.serviceName) {
       updateContext(sessionId, { stage: "DATE", afterIdentity: undefined });
-      const message = `لحجز خدمة ${context.serviceName} خبرني التاريخ (مثال : عشرين خمسة ) `;
+      const { message, ttsMessage } = buildBookingDatePrompt(context.serviceName ?? "");
       updateContext(sessionId, { lastBotMessage: message });
-      const audio = await textToSpeech(message);
+      const audio = await textToSpeech(ttsMessage);
       return res.json({ ok: true, sessionId, stage: "DATE", message, audioBase64: audio.toString("base64") });
     }
 
@@ -417,7 +418,8 @@ router.post("/auth/sync", async (req, res) => {
       }
 
       if (flowResult.handled && flowResult.response) {
-        return res.json({ ...flowResult.response, sessionId });
+        const audioBase64 = await finalizeResponseAudioBase64(flowResult.response);
+        return res.json({ ...flowResult.response, sessionId, audioBase64 });
       }
     }
 

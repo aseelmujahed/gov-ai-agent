@@ -8,7 +8,7 @@ import { handleDrivingLicenseReplacementFlow } from "../flows for services/drivi
 import { parseInquiryType } from "../inquiry.parser";
 import { detectInterrupt } from "../interrupt.detector";
 import { parseTimeFromText } from "../time.parser";
-import { formatDateForSpeech } from "../../../utils/dateSpeechFormatter";
+import { buildBookingConfirmationPrompt, buildBookingDatePrompt } from "../bookingText";
 const embeddingProvider = new AzureEmbeddingProvider();
 
 export async function handleBookingFlow(
@@ -389,12 +389,15 @@ export async function handleBookingFlow(
         stage: "DATE",
       });
 
+      const { message, ttsMessage } = buildBookingDatePrompt(best.canonicalName);
+
       return {
         handled: true,
         response: {
           ok: true,
           stage: "DATE",
-          message: ` لحجز خدمة ${best.canonicalName} خبرني التاريخ (مثال : عشرين خمسة ) `,
+          message,
+          ttsMessage,
         },
       };
     }
@@ -481,12 +484,15 @@ export async function handleBookingFlow(
 
     const parsedDate = parseDateFromText(text);
     if (!parsedDate) {
+      const { message, ttsMessage } = buildBookingDatePrompt(context.serviceName ?? "");
+
       return {
         handled: true,
         response: {
           ok: true,
           stage: "DATE",
-          message: ` لحجز خدمة ${context.serviceName} خبرني التاريخ (مثال : عشرين خمسة ) `,
+          message,
+          ttsMessage,
         },
       };
     }
@@ -558,12 +564,20 @@ export async function handleBookingFlow(
     const fresh = getContext(senderId);
     const periodText = parsedTime.period === "AM" ? "صباحًا" : "مساءا";
 
+    const timeText = `${parsedTime.displayTime} ${periodText}`;
+    const { message, ttsMessage } = buildBookingConfirmationPrompt(
+      fresh.serviceName ?? "",
+      fresh.date!,
+      timeText
+    );
+
     return {
       handled: true,
       response: {
         ok: true,
         stage: "CONFIRM",
-        message: `تمام. موعدك لخدمة ${fresh.serviceName} بتاريخ ${formatDateForSpeech(fresh.date!, { includeYear: true })}، الساعة ${parsedTime.displayTime} ${periodText}. هل الموعد مناسب؟`,
+        message,
+        ttsMessage,
       },
     };
   }

@@ -2,7 +2,7 @@ import { updateContext, type ConversationContext } from "../conversation.state";
 import { parseArabicListNumber } from "../numberWord.parser";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { CancelTool, type CancelToolResult } from "../agent/cancel.agent";
-import { formatDateForSpeech } from "../../../utils/dateSpeechFormatter";
+import { buildCancelAppointmentConfirmationPrompt } from "../bookingText";
 
 type UpcomingAppointment = {
   id: string;
@@ -77,12 +77,13 @@ export class SelectAppointmentCancelTool extends CancelTool {
       stage: "CONFIRM",
     });
 
-    const message = `هل انت متاكد من الغاء موعد:
-  "${appointment.service.canonicalName}" بتاريخ ${formatDateForSpeech(appointment.appointmentDate, { includeYear: true })}؟
-نعم أم لا`;
+    const { message, ttsMessage } = buildCancelAppointmentConfirmationPrompt(
+      appointment.service.canonicalName,
+      appointment.appointmentDate
+    );
 
     updateContext(sessionId, { lastBotMessage: message });
-    const audio = await textToSpeech(message);
+    const audio = await textToSpeech(ttsMessage);
     return {
       success: true,
       response: {

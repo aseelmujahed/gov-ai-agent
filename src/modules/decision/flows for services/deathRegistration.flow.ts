@@ -3,6 +3,7 @@ import { fetchServiceSummary } from "../service.summary";
 import { parseInquiryType } from "../inquiry.parser";
 import { handleServiceInquiry } from "../flows/serviceInquiry.handler";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
+import { buildBookingDatePrompt } from "../bookingText";
 
 //deathRegistration.flow.ts
 type InquiryType = "PRICE" | "DOCUMENTS";
@@ -126,18 +127,21 @@ async function finalizeDeathService(
       return { ok: true, stage: "SERVICE", message };
     }
 
+    const { message, ttsMessage } = buildBookingDatePrompt(serviceName);
+
     updateContext(senderId, {
       stage: "DATE",
       bookingPrompt: undefined,
       inquiryMode: "NONE",
       inquiryType: undefined,
-      lastBotMessage: `لحجز خدمة "${serviceName}" خبرني التاريخ (مثال : عشرين خمسة ) `,
+      lastBotMessage: message,
     });
 
     return {
       ok: true,
       stage: "DATE",
-      message: `لحجز خدمة ${serviceName} خبرني التاريخ (مثال : عشرين خمسة ) `,
+      message,
+      ttsMessage,
     };
   }
 

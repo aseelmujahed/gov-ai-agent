@@ -4,6 +4,7 @@ import { AzureEmbeddingProvider } from "../../semantic/azureEmbeddingProvider";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { BookingTool, type ToolResult } from "../agent/booking.agent";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
+import { buildBookingDatePrompt } from "../bookingText";
 const SERVICE_API_BASE_URL = "http://localhost:4000";
 
 
@@ -230,7 +231,7 @@ export class ServiceSelectionTool extends BookingTool {
           };
         }
       }
-      const message = ` لحجز خدمة ${top.canonicalName} خبرني التاريخ (مثال : عشرين خمسة ) `;
+      const { message, ttsMessage } = buildBookingDatePrompt(top.canonicalName);
 
       updateContext(sessionId, {
         serviceId: top.serviceId,
@@ -240,7 +241,7 @@ export class ServiceSelectionTool extends BookingTool {
         stage: "DATE",
       });
 
-      const audio = await textToSpeech(message);
+      const audio = await textToSpeech(ttsMessage);
       return {
         success: true,
         response: {
@@ -318,7 +319,7 @@ export class ServiceSelectionTool extends BookingTool {
           }
         }
 
-        const message = ` لحجز خدمة ${alt.canonicalName} خبرني التاريخ (مثال : عشرين خمسة ) `;
+        const { message, ttsMessage } = buildBookingDatePrompt(alt.canonicalName);
 
         updateContext(sessionId, {
           serviceId: alt.serviceId,
@@ -328,7 +329,7 @@ export class ServiceSelectionTool extends BookingTool {
           stage: "DATE",
         });
 
-        const audio = await textToSpeech(message);
+        const audio = await textToSpeech(ttsMessage);
         return {
           success: true,
           response: {

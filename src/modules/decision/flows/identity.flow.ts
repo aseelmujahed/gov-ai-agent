@@ -10,6 +10,7 @@ import { handleDeathRegistrationFlow } from "../flows for services/deathRegistra
 import { handleCertificatesFlow } from "../flows for services/certificates.flow";
 import { handleDrivingLicenseReplacementFlow } from "../flows for services/drivingLicenseReplacement.flow";
 import { handleRestoreCitizenshipFlow } from "../flows for services/restoreCitizenship.flow";
+import { buildBookingDatePrompt } from "../bookingText";
 
 async function readApiError(res: Response): Promise<{ message?: string; code?: string; field?: string }> {
   try {
@@ -237,12 +238,12 @@ export async function handleIdentityFlow(senderId: string, text: string, context
           afterIdentity: undefined,
         });
 
-        const message = `لحجز خدمة ${fresh.serviceName} خبرني التاريخ (مثال : عشرين خمسة ) `;
+        const { message, ttsMessage } = buildBookingDatePrompt(fresh.serviceName ?? "");
         updateContext(senderId, { lastBotMessage: message });
 
         return {
           handled: true,
-          response: { ok: true, stage: "DATE", message },
+          response: { ok: true, stage: "DATE", message, ttsMessage },
         };
       }
 

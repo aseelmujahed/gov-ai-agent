@@ -3,6 +3,7 @@ import { fetchServiceSummary } from "../service.summary";
 import { parseInquiryType } from "../inquiry.parser";
 import { handleServiceInquiry } from "../flows/serviceInquiry.handler";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
+import { buildBookingDatePrompt } from "../bookingText";
 
 type InquiryType = "PRICE" | "DOCUMENTS";
 
@@ -83,10 +84,10 @@ async function finalizeBirthService(
       return { ok: true, stage: "SERVICE", message };
     }
 
-    const message = `لحجز خدمة ${serviceName} خبرني التاريخ (مثال : عشرين خمسة ) `;
+    const { message, ttsMessage } = buildBookingDatePrompt(serviceName);
 
     updateContext(senderId, { lastBotMessage: message });
-    return { ok: true, stage: "DATE", message };
+    return { ok: true, stage: "DATE", message, ttsMessage };
   }
 
   // ✅ INQUIRY MODE

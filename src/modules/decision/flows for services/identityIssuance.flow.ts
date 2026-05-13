@@ -5,14 +5,16 @@ import { textToSpeech } from "../../../voice/textToSpeech";
 import { hasUpcomingAppointmentForService } from "../appointments.client";
 import { parseInquiryType } from "../inquiry.parser";
 import { handleServiceInquiry } from "../flows/serviceInquiry.handler";
+import { buildBookingDatePrompt } from "../bookingText";
 
 // Helper: unified response with audio
 async function respond(
   senderId: string,
   stage: string,
-  message: string
+  message: string,
+  ttsMessage = message
 ) {
-  const audio = await textToSpeech(message);
+  const audio = await textToSpeech(ttsMessage);
 
   updateContext(senderId, { lastBotMessage: message, stage: stage as ConversationStage });
 
@@ -85,11 +87,14 @@ async function finalizeIdentityService(params: {
   }
 
   // 3) Default Responses
-  const message = booking
-    ? ` لحجز خدمة ${serviceName} خبرني التاريخ (مثال : عشرين خمسة ) `
-    : `تمام. خدمة ${serviceName}.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
+  if (booking) {
+    const { message, ttsMessage } = buildBookingDatePrompt(serviceName);
+    return await respond(senderId, "DATE", message, ttsMessage);
+  }
 
-  return await respond(senderId, booking ? "DATE" : "SERVICE", message);
+  const message = `تمام. خدمة ${serviceName}.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
+
+  return await respond(senderId, "SERVICE", message);
 }
 
 // Main Flow

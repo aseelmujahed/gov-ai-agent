@@ -6,10 +6,11 @@ import { detectPassportIssuanceReason } from "../PassportIssuance.matcher";
 import { fetchServiceSummary } from "../service.summary";
 import { parseInquiryType } from "../inquiry.parser";
 import { handleServiceInquiry } from "../flows/serviceInquiry.handler";
+import { buildBookingDatePrompt } from "../bookingText";
 
 //   Helper: unified response
-async function respond(senderId: string, stage: string, message: string) {
-  const audio = await textToSpeech(message);
+async function respond(senderId: string, stage: string, message: string, ttsMessage = message) {
+  const audio = await textToSpeech(ttsMessage);
   updateContext(senderId, { lastBotMessage: message, stage: stage as ConversationStage });
 
   return {
@@ -100,11 +101,14 @@ async function finalizePassportService(
     }
   }
 
-  const message = booking
-    ? ` لحجز خدمة ${service.canonicalName} خبرني التاريخ (مثال : عشرين خمسة ) `
-    : `تمام. خدمة ${service.canonicalName}.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
+  if (booking) {
+    const { message, ttsMessage } = buildBookingDatePrompt(service.canonicalName);
+    return await respond(senderId, "DATE", message, ttsMessage);
+  }
 
-  return await respond(senderId, booking ? "DATE" : "SERVICE", message);
+  const message = `تمام. خدمة ${service.canonicalName}.\nبدك تعرف السعر ولا المستندات المطلوبة؟`;
+
+  return await respond(senderId, "SERVICE", message);
 }
 //   Main Flow
 export async function handlePassportIssuanceFlow(

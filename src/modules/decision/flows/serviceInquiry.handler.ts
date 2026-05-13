@@ -5,6 +5,7 @@ import { fetchServiceById } from "../service.api";
 import { formatCurrencyILS } from "../../../utils/currencyFormatter.util";
 import { getIdentityDocsPriceAudio, getIdentityDocumentsAudio, isIdentityService } from "../identityPreGeneratedAudio";
 import { getPassportDocumentsAudio, getPassportDocsPriceAudio, isPassportService } from "../passportPreGeneratedAudio";
+import { buildBookingDatePrompt } from "../bookingText";
 const SERVICE_API_BASE_URL = "http://localhost:4000";
 
 export async function handleServiceInquiry(
@@ -288,7 +289,7 @@ const message = `تمام، سعر الخدمة هو ${price}، والمستند
         bookingPrompt: undefined
       });
 
-      const message = ` لحجز خدمة ${context.serviceName} خبرني التاريخ (مثال : عشرين خمسة ) `;
+      const { message, ttsMessage } = buildBookingDatePrompt(context.serviceName ?? "");
       updateContext(senderId, { lastBotMessage: message });
 
       return {
@@ -297,6 +298,7 @@ const message = `تمام، سعر الخدمة هو ${price}، والمستند
           ok: true,
           stage: "DATE",
           message,
+          ttsMessage,
         },
       };
     }

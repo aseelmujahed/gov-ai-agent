@@ -2,6 +2,7 @@
 import { getContext, updateContext, type ConversationContext } from "../conversation.state";
 import { AzureEmbeddingProvider } from "../../semantic/azureEmbeddingProvider";
 import { textToSpeech } from "../../../voice/textToSpeech";
+import { buildBookingDatePrompt } from "../bookingText";
 
 export type AgentAction =
   | "SELECT_SERVICE"
@@ -138,9 +139,9 @@ export class BookingAgent {
     if (action === "RESPOND_MESSAGE" && context.stage === "SERVICE" && context.serviceId) {
       updateContext(sessionId, { stage: "DATE" });
 
-      const message = ` لحجز خدمة ${context.serviceName} خبرني التاريخ (مثال : عشرين خمسة ) `;
+      const { message, ttsMessage } = buildBookingDatePrompt(context.serviceName ?? "");
 
-      const audio = await textToSpeech(message);
+      const audio = await textToSpeech(ttsMessage);
 
       return {
         success: true,
