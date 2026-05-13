@@ -1,7 +1,7 @@
 import { updateContext, type ConversationContext } from "../conversation.state";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { ModifyTool, type ModifyToolResult } from "../agent/modify.agent";
-import { formatDateForSpeech } from "../../../utils/dateSpeechFormatter";
+import { formatDateForSpeech, formatDateForDisplay } from "../../../utils/dateSpeechFormatter";
 
 type UpcomingAppointment = {
   id: string;
@@ -86,10 +86,11 @@ export class FetchAppointmentsTool extends ModifyTool {
           serviceName: appointment.service.canonicalName,
         });
 
-        const message = `تمام. موعدك لخدمة "${appointment.service.canonicalName}" بتاريخ ${formatDateForSpeech(appointment.appointmentDate, { includeYear: true })}.\nخبرني التاريخ الجديد.`;
+        const message = `تمام. موعدك لخدمة "${appointment.service.canonicalName}" بتاريخ ${formatDateForDisplay(appointment.appointmentDate, { includeYear: true })}.\nخبرني التاريخ الجديد.`;
+        const ttsMsg = `تمام. موعدك لخدمة "${appointment.service.canonicalName}" بتاريخ ${formatDateForSpeech(appointment.appointmentDate, { includeYear: true })}.\nخبرني التاريخ الجديد.`;
 
         updateContext(sessionId, { lastBotMessage: message });
-        const audio = await textToSpeech(message);
+        const audio = await textToSpeech(ttsMsg);
         return {
           success: true,
           response: {
@@ -108,7 +109,14 @@ export class FetchAppointmentsTool extends ModifyTool {
 
       const ORDINALS = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر"];
 
-      const ordinalList = upcoming
+      const ordinalListDisplay = upcoming
+        .map(
+          (a, i) =>
+            `${ORDINALS[i] ?? i + 1}: ${a.service.canonicalName} بتاريخ ${formatDateForDisplay(a.appointmentDate)}`
+        )
+        .join("\n");
+
+      const ordinalListSpeech = upcoming
         .map(
           (a, i) =>
             `${ORDINALS[i] ?? i + 1}: ${a.service.canonicalName} بتاريخ ${formatDateForSpeech(a.appointmentDate)}`
@@ -116,11 +124,16 @@ export class FetchAppointmentsTool extends ModifyTool {
         .join("\n");
 
       const message = `أي موعد بدك تعدله؟
-${ordinalList}
+${ordinalListDisplay}
+
+احكيلي رقم الموعد (مثال: الأول):`;
+
+      const ttsMsg = `أي موعد بدك تعدله؟
+${ordinalListSpeech}
 
 احكيلي رقم الموعد (مثال: الأول):`;
       updateContext(sessionId, { lastBotMessage: message });
-      const audio = await textToSpeech(message);
+      const audio = await textToSpeech(ttsMsg);
       return {
         success: true,
         response: {

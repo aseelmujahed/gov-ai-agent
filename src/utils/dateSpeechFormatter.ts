@@ -72,6 +72,17 @@ export function formatDateForSpeech(
   return `${dayText} ${monthText}`;
 }
 
+export function formatDateForDisplay(
+  value: Date | string,
+  options: DateSpeechFormatterOptions = {}
+): string {
+  const { day, month, year } = getDateParts(value);
+  if (options.includeYear) {
+    return `${day}/${month}/${year}`;
+  }
+  return `${day}/${month}`;
+}
+
 export function numberToArabicSpeech(value: number): string {
   if (!Number.isInteger(value) || value < 0 || value >= 1_000_000) {
     throw new Error(`Unsupported number for Arabic speech formatting: ${value}`);

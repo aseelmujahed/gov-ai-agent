@@ -1,7 +1,7 @@
 import { updateContext, type ConversationContext } from "../conversation.state";
 import { textToSpeech } from "../../../voice/textToSpeech";
 import { CancelTool, type CancelToolResult } from "../agent/cancel.agent";
-import { formatDateForSpeech } from "../../../utils/dateSpeechFormatter";
+import { formatDateForSpeech, formatDateForDisplay } from "../../../utils/dateSpeechFormatter";
 
 type UpcomingAppointment = {
   id: string;
@@ -89,11 +89,14 @@ export class FetchAppointmentsCancelTool extends CancelTool {
         });
 
         const message = `هل انت متاكد من الغاء موعد:
+      "${appointment.service.canonicalName}" بتاريخ ${formatDateForDisplay(appointment.appointmentDate, { includeYear: true })}؟ 
+نعم أم لا`;
+        const ttsMsg = `هل انت متاكد من الغاء موعد:
       "${appointment.service.canonicalName}" بتاريخ ${formatDateForSpeech(appointment.appointmentDate, { includeYear: true })}؟ 
 نعم أم لا`;
 
         updateContext(sessionId, { lastBotMessage: message });
-        const audio = await textToSpeech(message);
+        const audio = await textToSpeech(ttsMsg);
         return {
           success: true,
           response: {
@@ -113,7 +116,14 @@ export class FetchAppointmentsCancelTool extends CancelTool {
 
       const ORDINALS = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر"];
 
-      const ordinalList = upcoming
+      const ordinalListDisplay = upcoming
+        .map(
+          (a, i) =>
+            `${ORDINALS[i] ?? i + 1}: ${a.service.canonicalName} بتاريخ ${formatDateForDisplay(a.appointmentDate)}`
+        )
+        .join("\n");
+
+      const ordinalListSpeech = upcoming
         .map(
           (a, i) =>
             `${ORDINALS[i] ?? i + 1}: ${a.service.canonicalName} بتاريخ ${formatDateForSpeech(a.appointmentDate)}`
@@ -121,11 +131,16 @@ export class FetchAppointmentsCancelTool extends CancelTool {
         .join("\n");
 
 const message = `أي موعد بدك تلغيه؟
-${ordinalList}
+${ordinalListDisplay}
+
+احكيلي رقم الموعد (مثال: الأول):`;
+
+const ttsMsg = `أي موعد بدك تلغيه؟
+${ordinalListSpeech}
 
 احكيلي رقم الموعد (مثال: الأول):`;
       updateContext(sessionId, { lastBotMessage: message });
-      const audio = await textToSpeech(message);
+      const audio = await textToSpeech(ttsMsg);
       return {
         success: true,
         response: {

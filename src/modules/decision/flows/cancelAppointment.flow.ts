@@ -1,6 +1,6 @@
 import { updateContext } from "../conversation.state";
 import { parseArabicListNumber } from "../numberWord.parser";
-import { formatDateForSpeech } from "../../../utils/dateSpeechFormatter";
+import { formatDateForSpeech, formatDateForDisplay } from "../../../utils/dateSpeechFormatter";
 
 type UpcomingAppointment = {
     id: string;
@@ -67,10 +67,11 @@ export async function handleCancelAppointmentFlow(
             stage: "CONFIRM",
         });
 
-        const message = `هل أنت متأكد من إلغاء موعد خدمة ${appointment.service.canonicalName} بتاريخ ${formatDateForSpeech(appointment.appointmentDate, { includeYear: true })}؟ احكي نعم أو لا.`;
+        const message = `هل أنت متأكد من إلغاء موعد خدمة ${appointment.service.canonicalName} بتاريخ ${formatDateForDisplay(appointment.appointmentDate, { includeYear: true })}؟ احكي نعم أو لا.`;
+        const ttsMessage = `هل أنت متأكد من إلغاء موعد خدمة ${appointment.service.canonicalName} بتاريخ ${formatDateForSpeech(appointment.appointmentDate, { includeYear: true })}؟ احكي نعم أو لا.`;
         updateContext(senderId, { lastBotMessage: message });
 
-        return { handled: true, response: { ok: true, stage: "CONFIRM", message } };
+        return { handled: true, response: { ok: true, stage: "CONFIRM", message, ttsMessage } };
     }
 
     // تأكيد الإلغاء
@@ -188,10 +189,11 @@ export async function startCancelAppointment(
             stage: "CONFIRM",
         });
 
-        const message = `هل أنت متأكد من إلغاء موعد خدمة ${appointment.service.canonicalName} بتاريخ ${formatDateForSpeech(appointment.appointmentDate, { includeYear: true })}؟ احكي نعم أو لا.`;
+        const message = `هل أنت متأكد من إلغاء موعد خدمة ${appointment.service.canonicalName} بتاريخ ${formatDateForDisplay(appointment.appointmentDate, { includeYear: true })}؟ احكي نعم أو لا.`;
+        const ttsMessage = `هل أنت متأكد من إلغاء موعد خدمة ${appointment.service.canonicalName} بتاريخ ${formatDateForSpeech(appointment.appointmentDate, { includeYear: true })}؟ احكي نعم أو لا.`;
         updateContext(senderId, { lastBotMessage: message });
 
-        return { ok: true, stage: "CONFIRM", message };
+        return { ok: true, stage: "CONFIRM", message, ttsMessage };
     }
 
     // أكثر من موعد
@@ -205,7 +207,14 @@ export async function startCancelAppointment(
   "السادس", "السابع", "الثامن", "التاسع", "العاشر"
 ];
 
-const ordinalList = upcoming
+const ordinalListDisplay = upcoming
+  .map((a, i) => {
+    const label = ORDINALS[i] || `${i + 1}`;
+    return `${label}: ${a.service.canonicalName} بتاريخ ${formatDateForDisplay(a.appointmentDate)}`;
+  })
+  .join("\n");
+
+const ordinalListSpeech = upcoming
   .map((a, i) => {
     const label = ORDINALS[i] || `${i + 1}`;
     return `${label}: ${a.service.canonicalName} بتاريخ ${formatDateForSpeech(a.appointmentDate)}`;
@@ -213,10 +222,15 @@ const ordinalList = upcoming
   .join("\n");
 
 const message = `أي موعد بدك تلغيه؟
-${ordinalList}
+${ordinalListDisplay}
+
+احكيلي رقم الموعد (مثال: الأول):`;
+
+const ttsMessage = `أي موعد بدك تلغيه؟
+${ordinalListSpeech}
 
 احكيلي رقم الموعد (مثال: الأول):`;
 
 updateContext(senderId, { lastBotMessage: message });
-    return { ok: true, stage: "SERVICE", message };
+    return { ok: true, stage: "SERVICE", message, ttsMessage };
 }

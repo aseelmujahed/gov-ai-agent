@@ -143,14 +143,15 @@ async function resolveInquiryAudio(
   return textToSpeech(message);
 }
 
-async function finalizeResponseAudioBase64(response: { message: string; audioBase64?: string }): Promise<string> {
+async function finalizeResponseAudioBase64(response: { message: string; ttsMessage?: string; audioBase64?: string }): Promise<string> {
   if (response.audioBase64) {
     console.log("[AUDIO FINALIZER] Existing audioBase64 detected — skipping TTS");
     return response.audioBase64;
   }
 
+  const textForSpeech = response.ttsMessage ?? response.message;
   console.log("[AUDIO FINALIZER] No audio attached — generating TTS");
-  return (await textToSpeech(response.message)).toString("base64");
+  return (await textToSpeech(textForSpeech)).toString("base64");
 }
 
 function buildBackToServiceReply(sessionId: string) {

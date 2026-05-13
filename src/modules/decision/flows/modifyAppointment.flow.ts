@@ -2,7 +2,7 @@ import { updateContext } from "../conversation.state";
 import { parseArabicListNumber } from "../numberWord.parser";
 import { parseTimeFromText } from "../time.parser";
 import { parseDateFromText } from "../date.parser";
-import { formatDateForSpeech } from "../../../utils/dateSpeechFormatter";
+import { formatDateForSpeech, formatDateForDisplay } from "../../../utils/dateSpeechFormatter";
 
 type UpcomingAppointment = {
   id: string;
@@ -74,7 +74,8 @@ export async function handleModifyAppointmentFlow(
 
     // After selecting appointment, ask what they want to change
     const d = new Date(appointment.appointmentDate);
-    const dateText = formatDateForSpeech(appointment.appointmentDate, { includeYear: true });
+    const dateDisplay = formatDateForDisplay(appointment.appointmentDate, { includeYear: true });
+    const dateSpeech = formatDateForSpeech(appointment.appointmentDate, { includeYear: true });
     const timeText = formatTime12h(d);
 
     updateContext(senderId, {
@@ -87,9 +88,10 @@ export async function handleModifyAppointmentFlow(
       stage: "SERVICE",
       serviceName: appointment.service.canonicalName,
     });
-    const message = `تمام، موعدك الحالي لخدمة ${appointment.service.canonicalName} بتاريخ ${dateText} على الساعة ${timeText}. بدك تغيّر التاريخ، ولا الوقت، ولا الاتنين؟`;
+    const message = `تمام، موعدك الحالي لخدمة ${appointment.service.canonicalName} بتاريخ ${dateDisplay} على الساعة ${timeText}. بدك تغيّر التاريخ، ولا الوقت، ولا الاتنين؟`;
+    const ttsMessage = `تمام، موعدك الحالي لخدمة ${appointment.service.canonicalName} بتاريخ ${dateSpeech} على الساعة ${timeText}. بدك تغيّر التاريخ، ولا الوقت، ولا الاتنين؟`;
     updateContext(senderId, { lastBotMessage: message });
-    return { handled: true, response: { ok: true, stage: "SERVICE", message } };
+    return { handled: true, response: { ok: true, stage: "SERVICE", message, ttsMessage } };
   }
 
   // =========================
@@ -354,7 +356,8 @@ export async function startModifyAppointment(
   if (upcoming.length === 1) {
     const appointment = upcoming[0];
     const d = new Date(appointment.appointmentDate);
-    const dateText = formatDateForSpeech(appointment.appointmentDate, { includeYear: true });
+    const dateDisplay = formatDateForDisplay(appointment.appointmentDate, { includeYear: true });
+    const dateSpeech = formatDateForSpeech(appointment.appointmentDate, { includeYear: true });
     const timeText = formatTime12h(d);
 
     updateContext(senderId, {
@@ -367,10 +370,11 @@ export async function startModifyAppointment(
       serviceName: appointment.service.canonicalName,
     });
 
-    const message = `تمام، موعدك الحالي لخدمة ${appointment.service.canonicalName} بتاريخ ${dateText} على الساعة ${timeText}. بدك تغيّر التاريخ، ولا الوقت، ولا الاتنين؟`;
+    const message = `تمام، موعدك الحالي لخدمة ${appointment.service.canonicalName} بتاريخ ${dateDisplay} على الساعة ${timeText}. بدك تغيّر التاريخ، ولا الوقت، ولا الاتنين؟`;
+    const ttsMessage = `تمام، موعدك الحالي لخدمة ${appointment.service.canonicalName} بتاريخ ${dateSpeech} على الساعة ${timeText}. بدك تغيّر التاريخ، ولا الوقت، ولا الاتنين؟`;
     updateContext(senderId, { lastBotMessage: message });
 
-    return { ok: true, stage: "SERVICE", message };
+    return { ok: true, stage: "SERVICE", message, ttsMessage };
   }
 
   // أكثر من موعد
@@ -393,7 +397,14 @@ updateContext(senderId, {
   stage: "SERVICE",
 });
 
-const ordinalList = upcoming
+const ordinalListDisplay = upcoming
+  .map((a, i) => {
+    const label = ORDINALS[i] || `رقم ${i + 1}`;
+    return `${label}: ${a.service.canonicalName} بتاريخ ${formatDateForDisplay(a.appointmentDate)}`;
+  })
+  .join("\n");
+
+const ordinalListSpeech = upcoming
   .map((a, i) => {
     const label = ORDINALS[i] || `رقم ${i + 1}`;
     return `${label}: ${a.service.canonicalName} بتاريخ ${formatDateForSpeech(a.appointmentDate)}`;
@@ -401,11 +412,16 @@ const ordinalList = upcoming
   .join("\n");
 
 const message = `أي موعد بدك تعدله؟
-${ordinalList}
+${ordinalListDisplay}
+
+احكيلي رقم الموعد (مثال: الأول ):`;
+
+const ttsMessage = `أي موعد بدك تعدله؟
+${ordinalListSpeech}
 
 احكيلي رقم الموعد (مثال: الأول ):`;
 
 updateContext(senderId, { lastBotMessage: message });
 
-  return { ok: true, stage: "SERVICE", message };
+  return { ok: true, stage: "SERVICE", message, ttsMessage };
 }
