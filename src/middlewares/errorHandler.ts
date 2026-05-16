@@ -36,6 +36,16 @@ function sendError(res: Response, status: number, code: string, message: string,
   });
 }
 
+// ✅ رسالة عربية ديناميكية لحالة قفل OTP
+function formatOtpLockMessageArabic(remainingSeconds: number): string {
+  if (remainingSeconds <= 0) return 'تم تجاوز عدد المحاولات المسموح بها. يمكنك المحاولة الآن.';
+  if (remainingSeconds < 60) {
+    return `تم تجاوز عدد المحاولات المسموح بها. حاول مرة أخرى بعد ${remainingSeconds} ثانية.`;
+  }
+  const minutes = Math.ceil(remainingSeconds / 60);
+  return `تم تجاوز عدد المحاولات المسموح بها. حاول مرة أخرى بعد ${minutes} دقيقة.`;
+}
+
 // ✅ ترجمة/صياغة رسائل واضحة حسب code
 function messageFor(code: string, fallback: string) {
   const map: Record<string, string> = {
@@ -60,7 +70,8 @@ function messageFor(code: string, fallback: string) {
 
     // ===== OTP =====
     OTP_EXPIRED: 'رمز التحقق منتهي أو غير موجود. اطلب رمز جديد.',
-    OTP_INVALID: 'رمز التحقق غير صحيح.'
+    OTP_INVALID: 'رمز التحقق غير صحيح.',
+    OTP_RATE_LIMIT: 'تم تجاوز الحد المسموح به من طلبات الرمز. يرجى المحاولة لاحقاً.'
   };
 
   return map[code] ?? fallback;
@@ -87,7 +98,16 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
 
   if (err instanceof HttpError) {
     const code = err.code ?? 'HTTP_ERROR';
-    const msg = messageFor(code, err.message);
+    let msg = messageFor(code, err.message);
+
+    // ✅ OTP_LOCKED: build dynamic Arabic message from remainingSeconds in details
+    if (code === 'OTP_LOCKED') {
+      const d = err.details as { remainingSeconds?: number; lockedUntil?: string } | undefined;
+      const remainingSeconds = d?.remainingSeconds ??
+        (d?.lockedUntil ? Math.ceil((new Date(d.lockedUntil).getTime() - Date.now()) / 1000) : 0);
+      msg = formatOtpLockMessageArabic(Math.max(0, remainingSeconds));
+    }
+
     return sendError(res, err.status, code, msg, err.field, err.details);
   }
 

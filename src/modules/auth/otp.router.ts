@@ -120,6 +120,39 @@ function signUserToken(payload: { userId: string }) {
 }
 
 // =========================
+// OTP Security
+// =========================
+const OTP_MAX_FAILED_ATTEMPTS = 3;
+const OTP_LOCK_DURATION_MS = 15 * 60 * 1000; // 15 minutes
+
+function assertNotOtpLocked(user: { otpLockedUntil: Date | null }): void {
+  if (user.otpLockedUntil && user.otpLockedUntil > new Date()) {
+    const remainingMs = user.otpLockedUntil.getTime() - Date.now();
+    const remainingSeconds = Math.ceil(remainingMs / 1000);
+    const remainingMinutes = Math.ceil(remainingMs / 60000);
+    throw new HttpError(
+      429,
+      `Too many failed attempts. Please try again after ${remainingMinutes} minutes.`,
+      { lockedUntil: user.otpLockedUntil.toISOString(), remainingSeconds },
+      'OTP_LOCKED'
+    );
+  }
+}
+
+async function assertOtpRequestRateLimit(userId: string): Promise<void> {
+  const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+  const count = await prisma.otpRequest.count({
+    where: {
+      userId,
+      createdAt: { gt: oneHourAgo }
+    }
+  });
+  if (count >= env.OTP_MAX_ATTEMPTS_PER_HOUR) {
+    throw new HttpError(429, 'Too many OTP requests. Please try again later.', undefined, 'OTP_RATE_LIMIT');
+  }
+}
+
+// =========================
 // Schemas
 // =========================
 const SignupRequestOtpSchema = z.object({
@@ -233,6 +266,14 @@ authRouter.post('/login/request-otp', validateBody(LoginRequestOtpSchema), async
   return next(new HttpError(404, 'User not found. Please signup first.', undefined, 'USER_NOT_FOUND'));
 }
 
+    // ✅ Check OTP lock and request rate limit
+    try {
+      assertNotOtpLocked(user);
+      await assertOtpRequestRateLimit(user.id);
+    } catch (e) {
+      return next(e);
+    }
+
     // ✅ (اختياري لكن ممتاز): إذا الاسم ناقص/UNKNOWN -> ممنوع login قبل ما يكمله
     // بما إنك قلت "يرفض اذا كان الاسم ناقص"
     const nameIncomplete =
@@ -298,6 +339,13 @@ authRouter.post('/verify-otp', validateBody(VerifyOtpSchema), async (req, res, n
     const user = await prisma.user.findFirst({ where: { phoneNumber } });
     if (!user) return next(new HttpError(404, 'User not found'));
 
+    // ✅ Check if user is temporarily locked due to too many failed attempts
+    try {
+      assertNotOtpLocked(user);
+    } catch (e) {
+      return next(e);
+    }
+
     const otpReq = await prisma.otpRequest.findFirst({
       where: {
         userId: user.id,
@@ -315,12 +363,40 @@ authRouter.post('/verify-otp', validateBody(VerifyOtpSchema), async (req, res, n
 if (!otpReq) return next(new HttpError(400, 'OTP expired or not found', undefined, 'OTP_EXPIRED'));
 
 if (sanitizedOtp.length !== 6) return next(new HttpError(400, 'OTP invalid', undefined, 'OTP_INVALID'));
-if (otpReq.otpCode !== sanitizedOtp) return next(new HttpError(400, 'OTP invalid', undefined, 'OTP_INVALID'));
+if (otpReq.otpCode !== sanitizedOtp) {
+  const updated = await prisma.otpRequest.update({
+    where: { id: otpReq.id },
+    data: { failedAttempts: { increment: 1 } }
+  });
+  if (updated.failedAttempts >= OTP_MAX_FAILED_ATTEMPTS) {
+    const lockUntil = new Date(Date.now() + OTP_LOCK_DURATION_MS);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { otpLockedUntil: lockUntil }
+    });
+    const remainingSeconds = Math.ceil(OTP_LOCK_DURATION_MS / 1000);
+    return next(new HttpError(
+      429,
+      `Too many failed attempts. Please try again after 15 minutes.`,
+      { lockedUntil: lockUntil.toISOString(), remainingSeconds },
+      'OTP_LOCKED'
+    ));
+  }
+  return next(new HttpError(400, 'OTP invalid', undefined, 'OTP_INVALID'));
+}
 
     await prisma.otpRequest.update({
       where: { id: otpReq.id },
       data: { isVerified: true }
     });
+
+    // ✅ Clear OTP lock on successful verification
+    if (user.otpLockedUntil) {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { otpLockedUntil: null }
+      });
+    }
 
     await linkVoiceSessionToUser({
       sessionId: extractSessionIdFromRequest(req),

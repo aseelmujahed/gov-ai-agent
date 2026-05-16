@@ -57,6 +57,8 @@ familyName String @map("family_name")
   otpRequests   OtpRequest[]
   notifications Notification[]
 
+  otpLockedUntil DateTime? @map("otp_locked_until")
+
   reminderJobs ReminderJob[]
 
   @@map("users")
@@ -161,6 +163,7 @@ model Appointment {
   appointmentTime DateTime @db.Timestamptz(3) @map("appointment_time")
 
   status          String   @default("UPCOMING") @map("status")
+  rescheduleCount Int      @default(0) @map("reschedule_count")
 
   createdAt       DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
   updatedAt       DateTime @updatedAt      @db.Timestamptz(3) @map("updated_at")
@@ -183,8 +186,9 @@ model OtpRequest {
   userId     String   @map("user_id")
   otpCode    String   @map("otp_code")
   expiresAt  DateTime @map("expires_at")
-  isVerified Boolean  @default(false) @map("is_verified")
-  createdAt  DateTime @default(now()) @map("created_at")
+  isVerified     Boolean  @default(false) @map("is_verified")
+  failedAttempts Int      @default(0)     @map("failed_attempts")
+  createdAt      DateTime @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id])
 
