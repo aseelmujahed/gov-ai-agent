@@ -14,6 +14,7 @@ import { meRouter } from './modules/me/me.router.js';
 import { homeRouter } from './modules/home/home.router.js';
 import { createSmtpEmailProvider } from './modules/notifications/email.provider.js';
 import voiceRouter from './voice/voice.router.js';
+import { startAudioCleanupWorker } from './modules/audio/audioFileManager.js';
 
 const debugEmailProvider = createSmtpEmailProvider();
 
@@ -24,7 +25,13 @@ export function createApp() {
   app.use(cors());
   app.use(express.json({ limit: '2mb' }));
   app.use(morgan('dev'));
-  app.use('/audio', express.static(path.resolve(process.cwd(), 'audio')));
+  
+  // Serve generated TTS audio files — frontend can stream/download from URLs
+  app.use('/audio', express.static(path.resolve(process.cwd(), 'audio_cache'), {
+    maxAge: '3h',
+    etag: false,
+  }));
+  
   app.use(requestContext);
   app.use(
     "/voice",
@@ -59,6 +66,9 @@ export function createApp() {
 
   app.use(notFound);
   app.use(errorHandler);
+
+  // Start background worker to clean up old audio files
+  startAudioCleanupWorker();
 
   return app;
 }

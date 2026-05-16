@@ -15,7 +15,7 @@ type ScenarioResult = {
 };
 
 const PORT = 4100;
-const TIMEOUT_MS = 15000;
+const TIMEOUT_MS = 25000;
 
 const baseConsole = {
   log: console.log.bind(console),

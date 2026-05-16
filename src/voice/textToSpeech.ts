@@ -3,6 +3,7 @@ import { spawn } from "child_process";
 import { getGoogleAccessToken, invalidateGoogleAccessToken } from "./googleAuth";
 import { getPreGeneratedStaticTtsAudio } from "./preGeneratedStaticTts.js";
 import { normalizeTtsText } from "./staticTtsCatalog.js";
+import { saveAudioFile } from "../modules/audio/audioFileManager";
 
 const GOOGLE_TTS_URL =
   "https://texttospeech.googleapis.com/v1beta1/text:synthesize";
@@ -214,4 +215,30 @@ function prependSilence(mp3: Buffer, ms: number): Promise<Buffer> {
     ff.stdin.write(mp3);
     ff.stdin.end();
   });
+}
+
+/**
+ * Generates TTS audio and returns a URL to the audio file.
+ * This avoids large JSON payloads with base64-encoded audio.
+ * 
+ * Architecture:
+ * 1. Generate TTS audio buffer (same as before)
+ * 2. Save buffer to disk with unique filename
+ * 3. Return audioUrl: "http://SERVER/audio/{filename}"
+ * 4. Frontend downloads/streams from URL instead of parsing base64
+ * 5. Background cleanup worker removes old files after 3 hours
+ */
+export async function textToSpeechUrl(text: string, baseUrl: string): Promise<string> {
+  // Generate TTS audio (existing logic)
+  const audioBuffer = await textToSpeech(text);
+  
+  // Save to disk with unique filename
+  const filename = saveAudioFile(audioBuffer);
+  
+  // Return the audio URL
+  const audioUrl = `${baseUrl}/audio/${filename}`;
+  
+  console.log(`[TTS→URL] Audio saved and URL generated: ${audioUrl} (${audioBuffer.length} bytes)`);
+  
+  return audioUrl;
 }
