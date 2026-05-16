@@ -22,7 +22,8 @@ export interface SmsProvider {
 
 export class ConsoleSmsProvider implements SmsProvider {
   async sendSms(to: string, message: string): Promise<void> {
-    logger.info({ to, message }, '[SMS – console]');
+    // Avoid logging message body (may contain OTP). Log only recipient.
+    logger.info({ to }, '[SMS – console]');
   }
 }
 
@@ -53,20 +54,17 @@ export class HttpSmsProvider implements SmsProvider {
     this.apiKey = opts.apiKey;
   }
 
-async sendSms(to: string, message: string): Promise<void> {
-const url = `${this.apiUrl}?id=${this.apiKey}&sender=${encodeURIComponent(env.SMS_SENDER)}&to=${to}&msg=${encodeURIComponent(message)}`;
-  //console.log("SMS URL:", url);
-  
-  const response = await axios.get(url);
+  async sendSms(to: string, message: string): Promise<void> {
+    const url = `${this.apiUrl}?id=${this.apiKey}&sender=${encodeURIComponent(env.SMS_SENDER)}&to=${to}&msg=${encodeURIComponent(message)}`;
 
-  console.log("SMS RESPONSE:", response.data);
+    const response = await axios.get(url);
 
-  if (response.status < 200 || response.status >= 300) {
-    throw new Error(`SMS gateway error: status ${response.status}`);
+    if (response.status < 200 || response.status >= 300) {
+      throw new Error(`SMS gateway error: status ${response.status}`);
+    }
+
+    logger.info({ to }, '[SMS – http] message sent');
   }
-
-  logger.info({ to }, '[SMS – http] message sent');
-}
 }
 
 // ─────────────────────────────────────────────

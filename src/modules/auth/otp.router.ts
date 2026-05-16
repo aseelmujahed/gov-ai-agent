@@ -227,11 +227,6 @@ const { firstName, secondName, thirdName, familyName } = parseName(fullName);
       select: { id: true, expiresAt: true }
     });
 
-    const isDev = env.NODE_ENV !== 'production';
-    if (isDev) {
-      console.log(`[DEV OTP SIGNUP] phone=${phoneNumber} otp=${otp} otpRequestId=${otpReq.id}`);
-    }
-
     // Send OTP via SMS (non-blocking: a failure logs but doesn't break the response)
     sendOTP(phoneNumber, otp).catch((err) => {
       console.error('[SMS] Failed to send signup OTP:', err?.message ?? err);
@@ -240,7 +235,6 @@ const { firstName, secondName, thirdName, familyName } = parseName(fullName);
     return res.json({
       otpRequestId: otpReq.id,
       expiresAt: otpReq.expiresAt,
-      ...(isDev ? { otp } : {})
     });
   } catch (err) {
     next(err);
@@ -305,11 +299,6 @@ if (nameIncomplete) {
       select: { id: true, expiresAt: true }
     });
 
-    const isDev = env.NODE_ENV !== 'production';
-    if (isDev) {
-      console.log(`[DEV OTP LOGIN] phone=${phoneNumber} otp=${otp} otpRequestId=${otpReq.id}`);
-    }
-
     // Send OTP via SMS (non-blocking: a failure logs but doesn't break the response)
     sendOTP(phoneNumber, otp).catch((err) => {
       console.error('[SMS] Failed to send login OTP:', err?.message ?? err);
@@ -318,7 +307,6 @@ if (nameIncomplete) {
     return res.json({
       otpRequestId: otpReq.id,
       expiresAt: otpReq.expiresAt,
-      ...(isDev ? { otp } : {})
     });
   } catch (err) {
     next(err);
@@ -354,8 +342,7 @@ authRouter.post('/verify-otp', validateBody(VerifyOtpSchema), async (req, res, n
       },
       orderBy: { createdAt: 'desc' }
     });
-    console.log('otp:', otpReq?.otpCode);
-    console.log('input otp:', sanitizedOtp);
+    // Do not log OTPs to the terminal. Rely on SMS delivery for security.
     // if (!otpReq) return next(new HttpError(400, 'OTP expired or not found'));
 
     // if (sanitizedOtp.length !== 6) return next(new HttpError(400, 'OTP invalid'));
