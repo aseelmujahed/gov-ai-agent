@@ -31,7 +31,7 @@ SpeakGov enables citizens to interact with government services using a mobile in
 A demonstration of SpeakGov's Arabic voice assistant,
 real-time speech recognition, and appointment booking workflow.
 
-[Watch the Demo Video](demo/demo.mp4)
+https://github.com/user-attachments/assets/321e803e-c656-4058-9254-08662ffbe015
 
 ## Screenshots
 
